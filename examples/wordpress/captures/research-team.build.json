@@ -1,0 +1,11 @@
+{
+  "wordpress": "6.8.3",
+  "php": "8.3.36",
+  "plugins": {
+    "research-team-manager/research-team-manager.php": "1.4.0"
+  },
+  "pluginZipSha256": "a56a9d550d3fbb30126b1e8506e7c5086716cd2e84898dad530431b4394a62c2",
+  "coreZipSha256": "a163fe8d0d3d89ce00139ca0e0618e109bb7441fae2f733cff6c72fc4d170fb9",
+  "builtAt": "2026-11-23T20:24:26.078Z",
+  "steps": 3
+}

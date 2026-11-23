@@ -54,6 +54,7 @@ jobs:
         env:
           TOURKIT_EXTENSION_ARTIFACT_DIR: ${{ runner.temp }}/evidence/extension
         run: |
+          npm run test:wordpress
           npm run test:capture:browser
           npm run test:extension:browser
       # The gate covers what the package ships (its runtime dependencies). Advisories in build and test tools are listed

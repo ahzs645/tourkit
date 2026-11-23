@@ -1,0 +1,21 @@
+{
+  "title": "Check the campus event import connection",
+  "wordpress": "6.7.2",
+  "php": "8.3",
+  "plugin": "campusmanager/unbc-events.php",
+  "pluginVersion": "2.4.0",
+  "startPath": "/wp-admin/edit.php?post_type=event",
+  "steps": [
+    {
+      "title": "Open event integrations",
+      "instruction": "Under Events, choose Settings & Integrations to inspect the import connection.",
+      "click": "#adminmenu a[href*='page=campus-manager-settings']"
+    },
+    {
+      "title": "Find the import endpoint",
+      "instruction": "Look for Import endpoint in the connection checks. Its URL identifies where the campus calendar receives events.",
+      "visible": ".wrap",
+      "contains": "Import endpoint"
+    }
+  ]
+}

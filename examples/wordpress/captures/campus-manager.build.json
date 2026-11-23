@@ -1,0 +1,11 @@
+{
+  "wordpress": "6.7.2",
+  "php": "8.3.36",
+  "plugins": {
+    "campusmanager/unbc-events.php": "2.4.0"
+  },
+  "pluginZipSha256": "b79a53768fc654fd73d44fac167f4fa3235cafdedd2ab1e404299d14634a853d",
+  "coreZipSha256": "b6acbc116aabdc5a7c9bc4e861647148a1b444c1f2beec5440261b88f02c3a6e",
+  "builtAt": "2026-11-23T20:24:36.715Z",
+  "steps": 2
+}

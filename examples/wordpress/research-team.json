@@ -1,0 +1,27 @@
+{
+  "title": "Set up multiple research teams",
+  "wordpress": "6.8.3",
+  "php": "8.3",
+  "plugin": "research-team-manager/research-team-manager.php",
+  "pluginVersion": "1.4.0",
+  "startPath": "/wp-admin/edit.php?post_type=rtm_team_member",
+  "siteOptions": { "rtm_team_mode": "single", "blogname": "Field Station" },
+  "steps": [
+    {
+      "title": "Open team settings",
+      "instruction": "In the Team Members menu, choose Team Settings.",
+      "click": "#adminmenu a[href*='page=rtm-team-settings']"
+    },
+    {
+      "title": "Create the starter team",
+      "instruction": "Leave the starter team selected and click Switch to multiple teams.",
+      "click": "form:has(input[name='rtm_starter_name']) input[type='submit']"
+    },
+    {
+      "title": "Confirm multiple-team mode",
+      "instruction": "Read the current mode. The starter team now has its own lab, and the admin menu is labeled Research Labs.",
+      "visible": ".wrap > p:has(strong)",
+      "contains": "1 team"
+    }
+  ]
+}

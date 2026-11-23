@@ -183,6 +183,10 @@ source consumers) styles the default `tourkit-tip` class prefix through
 `__actions`, `__image`, `__tail` and the `--<prefix>-tail` property),
 `closeIcon` and the button class names instead.
 
+## WordPress plugin tutorials
+
+Run `npm run build:wordpress` to open the bundled plugin examples, local REST query demo, recipe builder and video export instructions. Build a static, interactive lesson from an exact WordPress release, a plugin ZIP and an authored workflow. The compiler runs WordPress during capture and emits a learner HTML file and an editable Capture Studio project. [Build a WordPress tutorial](examples/wordpress/README.md).
+
 ## Chrome recorder and captured websites
 
 ```sh
