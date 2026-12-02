@@ -5,19 +5,21 @@ import { tmpdir } from "node:os";
 import { mkdir, mkdtemp, readFile, writeFile, copyFile, rm, rename, stat } from "node:fs/promises";
 import path from "node:path";
 import { once } from "node:events";
-import { promisify } from "node:util";
+import { parseArgs, promisify } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 import { createJiti } from "jiti";
 import { buildWordPressLesson } from "./build-wordpress-lesson.mjs";
+import { resolveWordPressVersion } from "./wordpress-version.mjs";
 
 const kit = path.resolve(import.meta.dirname, "..");
 const run = promisify(execFile);
-const [recipePath, zipPath, destination] = process.argv.slice(2);
-if (!destination) throw new Error("Usage: compile-wordpress.mjs RECIPE.json PLUGIN.zip NEW_OUTPUT_DIRECTORY");
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { wordpress: { type: "string" } } });
+const [recipePath, zipPath, destination] = positionals;
+if (positionals.length !== 3) throw new Error("Usage: compile-wordpress.mjs RECIPE.json PLUGIN.zip NEW_OUTPUT_DIRECTORY [--wordpress VERSION|latest]");
 const recipe = JSON.parse(await readFile(recipePath, "utf8"));
-if (!/^\d+\.\d+(\.\d+)?$/.test(recipe.wordpress) || !/^\d+\.\d+$/.test(recipe.php)
+if (!/^\d+\.\d+$/.test(recipe.php)
     || !recipe.plugin || !recipe.pluginVersion || !recipe.startPath?.startsWith("/") || recipe.startPath.startsWith("//")
     || !Array.isArray(recipe.steps) || !recipe.steps.length) throw new Error("Invalid WordPress recipe. See examples/wordpress.");
 for (const [i, step] of recipe.steps.entries()) {
@@ -27,6 +29,8 @@ for (const [i, step] of recipe.steps.entries()) {
 }
 const output = path.resolve(destination);
 if (await stat(output).catch(e => { if (e.code !== "ENOENT") throw e; })) throw new Error("Choose a new output directory.");
+const wordpressRequested = values.wordpress ?? recipe.wordpress;
+const wordpress = await resolveWordPressVersion(wordpressRequested);
 await mkdir(path.dirname(output), { recursive: true });
 const staging = await mkdtemp(path.join(path.dirname(output), ".tmp-wordpress-output-"));
 const temp = await mkdtemp(path.join(tmpdir(), "tourkit-wordpress-"));
@@ -36,8 +40,8 @@ const { resourceKey } = await jiti.import(path.join(kit, "apps/recorder-extensio
 
 async function startWordPress() {
   const core = path.join(temp, "core.zip");
-  const archive = `https://wordpress.org/wordpress-${recipe.wordpress}.zip`;
-  console.log(`Preparing WordPress ${recipe.wordpress} from ${archive}`);
+  const archive = `https://wordpress.org/wordpress-${wordpress}.zip`;
+  console.log(`Preparing WordPress ${wordpress} (requested ${wordpressRequested}) from ${archive}`);
   if (process.env.TOURKIT_WP_CORE_ZIP) await copyFile(process.env.TOURKIT_WP_CORE_ZIP, core);
   else await run("curl", ["--fail", "--location", "--silent", "--show-error", "--retry", "2", "--output", core, archive]);
   await run("unzip", ["-q", core, "-d", temp]);
@@ -85,8 +89,8 @@ async function startWordPress() {
     const response = await fetch(`${origin}/${metadataFile}`, { signal: AbortSignal.timeout(2000) }).catch(() => null);
     if (response?.ok && response.headers.get("content-type")?.includes("application/json")) {
       const actual = await response.json();
-      if (actual.wordpress !== recipe.wordpress || actual.plugins[recipe.plugin] !== recipe.pluginVersion
-          || !actual.php.startsWith(recipe.php + ".")) throw new Error(`Installed versions differ from recipe: ${JSON.stringify(actual)}`);
+      if (actual.wordpress !== wordpress || actual.plugins[recipe.plugin] !== recipe.pluginVersion
+          || !actual.php.startsWith(recipe.php + ".")) throw new Error(`Expected WordPress ${wordpress}, PHP ${recipe.php} and ${recipe.plugin} ${recipe.pluginVersion}. Installed: ${JSON.stringify(actual)}`);
       return { origin, password, actual };
     }
     await delay(500);
@@ -164,7 +168,7 @@ try {
   await writeFile(path.join(staging, "lesson.tourkit"), new Uint8Array(await archive.arrayBuffer()));
   await copyFile(recipePath, path.join(staging, "recipe.json"));
   await writeFile(path.join(staging, "build.json"), JSON.stringify({
-    ...environment.actual, pluginZipSha256: createHash("sha256").update(await readFile(zipPath)).digest("hex"),
+    ...environment.actual, wordpressRequested, pluginZipSha256: createHash("sha256").update(await readFile(zipPath)).digest("hex"),
     coreZipSha256: createHash("sha256").update(await readFile(path.join(temp, "core.zip"))).digest("hex"),
     builtAt: capture.createdAt, steps: capture.steps.length,
   }, null, 2) + "\n");

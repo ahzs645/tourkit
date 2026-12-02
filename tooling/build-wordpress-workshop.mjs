@@ -25,6 +25,7 @@ export async function buildWordPressWorkshop(output) {
   await build({ entryPoints: [path.join(workshop, "workshop.js")], outfile: path.join(output, "workshop.js"), bundle: true, format: "iife" });
   for (const file of ["workshop.css", "campus.webp", "research.webp", "research-team.mp4"]) await copyFile(path.join(workshop, file), path.join(output, file));
   await copyFile(path.join(source, "README.md"), path.join(output, "build-guide.md"));
+  for (const file of ["FUNCTION-CATALOG.md", "ADMIN-INTEGRATION.md"]) await copyFile(path.join(source, file), path.join(output, file));
   await copyFile(path.join(source, "captures/wordpress-license.txt"), path.join(output, "wordpress-license.txt"));
   const template = await readFile(path.join(workshop, "index.html"), "utf8");
   await writeFile(path.join(output, "index.html"), template.replace("__WORKSHOP_PRESETS__", () => JSON.stringify(recipes).replaceAll("<", "\\u003c")));

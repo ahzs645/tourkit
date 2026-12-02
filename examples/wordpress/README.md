@@ -1,6 +1,6 @@
 # WordPress plugin tutorials with Tourkit
 
-Choose an [exact WordPress release](https://wordpress.org/download/releases/), an installable plugin ZIP and one task. A JSON recipe identifies the plugin entry file and version, the starting admin screen, and the real controls a learner should use. Each build runs that workflow on a disposable [WordPress Playground CLI](https://wordpress.github.io/wordpress-playground/developers/local-development/wp-playground-cli/) site. Tourkit saves the rendered screens, targets and instructions.
+Choose a WordPress release, an installable plugin ZIP and one task. A JSON recipe identifies the plugin entry file and version, the starting admin screen, and the real controls a learner should use. Each build runs that workflow on a disposable [WordPress Playground CLI](https://wordpress.github.io/wordpress-playground/developers/local-development/wp-playground-cli/) site. Tourkit saves the rendered screens, targets and instructions. [Tooling function catalog](FUNCTION-CATALOG.md) · [Admin integration risk assessment](ADMIN-INTEGRATION.md)
 
 ## What the two builds established
 
@@ -31,16 +31,31 @@ npm exec --yes --package=@wp-playground/cli@3.1.66 -- node tooling/compile-wordp
 
 For Campus Manager, use the same command with `campus-manager.json`, its release ZIP (root folder `campusmanager/`) and a new output directory. An existing output directory is preserved. If the Playground CLI is already on PATH, use `node tooling/compile-wordpress.mjs RECIPE.json PLUGIN.zip OUTPUT`.
 
+## Select a WordPress release
+
+Set `wordpress` in the recipe or pass `--wordpress` to run the same steps against a different release. `6.0` and `7.0` select the original releases. Use an exact patch version for a reproducible build. `latest` resolves the current stable release from WordPress.org at build time. The compiler downloads that exact archive and checks the running version before recording. Check your plugin’s minimum WordPress and PHP versions before choosing a target.
+
+From a plugin repository that keeps TourKit at `vendor/tourkit`, initialize and install it once, then run the compiler with paths relative to the plugin root.
+
+```sh
+git submodule update --init vendor/tourkit
+npm --prefix vendor/tourkit ci
+npm --prefix vendor/tourkit exec -- playwright install chromium
+npm exec --yes --package=@wp-playground/cli@3.1.66 -- node vendor/tourkit/tooling/compile-wordpress.mjs RECIPE.json PLUGIN.zip output/tutorial-latest --wordpress latest
+```
+
+Use a separate output directory per version. On a network without access to WordPress.org, pass an exact release and set `TOURKIT_WP_CORE_ZIP` to its cached archive. `latest` still needs the version service.
+
 ## Use the result
 
 Open `index.html` directly or serve the output directory on any static host. Learners can click the captured controls, watch the demonstration, go back and reset. For editing, open `studio/index.html` to load the lesson automatically, or open `lesson.tourkit` in Capture Studio. Studio can edit instructions, reorder steps, repair targets and export a revised Interactive HTML. The exported HTML embeds the player and its data.
 
-`recipe.json` preserves the authored workflow. `build.json` records the core and plugin ZIP hashes, installed PHP and WordPress versions, active plugins, time and step count. Core, PHP and plugin version mismatches fail the build.
+`recipe.json` preserves the authored workflow. `build.json` records the requested WordPress selector, the installed WordPress and PHP versions, the archive hashes, active plugins, time and step count. Core, PHP and plugin version mismatches fail the build.
 
 ## Describe another workflow
 
 1. Obtain a plugin release ZIP from WordPress.org, its vendor or a local release build. Set `plugin` to its installed path under `wp-content/plugins`, including the main PHP file. Set `pluginVersion` to its plugin header version.
-2. Set `wordpress` and `php` to the versions to exercise. Official core archives are downloaded by version. For a cached official archive set `TOURKIT_WP_CORE_ZIP`. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium executable.
+2. Set `wordpress` and `php` to the versions to exercise. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium executable.
 3. Pick the admin `startPath`. Optional `siteOptions` sets initial WordPress options in the disposable database. Use sample data and a plugin you trust. The build executes plugin PHP and records visible interface text.
 4. Write ordered steps with `title`, `instruction` and either `click` (a unique CSS selector) or `visible` (a visible checkpoint). Add `contains` to wait for specific result text. End with a visible result that demonstrates success. Scope selectors to the plugin panel or admin menu when labels repeat.
 5. Compile a separate output for each version. Open Practice and click each target. If the plugin changes a selector or the result text, update the recipe and rebuild.
@@ -49,7 +64,7 @@ The compiler covers top-level DOM click workflows. Use the existing [Chrome reco
 
 ## Build the workshop from the repo
 
-Run `npm run build:wordpress` and open `output/wordpress-workshop/index.html`. The regular `npm run build:site` command also includes the workshop at `site/wordpress/`. Both builds use the saved captures under `examples/wordpress/captures`. Only recapturing a changed plugin needs its ZIP and Playground. To refresh a sample, compile its recipe, replace its named `.tourkit` and `.build.json` in that directory and rebuild the workshop.
+Run `npm run build:wordpress` and open `output/wordpress-workshop/index.html`. The regular `npm run build:site` command also includes the workshop at `site/wordpress/`. Both builds use the saved demonstration snapshots under `examples/wordpress/captures`. Maintain each plugin’s lesson in the plugin repository. To refresh a workshop sample, copy in its reviewed recipe, `.tourkit` and build manifest, then rebuild the workshop.
 
 The plugin icons are in the left admin menu. The two sample WordPress versions draw them with Dashicons via CSS pseudo-elements. Research Team Manager specifies `dashicons-groups`, and Campus Manager specifies `dashicons-calendar-alt` for Events. The original captures saved the CSS character codes but discarded the embedded font because WordPress labeled it `application/x-font-woff;charset=utf-8`. The recorder now converts that label to `font/woff` for replay and still applies privacy exclusions to the original resource. New captures made with the updated Chrome recorder use the same handling. The workshop browser check loads each plugin’s actual icon font with network access disabled. [WordPress Dashicons](https://developer.wordpress.org/resource/dashicons/)
 

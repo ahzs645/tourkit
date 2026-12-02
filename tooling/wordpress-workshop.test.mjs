@@ -5,6 +5,24 @@ import path from "node:path";
 import test from "node:test";
 import { chromium, expect } from "@playwright/test";
 import { buildWordPressWorkshop } from "./build-wordpress-workshop.mjs";
+import { resolveWordPressVersion } from "./wordpress-version.mjs";
+
+test("WordPress version selection pins exact releases and resolves latest to the stable upgrade", async () => {
+  const offline = () => assert.fail("Exact releases should bypass the version API");
+  for (const [requested, resolved] of [["6.0", "6.0"], ["7.0.0", "7.0"], ["7.0.9", "7.0.9"]]) {
+    assert.equal(await resolveWordPressVersion(requested, offline), resolved);
+  }
+  const versionResponse = async url => {
+    assert.equal(new URL(url).hostname, "api.wordpress.org");
+    return { offers: [
+      { response: "autoupdate", locale: "en_US", version: "6.0.19" },
+      { response: "upgrade", locale: "en_US", version: "7.1.5" },
+    ] };
+  };
+  assert.equal(await resolveWordPressVersion("latest", versionResponse), "7.1.5");
+  await assert.rejects(resolveWordPressVersion("7.0-beta1", offline), /Choose a WordPress release/);
+  await assert.rejects(resolveWordPressVersion("latest", async () => ({ offers: [] })), /specify an exact release/);
+});
 
 test("the static workshop serves local queries and renders each plugin's admin icon offline", { timeout: 90000 }, async () => {
   const output = await mkdtemp(path.join(tmpdir(), "tourkit-workshop-test-"));
@@ -21,7 +39,15 @@ test("the static workshop serves local queries and renders each plugin's admin i
       const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webp": "image/webp" };
       return route.fulfill({ path: path.join(output, pathname), contentType: type[path.extname(pathname)] });
     });
-    await page.goto(origin + "/index.html#queries");
+    await page.goto(origin + "/index.html#builder");
+    const wordpressVersion = page.getByRole("combobox", { name: /^WordPress version/ });
+    for (const requested of ["6.0", "7.0", "latest"]) {
+      await wordpressVersion.fill(requested);
+      assert.equal(await wordpressVersion.evaluate(input => input.checkValidity()), true);
+    }
+    await wordpressVersion.fill("7.0-beta1");
+    assert.equal(await wordpressVersion.evaluate(input => input.checkValidity()), false);
+    await page.getByRole("link", { name: "Query demo" }).click();
     const result = page.locator("#response");
     await expect(result).toContainText("X-WP-Total: 2");
     await page.getByLabel("GET request path").fill("/wp-json/wp/v2/events?search=field&per_page=1&page=2");
