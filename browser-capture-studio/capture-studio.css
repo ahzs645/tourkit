@@ -5,6 +5,14 @@
 @media(max-width:800px){.tk-capture-studio{height:auto;min-height:100dvh;overflow:visible}.tk-capture-header{height:auto;min-height:70px;flex-wrap:wrap;padding:13px 16px;gap:12px}.tk-capture-header-actions{gap:6px}.tk-capture-header-actions .tk-capture-button{font-size:11px;padding:7px 9px}.tk-capture-workspace{grid-template-columns:140px minmax(200px,1fr);min-height:500px}.tk-capture-inspector{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--tk-border);border-left:0}.tk-capture-inspector>.tk-capture-panel-heading{grid-column:1/-1}.tk-capture-inspector-section{border-right:1px solid var(--tk-border)}.tk-capture-inspector-section:last-child{grid-column:1/-1;max-width:380px;width:100%}.tk-capture-step-thumbnail{height:49px}.tk-capture-step-tile{padding:6px}.tk-capture-step-tile-copy>span{font-size:9px}.tk-capture-project-meta{flex-direction:column;align-items:flex-end;gap:3px}.tk-capture-project-bar{height:auto;min-height:80px}.tk-capture-title-wrap input{font-size:16px!important}.tk-capture-main-stage{overflow:visible}.tk-capture-stage-step-nav{display:none}.tk-capture-stage-step-card{margin-top:12px}.tk-capture-live-stage{min-height:250px}.tk-capture-stage-step-card h2{font-size:13px}.tk-capture-stage-step-card p{font-size:11px}.tk-capture-replay-viewport{padding-left:10px;padding-right:10px}.tk-capture-lesson-card{padding:20px;gap:12px}.tk-capture-player-header{padding:20px}.tk-capture-player-header h1{font-size:17px}.tk-capture-preview{padding:16px}.tk-capture-welcome-features{flex-direction:column;gap:12px;padding-top:30px}.tk-capture-welcome h1{font-size:31px}.tk-capture-status-end{display:none}}
 @media(prefers-reduced-motion:reduce){.tk-capture *{transition:none!important}}
 
+@media(max-width:520px){
+  .tk-capture-lesson-card{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .tk-capture-lesson-copy p{font-size:14px}
+  .tk-capture-lesson-actions{grid-column:2;margin-left:0;flex-wrap:wrap}
+  .tk-capture-lesson-actions .tk-capture-button{min-height:40px}
+  .tk-capture-lesson-card>.tk-capture-button{grid-column:2;justify-self:start}
+}
+
 .tk-capture-studio.tk-capture-embedded{height:100%;min-height:0;flex:1}.tk-capture-recovery{display:flex;align-items:center;gap:12px;background:#f3effc;border-bottom:1px solid #e1d9f4;padding:12px 25px;color:#71608f;font-size:11px}.tk-capture-recovery>div{flex:1}.tk-capture-recovery strong,.tk-capture-recovery span{display:block}.tk-capture-recovery span{color:#9c8caf;font-size:10px;margin-top:2px}
 
 /* Keep instructional and status copy readable at the editor's compact scale. */

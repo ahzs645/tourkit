@@ -76,6 +76,11 @@ test("the static workshop serves local queries and renders each plugin's admin i
       assert.ok(rendered.loaded, "Browser must decode the bundled font for the actual menu glyph");
       assert.deepEqual(requests.filter(url => /^https?:/.test(url)), [url]);
     }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const copy = await page.locator(".tk-capture-lesson-copy").boundingBox();
+    const controls = await page.getByRole("button", { name: "Watch demonstration" }).boundingBox();
+    assert.ok(copy && controls && copy.width >= 240 && controls.y >= copy.y + copy.height,
+      "Narrow layouts should keep the instructions readable and place controls below them");
   } finally {
     await browser?.close();
     await rm(output, { recursive: true, force: true });
