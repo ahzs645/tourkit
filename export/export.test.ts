@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { createTutorialRecordingDraft, insertDraftStep } from "../recording/draft";
-import { tutorialDocument, tutorialFilename, tutorialMarkdown, wrapText } from "./document";
+import { tutorialDocument, tutorialFilename, wrapText } from "./document";
 import { exportTutorial } from "./index";
 import { tutorialHtml } from "./html";
+import { tutorialMarkdown } from "./guides";
 
 function source() {
   const draft = insertDraftStep(createTutorialRecordingDraft({ title: "Guide <script>alert(1)</script> & Ω", description: "A synthetic guide" }), null);
@@ -46,7 +47,7 @@ describe("tutorial guide export", () => {
     expect(html).not.toMatch(/<script|<link|<iframe|src=/);
     expect(html).toContain('<style>');
     expect(html).toContain('href="#chapter-1"');
-    expect(html).toContain("First line\nSecond line &amp; &quot;quoted&quot;");
+    expect(html).toMatch(/First line(?:<br\s*\/?>|\n)Second line &amp; &quot;quoted&quot;/);
   });
 
   it("allows static-only steps but rejects empty guides and invalid interactive JSON", async () => {

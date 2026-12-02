@@ -7,8 +7,8 @@ import ts from "typescript";
 // package.json.
 const EXTERNAL_PACKAGES = new Set([
   "@floating-ui/dom", "@radix-ui/react-tooltip", "@rrweb/record", "@rrweb/replay",
-  "clsx", "docx", "driver.js", "gifenc", "html2canvas-pro", "jszip",
-  "lucide-react", "pdfmake", "pptxgenjs", "react", "react-dom",
+  "clsx", "driver.js", "gifenc", "html2canvas-pro", "jszip",
+  "lucide-react", "react", "react-dom",
   "tailwind-merge", "zod",
 ]);
 
@@ -21,6 +21,8 @@ async function filesIn(directory) {
   const files = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const file = path.join(directory, entry.name);
+    // The generated Document Kit distribution is verified by content hash.
+    if (entry.isDirectory() && entry.name === "document-kit" && path.basename(directory) === "vendor") continue;
     if (entry.isDirectory() && !["node_modules", "dist", ".git", "dist-capture-studio", "dist-extension", "dist-extension-advanced", "site", ".artifacts"].includes(entry.name) && !entry.name.startsWith(".tmp-")) files.push(...await filesIn(file));
     else if (entry.isFile() && /(?:\.[cm]?[jt]sx?|\.css)$/.test(entry.name)) files.push(file);
   }
@@ -28,7 +30,7 @@ async function filesIn(directory) {
 }
 
 async function resolves(base) {
-  for (const suffix of ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".json", "/index.ts", "/index.tsx"]) {
+  for (const suffix of ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".d.ts", ".json", "/index.ts", "/index.tsx"]) {
     try { if ((await stat(base + suffix)).isFile()) return true; }
     catch (error) { if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error; }
   }
@@ -73,7 +75,6 @@ export async function tourkitBoundaryIssues(directory) {
       } else {
         if ((relative.startsWith("tooling/") || relative === "vitest.config.ts") && (name.startsWith("node:") || ["esbuild", "typescript", "vite", "vitest", "jiti", "@tailwindcss/node", "@tailwindcss/oxide", "@playwright/test"].some((dependency) => name === dependency || name.startsWith(`${dependency}/`)))) continue;
         if (relative === "vendor/json-url/web-share.js" && name === "node:zlib") continue;
-        if (relative === "tooling/build-document-kit-guide.mjs" && /^document-kit(?:$|\/)/.test(name)) continue;
         if (relative === "vitest.config.ts" && name === "vitest/config") continue;
         const packageName = name.startsWith("@") ? name.split("/").slice(0, 2).join("/") : name.split("/")[0];
         if (!EXTERNAL_PACKAGES.has(packageName)) issues.push(`${relative} imports ${name}; it is not an approved tourkit dependency.`);

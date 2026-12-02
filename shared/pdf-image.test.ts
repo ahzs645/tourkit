@@ -71,7 +71,7 @@ function decode(dataUrl: string) {
   return { types: chunks.map((entry) => entry.type), bitDepth: ihdr[8], colorType, interlace: ihdr[12], width, height, rows, filters };
 }
 
-describe("PNG images for pdfmake", () => {
+describe("PNG images for PDF layout", () => {
   it("flattens a translucent RGBA PNG onto white and keeps opaque pixels and each row's filter", async () => {
     const rows = [
       [10, 20, 30, 255, 200, 100, 50, 0, 0, 0, 0, 128],
@@ -92,7 +92,7 @@ describe("PNG images for pdfmake", () => {
     expect(result).toMatchObject({ colorType: 0, filters: [4, 1], rows: [[0, 255], [177, 200]] });
   });
 
-  it("returns images pdfmake already embeds without decoding unchanged", async () => {
+  it("passes through images that do not need alpha flattening", async () => {
     const opaque = png(2, 2, [[1, 2, 3, 4, 5, 6]], [1]);
     const grey = png(1, 0, [[9]], [0]);
     const sixteenBit = PREFIX + Buffer.from(Buffer.from(png(1, 6, [[1, 2, 3, 4]], [0]).slice(PREFIX.length), "base64").map((byte, index) => index === 24 ? 16 : byte)).toString("base64");

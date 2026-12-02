@@ -27,7 +27,6 @@ test("WordPress version selection pins exact releases and resolves latest to the
 });
 
 test("Capture Studio downloads Document Kit reading guides and playable formats offline", {
-  skip: !process.env.TOURKIT_DOCUMENT_KIT,
   timeout: 90_000,
 }, async () => {
   const output = await mkdtemp(path.join(tmpdir(), "tourkit-guide-test-"));

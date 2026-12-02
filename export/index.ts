@@ -2,7 +2,7 @@ import { publishedScreenshot } from "../core/screenshot";
 import { TutorialManifestSchema } from "../core/schema";
 import { tutorialManifestToRecordingDraft, tutorialRecordingDraftToManifest } from "../recording/draft";
 import { serializeTutorialRecordingDraft } from "../recording/serialization";
-import { tutorialDocument, tutorialFilename, tutorialMarkdown, type TutorialExportSource } from "./document";
+import { tutorialDocument, tutorialFilename, type TutorialExportSource } from "./document";
 import { TutorialBrandingSchema, type TutorialExportOptions } from "./options";
 import type { TutorialExportRuntime } from "./runtime";
 export type { TutorialExportRuntime, TutorialExportMetadata, TutorialPdfFontUrls } from "./runtime";
@@ -57,11 +57,11 @@ export async function exportTutorial(source: TutorialExportSource, format: Tutor
       if (missing.length) throw new Error(`${missing.length} steps have no screenshot. Capture them, mark those steps as text-only, or turn off “Include screenshots”.`);
     }
     switch (format) {
-      case "html": blob = new Blob([(await import("./html")).tutorialHtml(doc)], { type: "text/html;charset=utf-8" }); break;
-      case "markdown": blob = new Blob([tutorialMarkdown(doc)], { type: "text/markdown;charset=utf-8" }); break;
+      case "html": blob = new Blob([(await import("./guides")).tutorialReadingHtml(doc, runtime.metadata)], { type: "text/html;charset=utf-8" }); break;
+      case "markdown": blob = new Blob([(await import("./guides")).tutorialMarkdown(doc)], { type: "text/markdown;charset=utf-8" }); break;
       case "scorm": blob = await (await import("./html")).tutorialScorm(doc); break;
-      case "docx": blob = await (await import("./office")).tutorialWord(doc, runtime.metadata); break;
-      case "pptx": blob = await (await import("./office")).tutorialPowerPoint(doc, runtime.metadata); break;
+      case "docx": blob = await (await import("./guides")).tutorialWord(doc, runtime.metadata); break;
+      case "pptx": blob = await (await import("./guides")).tutorialPowerPoint(doc, runtime.metadata); break;
       case "pdf": blob = await (await import("./pdf")).tutorialPdf(doc, runtime); break;
       case "gif": blob = await (await import("./gif")).tutorialGif(doc, onProgress); break;
       default: throw new Error(`Unknown export format: ${format}`);

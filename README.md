@@ -460,7 +460,7 @@ programmatic runner.
 
 ## Exports, assets and sharing
 
-Capture Studio can use [Document Kit for HTML, Word and PDF reading guides](examples/wordpress/README.md#export-reading-guides-with-document-kit). This option applies to recorded browser lessons, including WordPress tutorials.
+Document Kit writes HTML, Word, tagged PDF, Markdown and PowerPoint guides for Tutorial Studio and the export API. [Capture Studio reading guides](examples/wordpress/README.md#export-reading-guides-with-document-kit) use the same writers for recorded browser lessons.
 
 `exportTutorial(source, format, onProgress?, options?, runtime?)` accepts a
 draft or manifest. Reading formats share one document model: PDF, DOCX, PPTX,
@@ -468,11 +468,12 @@ HTML, Markdown, animated GIF and SCORM 1.2. Draft and player JSON preserve
 their own editing and delivery contracts. SCORM is an offline reading course.
 Interactive HTML requires an explicit `TutorialExportRuntime.interactive`
 provider containing the host application, fixtures and actions.
+SCORM uses Document Kit for its written steps and images. TourKit packages the course and records LMS progress.
 
 Static guides use saved screenshots; if screenshots are requested but absent,
 mark the affected steps text-only, capture them, or disable screenshots. A live
 stage is required only when images need replay/capture. Default PDF output
-embeds Roboto through pdfmake. Optional Liberation Sans requires all four URLs
+embeds Roboto through Document Kit. Optional Liberation Sans requires all four URLs
 in `runtime.pdfFonts.LiberationSans` (`normal`, `bold`, `italics`,
 `bolditalics`); the host serves those files and their licence under its actual
 base path. Missing configuration or failed font loads produce an error instead

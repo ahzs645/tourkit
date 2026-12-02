@@ -6,7 +6,7 @@ import { exportBrowserCaptureZip, importBrowserCapture, parseBrowserCapture } fr
 import type { BrowserCapturePackage, BrowserCaptureStep } from "../browser-capture/types";
 import type { TutorialScreenshot } from "../core/screenshot";
 import { captureFileName, captureTargetLabel, downloadCaptureFile, moveCaptureStep, removeCaptureStep, replaceCaptureTargetText, updateCaptureStep } from "./model";
-import { captureReadingHtml, captureReadingMarkdown } from "./reading-export";
+import { captureReadingMarkdown, exportCaptureReadingGuide } from "./reading-export";
 import { createCaptureStudioSample } from "./sample";
 import { CaptureReplaySurface, type CaptureReplaySurfaceHandle } from "./replay-surface";
 import { BrowserCapturePlayer } from "./player";
@@ -44,7 +44,7 @@ function ActionGlyph({ action }: { action: BrowserCaptureStep["action"] }): Reac
   return action === "input" || action === "change" ? <SquarePen size={13} /> : action === "continue" ? <FileText size={13} /> : <MousePointer2 size={13} />;
 }
 
-export function CaptureStudio({ initialCapture, onCaptureChange, exportInteractive, exportGuide, className = "" }: CaptureStudioProps): ReactElement {
+export function CaptureStudio({ initialCapture, onCaptureChange, exportInteractive, exportGuide = exportCaptureReadingGuide, className = "" }: CaptureStudioProps): ReactElement {
   const [capture, setCapture] = useState<BrowserCapturePackage | null>(initialCapture ?? null);
   const [selectedId, setSelectedId] = useState(initialCapture?.steps[0]?.id ?? "");
   const [mode, setMode] = useState<"edit" | "preview">("edit");
@@ -104,7 +104,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
   const downloadGuide = (format: "html" | "docx" | "pdf") => {
     if (!capture) return;
     void run(async () => {
-      const blob = exportGuide ? await exportGuide(parseBrowserCapture(capture), format) : new Blob([captureReadingHtml(capture)], { type: "text/html" });
+      const blob = await exportGuide(parseBrowserCapture(capture), format);
       downloadCaptureFile(blob, captureFileName(capture.title, `-guide.${format}`));
       setMessage("Reading guide exported.");
     });
@@ -143,10 +143,8 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
         <button className="tk-capture-button is-icon" aria-label="More export options" aria-expanded={showExport} disabled={busy} onClick={() => setShowExport(!showExport)}><ChevronDown size={17} /></button>
         {showExport && <div className="tk-capture-menu">
           <button onClick={() => downloadGuide("html")}>HTML reading guide</button>
-          {exportGuide && <>
-            <button onClick={() => downloadGuide("docx")}>Word guide</button>
-            <button onClick={() => downloadGuide("pdf")}>PDF guide</button>
-          </>}
+          <button onClick={() => downloadGuide("docx")}>Word guide</button>
+          <button onClick={() => downloadGuide("pdf")}>PDF guide</button>
           <button onClick={() => { downloadCaptureFile(new Blob([captureReadingMarkdown(capture)], { type: "text/markdown" }), captureFileName(capture.title, "-guide.md")); setShowExport(false); }}>Markdown guide</button>
           <button disabled={!exportInteractive} onClick={() => { if (exportInteractive) void run(async () => { downloadCaptureFile(await exportInteractive(capture), captureFileName(capture.title, ".html")); setMessage("Standalone interactive tutorial exported."); }); }}>Interactive HTML{!exportInteractive ? " (not configured)" : ""}</button>
         </div>}

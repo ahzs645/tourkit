@@ -123,10 +123,9 @@ still exists.
 - The historical `noPatientData: true` picture field remains required. The
   default confirmation covers private/sensitive information; a host can supply
   its own wording.
-- HTML/ZIP round-trip the editable bundle. PDF and Markdown are reading and
-  checklist outputs. Snapshot rendering uses `html2canvas-pro`; PDF uses
-  pdfmake's bundled fonts. Actual file generation uses the same source as UI
-  exports.
+- HTML/ZIP round-trip the editable bundle. Document Kit produces the Markdown
+  checklist and lays out the PDF with bundled Roboto fonts. Snapshot rendering
+  uses `html2canvas-pro`.
 - Continuation links use HTTP(S). The standalone HTML sends its bundle only
   to the origin of the continuation link. Unsafe/unusable links are omitted
   while leaving the review itself exportable.

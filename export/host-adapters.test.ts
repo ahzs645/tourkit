@@ -5,7 +5,8 @@ import { interactiveTutorialHtml, interactiveTutorialUnavailable } from "./inter
 import type { TutorialExportRuntime } from "./runtime";
 import { tutorialDocument } from "./document";
 import { DEFAULT_TUTORIAL_EXPORT_OPTIONS } from "./options";
-import { tutorialPdfDefinition } from "./pdf";
+import { tutorialPdf } from "./pdf";
+import { PDFDocument } from "@cantoo/pdf-lib";
 import JSZip from "jszip";
 
 const manifest = TutorialManifestSchema.parse({
@@ -18,17 +19,17 @@ describe("host-provided tutorial export capabilities", () => {
   it("uses neutral document metadata by default and scopes branding to each export", async () => {
     const doc = tutorialDocument({ manifest }, { includeScreenshots: false });
     expect(DEFAULT_TUTORIAL_EXPORT_OPTIONS.branding.author).toBe("");
-    expect(tutorialPdfDefinition(doc).info).toMatchObject({ author: "", creator: "Tutorial Studio" });
+    const baseline = await PDFDocument.load(await (await tutorialPdf(doc)).arrayBuffer());
+    expect(baseline.getCreator()).toBe("Tutorial Studio");
     const metadata = { defaultAuthor: "Project Academy", creator: "Project Academy" };
-    const branded = tutorialPdfDefinition({ ...doc, branding: undefined }, undefined, metadata);
-    expect(branded.info).toMatchObject({ author: "Project Academy", creator: "Project Academy" });
-    expect(JSON.stringify(branded.content)).not.toContain("Project Academy");
+    const branded = await PDFDocument.load(await (await tutorialPdf({ ...doc, branding: undefined }, { metadata })).arrayBuffer());
+    expect(branded.getCreator()).toBe("Project Academy");
+    expect(branded.getAuthor()).toBe("Project Academy");
     for (const format of ["docx", "pptx"] as const) {
       const { blob } = await exportTutorial({ manifest }, format, undefined, { includeScreenshots: false }, { metadata });
       const archive = await JSZip.loadAsync(await blob.arrayBuffer());
       expect(await archive.file("docProps/core.xml")!.async("string")).toContain("<dc:creator>Project Academy</dc:creator>");
     }
-    expect(tutorialPdfDefinition(doc).info?.creator).toBe("Tutorial Studio");
   });
 
   it("exports reading guides without loading an application host", async () => {

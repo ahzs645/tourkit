@@ -1,4 +1,7 @@
-import { documentStepTitle, stepParagraphs, type TutorialDocument, type TutorialDocumentStep } from "./document";
+import { documentStepTitle, stepParagraphs, type TutorialDocument } from "./document";
+import { writeHtmlFragments } from "../vendor/document-kit/runtime/html.mjs";
+import { guideFigure, guideParagraph } from "./guide-model";
+import { tutorialReadingHtml } from "./guides";
 
 export const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
@@ -21,21 +24,26 @@ button:disabled{opacity:.4;cursor:default}button:focus-visible,a:focus-visible{o
 @media print{:root{background:white;font-size:11pt}main{max-width:none;padding:0}.controls,nav{display:none}article{border:0;padding:0}h2,h3{break-after:avoid}}
 `;
 
-function stepHtml(step: TutorialDocumentStep): string {
-  const image = step.screenshot;
-  const figure = image ? `<figure><img src="${escapeHtml(image.dataUrl)}" width="${image.width}" height="${image.height}" alt="${escapeHtml(image.alt)}"><figcaption>${escapeHtml(image.caption ?? image.alt)}</figcaption></figure>` : "";
-  const explanation = step.contentKind && step.contentKind !== "action";
-  return `<article id="step-${step.number}"${explanation ? ` class="explanation" data-kind="${step.contentKind}"` : ""}${step.pageBreakBefore ? ' style="break-before:page"' : ""}><h3>${escapeHtml(documentStepTitle(step))}</h3>${stepParagraphs(step).map((text) => `<p>${escapeHtml(text)}</p>`).join("")}${figure}</article>`;
-}
-
-/** No network assets, application URLs, arbitrary markup, or script in a static guide. */
+/** SCORM adds the step containers and navigation required by the LMS player. */
 export function tutorialHtml(doc: TutorialDocument, course = false): string {
-  const chapters = doc.chapters.map((chapter, index) => `<section class="chapter" id="chapter-${index + 1}"><h2>${escapeHtml(chapter.title)}</h2>${chapter.description ? `<p>${escapeHtml(chapter.description)}</p>` : ""}${chapter.steps.map(stepHtml).join("")}</section>`).join("");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(doc.title)}</title><style>${styles}</style></head><body><main>
+  if (!course) return tutorialReadingHtml(doc);
+  const { bodies, css } = writeHtmlFragments({ sections: doc.chapters.flatMap(chapter => chapter.steps.map(step => ({ body: [
+    { type: "heading", level: 3, content: documentStepTitle(step) },
+    ...stepParagraphs(step).map(value => guideParagraph(value)),
+    ...(step.screenshot ? [guideFigure(step.screenshot, 540, 420, step.screenshot.caption ?? step.screenshot.alt)] : []),
+  ] }))) });
+  let index = 0;
+  const chapters = doc.chapters.map((chapter, chapterIndex) => {
+    const articles = chapter.steps.map(step => {
+      const explanation = step.contentKind && step.contentKind !== "action";
+      return `<article id="step-${step.number}"${explanation ? ` class="explanation" data-kind="${step.contentKind}"` : ""}${step.pageBreakBefore ? ' style="break-before:page"' : ""}>${bodies[index++]}</article>`;
+    });
+    return `<section class="chapter" id="chapter-${chapterIndex + 1}"><h2>${escapeHtml(chapter.title)}</h2>${chapter.description ? `<p>${escapeHtml(chapter.description)}</p>` : ""}${articles.join("")}</section>`;
+  }).join("");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(doc.title)}</title><style>${css}\n${styles}\n.dk-figure img{max-width:100%;height:auto!important}</style></head><body><main>
 <header><p class="meta">Tutorial · ${doc.estimatedMinutes} minutes</p><h1>${escapeHtml(doc.title)}</h1><p>${escapeHtml(doc.description)}</p></header>
-${course ? "" : `<nav aria-label="Contents"><h2>Contents</h2><ol>${doc.chapters.map((chapter, index) => `<li><a href="#chapter-${index + 1}">${escapeHtml(chapter.title)}</a></li>`).join("")}</ol></nav>`}
 ${chapters}
-${course ? `<div class="controls"><button id="back" type="button">Back</button><span id="progress" role="status"></span><button id="next" type="button">Next</button></div><p id="tracking" class="meta" role="status"></p><noscript>Enable JavaScript for course navigation and LMS completion tracking. All instructions are shown above.</noscript><script>${SCORM_PLAYER}</script>` : ""}
+<div class="controls"><button id="back" type="button">Back</button><span id="progress" role="status"></span><button id="next" type="button">Next</button></div><p id="tracking" class="meta" role="status"></p><noscript>Enable JavaScript for course navigation and LMS completion tracking. All instructions are shown above.</noscript><script>${SCORM_PLAYER}</script>
 </main></body></html>`;
 }
 

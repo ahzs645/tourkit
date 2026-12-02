@@ -108,26 +108,6 @@ export function tutorialFilename(title: string): string {
   return title.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^[.-]+|[.-]+$/g, "").slice(0, 100) || "tutorial";
 }
 
-/**
- * Escapes only what Markdown would read as markup: inline emphasis, code,
- * links, HTML and tables anywhere, and block syntax (headings, quotes,
- * lists, rules) at the start of a line. Ordinary punctuation stays readable.
- */
-const markdownText = (text: string) => text
-  .replace(/([\\`*_[\]<>|~])/g, "\\$1")
-  .replace(/^(\s*)([#>+=-])/gm, "$1\\$2")
-  .replace(/^(\s*\d+)([.)])/gm, "$1\\$2");
-
-export function tutorialMarkdown(doc: TutorialDocument): string {
-  return [`# ${markdownText(doc.title)}`, markdownText(doc.description), `${doc.estimatedMinutes} minute guide`,
-    ...doc.chapters.flatMap((chapter) => [
-      `## ${markdownText(chapter.title)}`, markdownText(chapter.description ?? ""),
-      ...chapter.steps.flatMap((step) => [`### ${markdownText(documentStepTitle(step))}`,
-        ...stepParagraphs(step).map(markdownText),
-        ...(step.screenshot ? [`![${markdownText(step.screenshot.alt)}](${step.screenshot.dataUrl})`] : [])]),
-    ])].filter(Boolean).join("\n\n") + "\n";
-}
-
 /** Wraps even unbroken strings; used for bounded slides and GIF cards without dropping text. */
 export function wrapText(text: string, fits: (line: string) => boolean): string[] {
   return text.split("\n").flatMap((paragraph) => {

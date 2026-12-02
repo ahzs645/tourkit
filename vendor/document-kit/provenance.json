@@ -1,0 +1,29 @@
+{
+  "repository": "https://github.com/ahzs645/document-kit",
+  "revision": "14aae204bd36aba7aeef3771901cfec48afefa14",
+  "files": {
+    "LICENSE": "0510f0e3ff85ca5581991e05c8c65ae2fc054217f301900679620929db9aa11e",
+    "LICENSE-OFL-Noto-Sans-Symbols.txt": "e87c2ed7ff174c637d55fa381939ebb96f43f0415ad94605a37589228f4cbf4f",
+    "NOTICE-REAMKIT.md": "d3744f44eea2b38f7f63ebd8587ac705aa329cf6fe111cf1043f16b063dbd14d",
+    "fonts/LICENSE-OFL-Roboto.txt": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
+    "fonts/roboto.d.mts": "aa8edde71fb6713ff36c7d63735ec8e0a7029898285f184922f0f4ac04d515cd",
+    "fonts/roboto.mjs": "4390ef5b7ffc7c155045039604cd6b60d4c659da020a5711c06f5f91cc0b5224",
+    "model.d.ts": "4ff0e575cd68eadef47c4b0d8b81ed18cbedd8ed5258d8e5a3c85e94650ec60a",
+    "runtime/chunk-2UAQN5RW.mjs": "1cbb9bf3e399aa4b66707c1678de7fe784032dad400fceedd0516029bcceb997",
+    "runtime/chunk-3UVVFMNG.mjs": "2013ebc382d0ee3bb4c1d3ef3af553c0dffa8568a5d7968b60322444b4957204",
+    "runtime/chunk-GFMST2BM.mjs": "352c8fe61110ad2cbf0e45f41011310339cab836f198764e2db7fc85e1c7c229",
+    "runtime/chunk-KQ27DURO.mjs": "210ce8bf1e9f6192fac603fb0ffd325d0ca263ffd581001fe5440b8b7a541ca1",
+    "runtime/chunk-MA4ZJC2C.mjs": "cbade9416c73c682aa9cb3c5d1721261c3b7eabdc3b656a3ec69f01275109201",
+    "runtime/chunk-XUEP2PTJ.mjs": "e1fe47eda4fe5ac641d0689b68bc45517863dca416ca27a890294f1e94841115",
+    "runtime/docx.d.mts": "affc66df677595bce400c07d372a622a52b3f5b5803130a76110fbdcccbd26b9",
+    "runtime/docx.mjs": "24a2bbb2b19e66f2777b5d58e5fc51023e2fd389f0e4c405bb60243c93fffad0",
+    "runtime/html.d.mts": "31ba31907785bb22ed007bf02a2ad6d2666c74933f80ba7fa98ca620f6f73e77",
+    "runtime/html.mjs": "5d88e393fde6def14f95c82555c4251bcad98d09202912b50c20e81fdf941919",
+    "runtime/layout.d.mts": "15989aadfea9434151f43d03fac3cab7cf3d9180eddf0651edd7ba0a114f0dd3",
+    "runtime/layout.mjs": "d969cf665b64e2bf409e2a15023fef4aed923f7a5b4801e7818d1de1f875e348",
+    "runtime/markdown.d.mts": "98bfc11e351c6c1bc5db9e5a3667a2aac13fcbf5991cf0f4a076c7d157569cc2",
+    "runtime/markdown.mjs": "5a755ddc408e32d6809b2a1d57998c2b649f5a2f9e6a9aa9f605a3cf760e3382",
+    "runtime/slides.d.mts": "762899d2e19b37e03691e5e00579570b2bb121eaa4e06e5835e31cc363c5f398",
+    "runtime/slides.mjs": "2545ab3db1cec2f649f3e6aa993d8d369ba07ca3f758e8576fb040b341a3acf4"
+  }
+}

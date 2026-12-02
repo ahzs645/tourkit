@@ -3,10 +3,10 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { PDFArray, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "@cantoo/pdf-lib";
-import type { Node } from "pdfmake/interfaces";
 import { deflateSync, inflateSync } from "node:zlib";
 import type { TutorialDocument } from "./document";
-import { tutorialPdf, tutorialPdfDefinition } from "./pdf";
+import { tutorialPdf } from "./pdf";
+import { tutorialGuideModel } from "./guide-model";
 import { TutorialExportOptionsSchema } from "./options";
 
 function chunk(type: string, bytes: Buffer) {
@@ -40,29 +40,32 @@ function guide(): TutorialDocument {
       { number: 3, title: "Text step", instruction: "A deliberate instruction without an image." },
     ] }] };
 }
-const node = (id: string, top: number, pageNumbers: number[]): Node => ({
-  id, startPosition: { top, left: 48, pageNumber: pageNumbers[0], pageOrientation: "portrait", verticalRatio: 0, horizontalRatio: 0, pageInnerHeight: 746, pageInnerWidth: 499 },
-  pageNumbers, pages: Math.max(...pageNumbers), stack: true,
-});
-const queries = { getFollowingNodesOnPage: () => [], getNodesOnNextPage: () => [], getPreviousNodesOnPage: () => [] };
+const model = (doc: TutorialDocument) => tutorialGuideModel(doc, { format: "pdf" });
+
+const layout = async (doc: TutorialDocument) => {
+  const { defaultDocumentFonts, layoutDocumentPdf } = await import("../shared/document-pdf");
+  return layoutDocumentPdf(model(doc), await defaultDocumentFonts());
+};
+
+const isPageBreak = (doc: TutorialDocument, bookmark: string) => model(doc).sections[0].body.some(block =>
+  block.type === "heading" && block.bookmark === bookmark && block.pageBreakBefore);
 
 describe("tutorial PDF layout", () => {
-  it("moves a split short step as one block and allows a long step to continue from the page top", () => {
-    const definition = tutorialPdfDefinition(guide());
-    expect(definition.pageBreakBefore!(node("tutorial-step-0-1", 650, [1, 2]), queries)).toBe(true);
-    expect(definition.pageBreakBefore!(node("tutorial-step-0-1", 60, [2, 3]), queries)).toBe(false);
-    expect(definition.pageBreakBefore!(node("tutorial-step-0-1", 100, [1]), queries)).toBe(false);
+  it("moves a short step with its image while keeping the guide introduction", async () => {
+    const result = await layout(guide());
+    const pages = result.pageLines.map(lines => lines.map(line => line.text).join(" "));
+    expect(pages[0]).toContain("1. First step");
+    expect(pages[1]).toContain("2. Second step");
   });
 
-  it("applies chapter and screenshot breaks without breaking twice at the top of the page", () => {
+  it("starts each requested break once and carries the chapter heading with the first step", () => {
     const doc = guide(); doc.newPagePerChapter = true; doc.newPagePerScreenshot = true;
-    const definition = tutorialPdfDefinition(doc);
-    expect(definition.pageBreakBefore!(node("tutorial-step-0-0", 200, [1]), queries)).toBe(true);
-    expect(definition.pageBreakBefore!(node("tutorial-step-0-0", 66, [2]), queries)).toBe(false);
-    expect(definition.pageBreakBefore!(node("tutorial-step-0-1", 250, [2]), queries)).toBe(true);
-    expect(definition.pageBreakBefore!(node("tutorial-step-1-0", 250, [3]), queries)).toBe(true);
+    expect(isPageBreak(doc, "chapter_1")).toBe(true);
+    expect(isPageBreak(doc, "step_1")).toBe(false);
+    expect(isPageBreak(doc, "step_2")).toBe(true);
+    expect(isPageBreak(doc, "chapter_2")).toBe(true);
     doc.newPagePerChapter = false;
-    expect(tutorialPdfDefinition(doc).pageBreakBefore!(node("tutorial-step-1-0", 250, [3]), queries)).toBe(false);
+    expect(isPageBreak(doc, "chapter_2")).toBe(false);
   });
 
   it("keeps the title with the first section unless a cover or explicit step break is requested", async () => {
@@ -71,14 +74,13 @@ describe("tutorial PDF layout", () => {
         { title: "Lesson setup", steps: [{ number: 0, title: "Before you begin", contentKind: "prerequisite", instruction: "Use the synthetic training stage." }] },
         { title: "Navigation", steps: [{ number: 1, title: "Open Measures", instruction: "Open the training list." }] },
       ] };
-    const definition = tutorialPdfDefinition(doc);
-    expect(definition.pageBreakBefore!(node("tutorial-step-0-0", 200, [1]), queries)).toBe(false);
-    expect(definition.pageBreakBefore!(node("tutorial-step-1-0", 250, [1]), queries)).toBe(true);
+    expect(isPageBreak(doc, "chapter_1")).toBe(false);
+    expect(isPageBreak(doc, "chapter_2")).toBe(true);
     expect((await PDFDocument.load(await (await tutorialPdf(doc)).arrayBuffer())).getPageCount()).toBe(2);
     doc.includeCover = true;
     expect((await PDFDocument.load(await (await tutorialPdf(doc)).arrayBuffer())).getPageCount()).toBe(3);
     doc.includeCover = false; doc.chapters[0].steps[0].pageBreakBefore = true;
-    expect(tutorialPdfDefinition(doc).pageBreakBefore!(node("tutorial-step-0-0", 200, [1]), queries)).toBe(true);
+    expect(isPageBreak(doc, "chapter_1")).toBe(true);
     expect((await PDFDocument.load(await (await tutorialPdf(doc)).arrayBuffer())).getPageCount()).toBe(3);
   });
 
@@ -86,18 +88,17 @@ describe("tutorial PDF layout", () => {
     expect(TutorialExportOptionsSchema.parse({ paperSize: "LETTER" })).toMatchObject({ pdfTemplate: "guide", newPagePerChapter: false, newPagePerScreenshot: false });
     expect(TutorialExportOptionsSchema.safeParse({ pdfTemplate: "unknown" }).success).toBe(false);
     const doc = guide(); doc.pdfTemplate = "compact";
-    expect(tutorialPdfDefinition(doc).defaultStyle?.fontSize).toBe(10);
+    expect(model(doc).theme?.body?.size).toBe(10);
     doc.pdfTemplate = "presentation";
-    expect(tutorialPdfDefinition(doc).pageOrientation).toBe("landscape");
+    expect(model(doc).sections[0].page?.orientation).toBe("landscape");
   });
 
   it("avoids repeating a step number already present in its title without editing source text", () => {
     const doc = guide(); doc.chapters[0].steps[0].title = "1 · Main Menu";
-    const definition = tutorialPdfDefinition(doc);
-    expect(JSON.stringify(definition.content)).toContain('"text":"1. Main Menu"');
+    expect(JSON.stringify(model(doc).sections)).toContain('"content":"1. Main Menu"');
     expect(doc.chapters[0].steps[0].title).toBe("1 · Main Menu");
     doc.chapters[0].steps[0].title = "2 · Other number";
-    expect(JSON.stringify(tutorialPdfDefinition(doc).content)).toContain('"text":"1. 2 · Other number"');
+    expect(JSON.stringify(model(doc).sections)).toContain('"content":"1. 2 · Other number"');
   });
 
   it("generates actual PDFs without image-only overflow or duplicate empty pages", async () => {
@@ -113,9 +114,8 @@ describe("tutorial PDF layout", () => {
     expect(presentation.getPage(0).getWidth()).toBeGreaterThan(presentation.getPage(0).getHeight());
   });
 
-  it("embeds translucent screenshots and logos without pdfmake's Web Worker, flattened onto the white page", async () => {
-    // pdfmake's browser build decodes PNGs with alpha in a Worker; fail if it starts one.
-    vi.stubGlobal("Worker", class { constructor() { throw new Error("pdfmake started a Web Worker"); } });
+  it("embeds translucent screenshots and logos without a worker, flattened onto the white page", async () => {
+    vi.stubGlobal("Worker", class { constructor() { throw new Error("Document export started a Web Worker"); } });
     onTestFinished(() => { vi.unstubAllGlobals(); });
     const header = Buffer.alloc(13);
     header.writeUInt32BE(2, 0); header.writeUInt32BE(1, 4); header[8] = 8; header[9] = 6;
@@ -132,8 +132,8 @@ describe("tutorial PDF layout", () => {
     for (const embedded of images) {
       expect(embedded.dict.get(PDFName.of("SMask"))).toBeUndefined();
       expect(embedded.dict.get(PDFName.of("ColorSpace"))).toBe(PDFName.of("DeviceRGB"));
-      // One unfiltered row: the opaque pixel as it was, the half-transparent black one on white.
-      expect([...inflateSync(embedded.contents)]).toEqual([0, 10, 20, 30, 127, 127, 127]);
+      // The opaque pixel is unchanged. The half-transparent black pixel is blended onto white.
+      expect([...inflateSync(embedded.contents)]).toEqual([10, 20, 30, 127, 127, 127]);
     }
     expect(doc.chapters[0].steps[0].screenshot!.dataUrl).toBe(image.dataUrl);
   });
@@ -167,7 +167,7 @@ describe("tutorial PDF layout", () => {
       for (const stream of streams) {
         if (!(stream instanceof PDFRawStream)) continue;
         const commands = new TextDecoder().decode(decodePDFRawStream(stream).decode());
-        for (const match of commands.matchAll(/[\d.]+ 0 0 -([\d.]+) [\d.]+ [\d.]+ cm\s*\/I\d+ Do/g)) imageHeights.push(Number(match[1]));
+        for (const match of commands.matchAll(/[\d.]+ 0 0 ([\d.]+) -?[\d.]+ -?[\d.]+ cm\s*\/Im\d+ Do/g)) imageHeights.push(Number(match[1]));
       }
     }
     expect(imageHeights).toHaveLength(1);
@@ -181,11 +181,11 @@ describe("tutorial PDF layout", () => {
       { number: 1, actionNumber: 1, title: "Read the menu", instruction: "Review the menu.", screenshot: { ...screenshot(), caption: "The menu in the synthetic interface." } },
       { number: 2, title: "Training environment", contentKind: "warning", pageBreakBefore: true, instruction: "Use synthetic records for this training." },
     ] }];
-    const definition = tutorialPdfDefinition(doc);
-    expect(JSON.stringify(definition.content)).toContain('"text":"Warning: Training environment"');
-    expect(JSON.stringify(definition.content)).toContain('"tocItem":true');
-    expect(JSON.stringify(definition.content)).toContain("The menu in the synthetic interface.");
-    expect(definition.styles?.chapter.color).toBe("#1c6679");
+    const definition = model(doc);
+    expect(JSON.stringify(definition.sections)).toContain('"text":"Warning: Training environment"');
+    expect(definition.sections[0].body).toContainEqual(expect.objectContaining({ type: "toc", levels: 2 }));
+    expect(JSON.stringify(definition.sections)).toContain("The menu in the synthetic interface.");
+    expect(definition.theme?.headings?.[1]?.color).toBe("#1c6679");
     const pdf = await PDFDocument.load(await (await tutorialPdf(doc)).arrayBuffer());
     expect(pdf.getAuthor()).toBe("Tutorial team");
     expect(pdf.getPageCount()).toBe(4);

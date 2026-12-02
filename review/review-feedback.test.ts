@@ -143,7 +143,7 @@ describe("review subjects", () => {
     const { bundle, firstId } = sample();
     const markdown = reviewChecklistMarkdown(updateReviewItem(bundle, firstId, { status: "resolved" }));
     expect(markdown).toContain("## Vitals");
-    expect(markdown).toContain("- [x] **1.1 pain**: Range should be 0-10 </script> (Jordan, round 1)");
+    expect(markdown).toContain("- [x] **1.1 pain**: Range should be 0-10 \\</script\\> (Jordan, round 1)");
     expect(markdown).toContain("- [ ] **1.2 mood**: (a drawing)");
   });
 });

@@ -22,7 +22,8 @@ const { tutorialStepScreenshotFingerprint } = await jiti.import(path.join(root, 
 const { buildTutorialLaunchUrl, TutorialManifestSchema } = await jiti.import(path.join(root, "core/schema.ts"));
 const { tutorialDocument, tutorialFilename } = await jiti.import(path.join(root, "export/document.ts"));
 const { tutorialHtml } = await jiti.import(path.join(root, "export/html.ts"));
-const { tutorialWord } = await jiti.import(path.join(root, "export/office.ts"));
+const { tutorialWord } = await jiti.import(path.join(root, "export/guides.ts"));
+const { tutorialPdf } = await jiti.import(path.join(root, "export/pdf.ts"));
 export function parseNativeCaptureArgs(args = process.argv.slice(2), defaults = {}) {
   const { values } = parseArgs({ args, options: {
     tutorial: { type: "string" }, draft: { type: "string" }, manifest: { type: "string" },
@@ -166,14 +167,6 @@ export async function captureNativeTutorial(draft, options = {}) {
       resetTimeout();
       await completed;
     } finally { stopped = true; clearTimeout(timer); }
-    const printPage = await context.newPage();
-    await printPage.setContent(tutorialHtml(tutorialDocument({ draft })));
-    await printPage.evaluate(async () => {
-      await document.fonts.ready;
-      await Promise.all([...document.images].map((image) => image.decode()));
-    });
-    await printPage.pdf({ path: path.join(output, "guide.pdf"), format: "A4", printBackground: true,
-      margin: { top: "16mm", bottom: "16mm", left: "16mm", right: "16mm" } });
   } finally { await browser.close(); }
   draft.updatedAt = new Date().toISOString();
   await writeFile(path.join(output, "capture-report.json"), JSON.stringify({ tutorialId: draft.id, source: base.href, viewport: { width: 1920, height: 1080 }, captures: report }, null, 2));
@@ -181,6 +174,7 @@ export async function captureNativeTutorial(draft, options = {}) {
   const doc = tutorialDocument({ draft });
   await writeFile(path.join(output, "guide.html"), tutorialHtml(doc));
   await writeFile(path.join(output, "guide.docx"), Buffer.from(await (await tutorialWord(doc)).arrayBuffer()));
+  await writeFile(path.join(output, "guide.pdf"), Buffer.from(await (await tutorialPdf(doc)).arrayBuffer()));
   console.log(`Saved ${report.length} native screenshots, editable draft, HTML, Word and PDF to ${output}. Review every image before distribution.`);
   return { output, draft, captures: report };
 }
