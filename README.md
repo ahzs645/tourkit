@@ -460,6 +460,8 @@ programmatic runner.
 
 ## Exports, assets and sharing
 
+Capture Studio can use [Document Kit for HTML, Word and PDF reading guides](examples/wordpress/README.md#export-reading-guides-with-document-kit). This option applies to recorded browser lessons, including WordPress tutorials.
+
 `exportTutorial(source, format, onProgress?, options?, runtime?)` accepts a
 draft or manifest. Reading formats share one document model: PDF, DOCX, PPTX,
 HTML, Markdown, animated GIF and SCORM 1.2. Draft and player JSON preserve

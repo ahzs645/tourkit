@@ -73,6 +73,7 @@ export async function tourkitBoundaryIssues(directory) {
       } else {
         if ((relative.startsWith("tooling/") || relative === "vitest.config.ts") && (name.startsWith("node:") || ["esbuild", "typescript", "vite", "vitest", "jiti", "@tailwindcss/node", "@tailwindcss/oxide", "@playwright/test"].some((dependency) => name === dependency || name.startsWith(`${dependency}/`)))) continue;
         if (relative === "vendor/json-url/web-share.js" && name === "node:zlib") continue;
+        if (relative === "tooling/build-document-kit-guide.mjs" && /^document-kit(?:$|\/)/.test(name)) continue;
         if (relative === "vitest.config.ts" && name === "vitest/config") continue;
         const packageName = name.startsWith("@") ? name.split("/").slice(0, 2).join("/") : name.split("/")[0];
         if (!EXTERNAL_PACKAGES.has(packageName)) issues.push(`${relative} imports ${name}; it is not an approved tourkit dependency.`);

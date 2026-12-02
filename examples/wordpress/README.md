@@ -52,6 +52,22 @@ Open `index.html` directly or serve the output directory on any static host. Lea
 
 `recipe.json` preserves the authored workflow. `build.json` records the requested WordPress selector, the installed WordPress and PHP versions, the archive hashes, active plugins, time and step count. Core, PHP and plugin version mismatches fail the build.
 
+## Export reading guides with Document Kit
+
+Build the [Document Kit repository](https://github.com/ahzs645/document-kit) in a separate checkout. Set `TOURKIT_DOCUMENT_KIT` during the TourKit build to add print-styled HTML, editable Word, and tagged PDF to Capture Studio’s **More export options** menu. The guides follow the published step order and include attached screenshots with their alt text and captions. Add a screenshot in Studio when the guide needs a picture of the admin screen.
+
+```sh
+git clone https://github.com/ahzs645/document-kit.git ../document-kit
+git -C ../document-kit switch --detach 950da71fdd51cd505f7be0bbc2e44708d43356fd
+npm --prefix ../document-kit ci
+npm --prefix ../document-kit run build
+TOURKIT_DOCUMENT_KIT=../document-kit npm run build:wordpress
+```
+
+Open a lesson's `studio/index.html`. You can use the same environment variable for `npm run build:capture-studio` or for the WordPress capture compiler. `TOURKIT_DOCUMENT_KIT` is relative to the working directory and can also be an absolute path. The built Studio includes the document writers and fonts, so authors can export offline. **Interactive HTML** is the executable practice lesson. **Save package** keeps a copy for later editing. **Markdown guide** exports the written steps.
+
+With Document Kit built and Chromium installed, run `TOURKIT_DOCUMENT_KIT=../document-kit npm run test:wordpress` to exercise both the practice workshop and the guide downloads.
+
 ## Describe another workflow
 
 1. Obtain a plugin release ZIP from WordPress.org, its vendor or a local release build. Set `plugin` to its installed path under `wp-content/plugins`, including the main PHP file. Set `pluginVersion` to its plugin header version.
