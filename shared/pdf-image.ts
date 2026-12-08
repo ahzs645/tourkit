@@ -2,15 +2,7 @@ const PNG_PREFIX = "data:image/png;base64,";
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 /**
- * Give pdfmake a PNG it can embed without decoding it.
- *
- * pdfmake's browser build (0.3.12 onward) inflates a PNG with an alpha channel
- * through fflate's asynchronous API, which starts a Web Worker from a blob URL.
- * Node has no `Worker`, and a strict CSP needs `worker-src blob:`. pdfmake has
- * no option to inflate synchronously, but it copies an opaque, non-interlaced
- * PNG's compressed pixels straight into the PDF.
- *
- * An 8-bit grey+alpha or RGBA PNG is therefore flattened onto white, which is
+ * Flatten an 8-bit grey+alpha or RGBA PNG onto white before PDF layout. This is
  * what a viewer shows anyway: every PDF image is drawn on the white page,
  * never over a fill. Fully opaque pixels are unchanged. Each row keeps its
  * original filter, so the result compresses about as well as the source.

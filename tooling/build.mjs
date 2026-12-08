@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -8,13 +8,13 @@ import { compile, optimize } from "@tailwindcss/node";
 import { Scanner } from "@tailwindcss/oxide";
 import ts from "typescript";
 import { tourkitBoundaryIssues } from "./boundaries.mjs";
-import { verifyTutorialVendor } from "./verify-vendor.mjs";
+import { verifyDocumentKit, verifyTutorialVendor, writeDocumentKitNotices } from "./verify-vendor.mjs";
 
 const directory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(directory, "dist");
 const issues = await tourkitBoundaryIssues(directory);
 if (issues.length) throw new Error(issues.join("\n"));
-await verifyTutorialVendor(directory);
+await Promise.all([verifyTutorialVendor(directory), verifyDocumentKit(directory)]);
 const entryPoints = Object.fromEntries(["core", "player", "recording", "export", "studio", "ui", "library", "review", "tips", "browser-capture", "browser-capture-studio", "browser-capture-export", "simulation"].map((name) => [name, path.join(directory, name, "index.ts")]));
 entryPoints.share = path.join(directory, "share.ts");
 entryPoints.session = path.join(directory, "components/tutorial-session.ts");
@@ -29,6 +29,7 @@ const outside = Object.keys(result.metafile.inputs).filter((file) => file.starts
 if (outside.length) throw new Error(`Package build escaped the Tourkit: ${outside.join(", ")}`);
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
+await writeDocumentKitNotices(directory, output);
 const clientEntries = new Set(["player.js", "studio.js", "ui.js", "library.js", "tips.js", "review.js", "session.js", "capture.js", "browser-capture-studio.js"]);
 for (const file of result.outputFiles) {
   await mkdir(path.dirname(file.path), { recursive: true });
@@ -59,6 +60,8 @@ if (checked.status !== 0) process.exit(checked.status ?? 1);
 // package needs explicit extensions for strict NodeNext consumers as well as
 // bundlers; choose the actual emitted file rather than guessing at directories.
 const typesRoot = path.join(output, "types");
+await mkdir(path.join(typesRoot, "vendor/document-kit"), { recursive: true });
+await copyFile(path.join(directory, "vendor/document-kit/model.d.ts"), path.join(typesRoot, "vendor/document-kit/model.d.ts"));
 const declarations = (await readdir(typesRoot, { recursive: true, withFileTypes: true }))
   .filter((entry) => entry.isFile() && entry.name.endsWith(".d.ts"))
   .map((entry) => path.join(entry.parentPath, entry.name));

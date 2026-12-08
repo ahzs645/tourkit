@@ -1,5 +1,9 @@
 import JSZip from "jszip";
 import { pdfReadyImage } from "../shared/pdf-image";
+import { defaultDocumentFonts, layoutDocumentPdf } from "../shared/document-pdf";
+import { guideParagraph } from "../export/guide-model";
+import type { Block, FigureBlock } from "../vendor/document-kit/model";
+import { writeMarkdown } from "../vendor/document-kit/runtime/markdown.mjs";
 
 import { REVIEW_HTML_DATA_IDS, extractReviewBundleFromHtml, reviewFeedbackHtml } from "./html";
 import {
@@ -114,23 +118,27 @@ export function reviewChecklistMarkdown(bundle: ReviewFeedbackBundle): string {
   const items = orderedReviewItems(bundle);
   const numbers = reviewItemNumbers(bundle);
   const open = items.filter((item) => item.status === "open").length;
-  const lines = [
-    `# Review checklist: ${bundle.form.name}`,
-    "",
-    `${reviewSubjectTitle(bundle.form.kind)} · ${open} open of ${items.length} · ${bundle.rounds.map((round) => `round ${round.number}: ${personLabel(round.reviewer)}`).join(" · ")}`,
+  const body: Block[] = [
+    { type: "heading", level: 1, content: `Review checklist: ${bundle.form.name}` },
+    guideParagraph(`${reviewSubjectTitle(bundle.form.kind)} · ${open} open of ${items.length} · ${bundle.rounds.map(round => `round ${round.number}: ${personLabel(round.reviewer)}`).join(" · ")}`),
   ];
   const pages = new Map<string, ReviewItem[]>();
   for (const item of items) pages.set(item.page, [...(pages.get(item.page) ?? []), item]);
   for (const [page, entries] of pages) {
-    lines.push("", `## ${page}`, "");
-    for (const item of entries) {
+    body.push({ type: "heading", level: 2, content: page }, { type: "list", items: entries.map(item => {
       const text = item.text.trim().replace(/\s*\n\s*/g, " ") || (item.kind === "drawing" ? "(a drawing)" : "(no text)");
-      lines.push(`- [${item.status === "resolved" ? "x" : " "}] **${numbers.get(item.id)} ${item.anchor.fieldLabel || item.kind}**: ${text} (${personLabel(item.author)}, round ${item.round})`);
-      for (const reply of item.replies) lines.push(`  - ${personLabel(reply.author)}: ${reply.text.trim().replace(/\s*\n\s*/g, " ")}`);
-      if (item.attachments.length) lines.push(`  - ${item.attachments.length} picture${item.attachments.length === 1 ? "" : "s"} (in the review ZIP's pictures/)`);
-    }
+      return {
+        content: [{ type: "checkbox", checked: item.status === "resolved" },
+          { type: "text", bold: true, text: `${numbers.get(item.id)} ${item.anchor.fieldLabel || item.kind}` },
+          `: ${text} (${personLabel(item.author)}, round ${item.round})`],
+        items: [
+          ...item.replies.map(reply => `${personLabel(reply.author)}: ${reply.text.trim().replace(/\s*\n\s*/g, " ")}`),
+          ...(item.attachments.length ? [`${item.attachments.length} picture${item.attachments.length === 1 ? "" : "s"} (in the review ZIP's pictures/)`] : []),
+        ],
+      };
+    }) });
   }
-  return `${lines.join("\n")}\n`;
+  return writeMarkdown({ sections: [{ body }] });
 }
 
 export function reviewFeedbackHtmlBlob(bundle: ReviewFeedbackBundle): Blob {
@@ -262,53 +270,47 @@ export async function markedReviewSnapshot(snapshot: ReviewSnapshot, items: read
   return canvas.toDataURL("image/jpeg", 0.88);
 }
 
+function reviewFigure(dataUrl: string, alt: string, height: number): FigureBlock {
+  const bytes = Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(",") + 1)), character => character.charCodeAt(0));
+  return { type: "figure", image: { bytes }, alt, fit: { width: 523.28, height }, align: "left" };
+}
+
 export async function reviewFeedbackPdf(bundle: ReviewFeedbackBundle): Promise<Blob> {
-  const [{ default: pdfMake }, { default: fonts }] = await Promise.all([
-    import("pdfmake/build/pdfmake"),
-    import("pdfmake/build/vfs_fonts"),
-  ]);
-  pdfMake.addVirtualFileSystem(fonts);
   const items = orderedReviewItems(bundle);
   const numbers = reviewItemNumbers(bundle);
-  const contentWidth = 595.28 - 72;
-  const pages = [];
-  for (const snapshot of bundle.snapshots.slice().sort((a, b) => a.round - b.round)) {
+  const title = `Review feedback: ${bundle.form.name}`;
+  const body: Block[] = [
+    { type: "heading", level: 1, content: title },
+    guideParagraph(bundle.rounds.map(round => `Round ${round.number}: ${personLabel(round.reviewer)}`).join(" · "), { style: "note" }),
+  ];
+  for (const snapshot of [...bundle.snapshots].sort((a, b) => a.round - b.round)) {
+    const caption = `${snapshot.page} · round ${snapshot.round}`;
     const marked = await markedReviewSnapshot(snapshot, items, numbers);
-    const scale = Math.min(contentWidth / snapshot.width, 620 / snapshot.height, 1);
-    pages.push(
-      { text: `${snapshot.page} · round ${snapshot.round}`, style: "page", margin: [0, 12, 0, 6] },
-      { image: marked, width: snapshot.width * scale, height: snapshot.height * scale },
-    );
+    body.push({ type: "heading", level: 2, content: caption }, reviewFigure(marked, caption, 620));
   }
-  // pdfmake would decode a translucent PNG in a Web Worker; hand it one it embeds as it is.
-  const attachmentImages = new Map(await Promise.all(items.map(async (item) =>
-    [item.id, await Promise.all(item.attachments.map((attachment) => pdfReadyImage(attachment.image)))] as const)));
-  const list = items.map((item) => ({
-    stack: [
-      { text: [{ text: `${numbers.get(item.id)}  `, bold: true, color: item.color }, { text: item.anchor.fieldLabel || item.page, bold: true }, { text: `   ${item.kind} · ${item.status}`, color: "#64748b" }] },
-      { text: `${item.page} · ${personLabel(item.author)} · ${new Date(item.createdAt).toLocaleString()}`, color: "#64748b", fontSize: 9 },
-      ...(item.text ? [{ text: item.text, margin: [0, 3, 0, 0] }] : []),
-      ...attachmentImages.get(item.id)!.map((image) => ({ image, fit: [contentWidth, 260], margin: [0, 4, 0, 0] })),
-      ...item.replies.map((reply) => ({ text: [{ text: `${personLabel(reply.author)} (round ${reply.round}): `, bold: true }, reply.text], margin: [12, 3, 0, 0], fontSize: 10 })),
-    ],
-    margin: [0, 0, 0, 10],
-    unbreakable: true,
-  }));
-  const definition = {
-    pageMargins: [36, 36, 36, 36],
-    content: [
-      { text: `Review feedback: ${bundle.form.name}`, style: "title" },
-      { text: bundle.rounds.map((round) => `Round ${round.number}: ${personLabel(round.reviewer)}`).join(" · "), color: "#64748b", margin: [0, 2, 0, 8] },
-      ...pages,
-      { text: "All feedback", style: "page", margin: [0, 16, 0, 8], ...(pages.length ? { pageBreak: "before" } : {}) },
-      ...(list.length ? list : [{ text: "No feedback yet.", color: "#64748b" }]),
-    ],
-    styles: { title: { fontSize: 18, bold: true }, page: { fontSize: 13, bold: true } },
-    defaultStyle: { fontSize: 11 },
-  };
-  // pdfmake's content types are wider than this literal's inferred shape.
-  const buffer = await pdfMake.createPdf(definition as never).getBuffer();
-  return new Blob([new Uint8Array(buffer)], { type: "application/pdf" });
+  body.push({ type: "heading", level: 2, content: "All feedback", pageBreakBefore: bundle.snapshots.length > 0 });
+  if (!items.length) body.push(guideParagraph("No feedback yet.", { style: "note" }));
+  for (const item of items) {
+    const label = item.anchor.fieldLabel || item.page;
+    body.push({ type: "heading", level: 3, content: [
+      { type: "text", text: `${numbers.get(item.id)}  `, color: item.color },
+      { type: "text", text: label, bold: true },
+      { type: "text", text: `   ${item.kind} · ${item.status}`, color: "#64748b" },
+    ] }, guideParagraph(`${item.page} · ${personLabel(item.author)} · ${new Date(item.createdAt).toLocaleString()}`, { style: "note" }));
+    if (item.text) body.push(guideParagraph(item.text));
+    for (const [index, attachment] of item.attachments.entries()) {
+      body.push(reviewFigure(await pdfReadyImage(attachment.image), `${label} attachment ${index + 1}`, 260));
+    }
+    for (const reply of item.replies) {
+      body.push(guideParagraph([{ type: "text", text: `${personLabel(reply.author)} (round ${reply.round}): `, bold: true },
+        { type: "text", text: reply.text }], { indent: { left: 12 } }));
+    }
+  }
+  const layout = await layoutDocumentPdf({
+    metadata: { title }, theme: { body: { font: "Roboto", size: 11 }, headings: [{ size: 18 }, { size: 13, keepWithNext: true }, { size: 11, keepWithNext: true }] },
+    sections: [{ page: { paper: "a4", margins: { top: 36, right: 36, bottom: 36, left: 36 } }, body }],
+  }, await defaultDocumentFonts());
+  return new Blob([layout.toPdf().bytes], { type: "application/pdf" });
 }
 
 export function downloadReviewBlob(blob: Blob, fileName: string) {

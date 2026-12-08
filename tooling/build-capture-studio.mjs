@@ -2,6 +2,7 @@ import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { writeDocumentKitNotices } from "./verify-vendor.mjs";
 
 const directory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -32,6 +33,7 @@ export async function buildCaptureStudio(outputDirectory = path.join(directory, 
   const html = await readFile(path.join(directory, "apps/capture-studio/index.html"), "utf8");
   await writeFile(path.join(output, "index.html"), html);
   await writeFile(path.join(output, "player-runtime.json"), JSON.stringify(await buildCapturePlayerRuntime()));
+  await writeDocumentKitNotices(directory, output);
   return output;
 }
 

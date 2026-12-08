@@ -3,9 +3,9 @@ import JSZip from "jszip";
 import { createTutorialRecordingDraft, insertDraftStep, tutorialRecordingDraftToManifest } from "./draft";
 import { deserializeTutorialRecordingDraft, serializeTutorialRecordingDraft } from "./serialization";
 import { isTutorialGuideBlock, parseTutorialContentTemplates, serializeTutorialContentTemplates } from "./content-blocks";
-import { documentStepTitle, tutorialDocument, tutorialMarkdown } from "../export/document";
+import { documentStepTitle, tutorialDocument } from "../export/document";
 import { tutorialHtml } from "../export/html";
-import { tutorialWord } from "../export/office";
+import { tutorialMarkdown, tutorialWord } from "../export/guides";
 import type { TutorialScreenshot } from "../core/screenshot";
 
 const image: TutorialScreenshot = {
@@ -69,11 +69,12 @@ describe("optional explanatory blocks", () => {
     const steps = doc.chapters[0].steps;
     expect(steps.map(documentStepTitle)).toEqual(["1. Open", "Warning: Review <result>", "2. Continue"]);
     const html = tutorialHtml(doc);
-    expect(html).toContain('class="explanation" data-kind="warning" style="break-before:page"');
+    expect(html).toMatch(/data-page="2"[^>]*><div[^>]*><h3[^>]*>.*Warning:/);
+    expect(html).toContain('background-color:#fff3e8');
     expect(html).toContain("Warning: Review &lt;result&gt;");
-    expect(html).toContain("<figcaption>Check this result</figcaption>");
+    expect(html).toMatch(/class="dk-p dk-ps-Caption"[^>]*>Check this result<\/p>/);
     expect(html).toContain('id="step-3"');
-    expect(tutorialMarkdown(doc)).toContain("### 2\\. Continue");
+    expect(tutorialMarkdown(doc)).toContain("### 2. Continue");
     const archive = await JSZip.loadAsync(await (await tutorialWord(doc)).arrayBuffer());
     const xml = await archive.file("word/document.xml")!.async("text");
     expect(xml).toContain("Warning: Review &lt;result&gt;");

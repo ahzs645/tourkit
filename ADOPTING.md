@@ -65,7 +65,7 @@ already owns preflight, import `ui/theme.css`, add Tourkit to Tailwind's
 Check light/dark mode and dialog/dropdown focus in the consuming app, because
 its CSS and portal behavior still matter.
 
-PDF exports embed Roboto from pdfmake by default. The optional Liberation Sans
+Document Kit PDF exports embed the bundled Roboto fonts by default. The optional Liberation Sans
 font is supplied explicitly as four URLs through
 `TutorialExportRuntime.pdfFonts`:
 

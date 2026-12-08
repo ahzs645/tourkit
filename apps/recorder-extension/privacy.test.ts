@@ -84,6 +84,13 @@ describe("recorder privacy boundary", () => {
     expect(css).not.toContain(resourceKey(privateUrl));
   });
 
+  it("preserves WordPress Dashicons with its legacy MIME and respects private font exclusions", () => {
+    const font = "data:application/x-font-woff;charset=utf-8;base64,d09GRg==";
+    const css = `@font-face{font-family:dashicons;src:url('${font}') format('woff')}`;
+    expect(rewriteCss(css, "https://demo.test/")).toContain("data:font/woff;base64,d09GRg==");
+    expect(rewriteCss(css, "https://demo.test/", url => url !== font)).not.toContain("d09GRg");
+  });
+
   it("expands, scales and clips screenshot masks instead of exposing edge pixels", () => {
     expect(redactionRects([{ x: 10, y: 10, width: 20, height: 10 }, { x: -100, y: -100, width: 1, height: 1 }], 100, 100, 2, 2)).toEqual([
       { x: 12, y: 12, width: 56, height: 36 },

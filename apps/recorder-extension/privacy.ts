@@ -58,7 +58,10 @@ const quoteCss = (value: string) => `"${value.replace(/\\/g, "\\\\").replace(/"/
 export function rewriteCss(css: string, base: string, onResource?: (url: string) => unknown): string {
   const rewrite = (raw: string) => {
     if (raw.startsWith("#")) return raw;
-    if (embeddedResource.test(raw)) return onResource?.(raw) === false ? "" : raw;
+    // WordPress 6.x core embeds Dashicons with this legacy WOFF MIME type.
+    // Keep the replay allowlist canonical and apply privacy checks to the source.
+    const portable = raw.replace(/^data:application\/x-font-woff(?:;charset=utf-8)?;base64,/i, "data:font/woff;base64,");
+    if (embeddedResource.test(portable)) return onResource?.(raw) === false ? "" : portable;
     if (/^data:/i.test(raw)) return "";
     try {
       const url = new URL(raw, base);

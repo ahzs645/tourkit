@@ -96,7 +96,8 @@
     }
   },
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "./vendor/document-kit/runtime/*.mjs"
   ],
   "scripts": {
     "check": "node tooling/check.mjs && tsc -p tsconfig.json",
@@ -113,7 +114,11 @@
     "package:extension": "npm run build:extension && node tooling/package-extension.mjs",
     "build:capture-studio": "node tooling/build-capture-studio.mjs",
     "test:capture:browser": "node --test tooling/capture-browser.test.mjs tooling/capture-runtime-browser.test.mjs",
-    "test:extension:browser": "node --test tooling/extension-browser.test.mjs"
+    "test:extension:browser": "node --test tooling/extension-browser.test.mjs",
+    "compile:wordpress": "node tooling/compile-wordpress.mjs",
+    "export:video": "node tooling/export-capture-video.mjs",
+    "build:wordpress": "node tooling/build-wordpress-workshop.mjs",
+    "test:wordpress": "node --test tooling/wordpress-workshop.test.mjs"
   },
   "peerDependencies": {
     "react": "^19.3.0",
@@ -125,13 +130,14 @@
     "@rrweb/record": "2.2.2",
     "@rrweb/replay": "2.2.2",
     "clsx": "2.1.1",
-    "docx": "9.15.3",
+    "docx": "9.15.4",
     "driver.js": "1.11.0",
+    "fast-xml-parser": "5.12.1",
+    "fflate": "0.8.3",
     "gifenc": "1.0.3",
     "html2canvas-pro": "2.6.4",
     "jszip": "3.10.2",
     "lucide-react": "1.72.0",
-    "pdfmake": "0.3.14",
     "pptxgenjs": "4.0.1",
     "tailwind-merge": "3.7.0",
     "zod": "4.6.7"
@@ -143,7 +149,6 @@
     "@tailwindcss/oxide": "4.3.5",
     "@types/chrome": "0.3.7",
     "@types/node": "26.6.6",
-    "@types/pdfmake": "0.3.3",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",

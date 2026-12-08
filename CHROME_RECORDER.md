@@ -86,6 +86,10 @@ also occur in another node, later state, image or screenshot. Interface and imag
 changes invalidate an earlier reviewed classification. Review all relevant
 copies before sharing.
 
+### Narrated MP4
+
+Save the edited `.tourkit` package and run `npm run export:video -- lesson.tourkit tutorial.mp4 --auto-voice` from the Tourkit checkout. Use `--audio-dir narration` with numbered WAV clips for your own voice. Omit narration flags for a silent video. The CLI renders one checkpoint per included step. [Requirements and timing](examples/wordpress/README.md#export-a-video).
+
 ### Exports
 
 | Export | Contains | Intended use |

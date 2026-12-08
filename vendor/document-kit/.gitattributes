@@ -1,0 +1,3 @@
+# Preserve vendored PDF cross-reference records and license bytes verbatim.
+runtime/*.mjs whitespace=-blank-at-eol linguist-generated=true
+fonts/LICENSE-OFL-Roboto.txt whitespace=-blank-at-eol

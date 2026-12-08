@@ -96,6 +96,13 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
       assert.equal(returned.items.length, 2);
       assert.equal(returned.items[0].replies.length, 1);
       assert.ok(returned.snapshots.length, "Actual page capture is included in the exported file");
+      const pdfDownload = page.waitForEvent("download");
+      await panel.getByRole("button", { name: "PDF", exact: true }).click();
+      const pdf = await pdfDownload;
+      assert.match(pdf.suggestedFilename(), /\.pdf$/);
+      const pdfBytes = await readFile(await pdf.path());
+      assert.equal(pdfBytes.subarray(0, 5).toString(), "%PDF-");
+      assert.ok(pdfBytes.includes(Buffer.from("/Subtype /Image")), "Review PDF includes the marked page picture");
 
       const importedContext = await browser.newContext({ viewport });
       const importedPage = await importedContext.newPage();
