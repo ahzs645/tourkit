@@ -15,6 +15,9 @@ import type { TutorialExportPresetProfile } from "../export/presets";
 import type { buildTutorialAiEditingPrompt } from "../recording/ai-prompt";
 import { createTutorialShareCodec, type TutorialShareCodec } from "../share";
 
+/** The fields a launch URL is built from, present on both manifests and library summaries. */
+export type TutorialLaunchTarget = Pick<TutorialManifest, "id" | "launch" | "spotlightStyle" | "defaultMode">;
+
 /** A stage is an application-owned screen, not an implementation of an EMR. */
 export interface TutorialStudioStage {
   id: string;
@@ -60,7 +63,8 @@ export interface TutorialStudioEnvironment {
   createDraftStore: () => TutorialDraftStore;
   resolvePath: (path: string) => string;
   studioPath: string;
-  buildTutorialHref: (tutorial: TutorialManifest, mode: TutorialMode) => string;
+  /** Receives a manifest or a library lesson summary; only launch fields are read. */
+  buildTutorialHref: (tutorial: TutorialLaunchTarget, mode: TutorialMode) => string;
   viewContext: (state: TutorialViewState) => TutorialViewContext | undefined;
   resolveContextActions: (context: TutorialViewContext) => readonly TutorialSemanticAction[];
   actionChangesView: (action: Pick<TutorialSemanticAction, "id">) => boolean;

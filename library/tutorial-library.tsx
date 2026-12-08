@@ -8,10 +8,11 @@ import { CONTROL_FOCUS } from "../ui/control-styles";
 import { SearchInput } from "../ui/search-input";
 import { TutorialLessonCard, TutorialLessonRow, type TutorialLibraryLaunch, type TutorialLibraryMenu } from "./lesson";
 import { EMPTY_TUTORIAL_LIBRARY_STATUSES, TUTORIAL_LIBRARY_STATUS_FILTERS, filterTutorialLibrarySections, tutorialsInSections, tutorialStatusKind,
-  type TutorialLibrarySection, type TutorialLibraryStatuses, type TutorialLibraryStatusFilter } from "./model";
+  type TutorialLibraryLesson, type TutorialLibrarySection, type TutorialLibraryStatuses, type TutorialLibraryStatusFilter } from "./model";
 
-export type TutorialLibraryProps = TutorialLibraryLaunch & {
-  sections: readonly TutorialLibrarySection[];
+/** Sections may list full manifests or lesson summaries (`tutorialLessonSummary`); the callbacks receive the same type. */
+export type TutorialLibraryProps<T extends TutorialLibraryLesson = TutorialManifest> = TutorialLibraryLaunch<T> & {
+  sections: readonly TutorialLibrarySection<T>[];
   statuses?: TutorialLibraryStatuses;
   layout?: "cards" | "rows";
   showSearch?: boolean;
@@ -19,24 +20,24 @@ export type TutorialLibraryProps = TutorialLibraryLaunch & {
   showLessonTypeFilter?: boolean;
   showSectionNavigation?: boolean;
   numberLessons?: boolean;
-  prerequisitesOf?: (tutorial: TutorialManifest) => readonly string[];
-  renderBadge?: (tutorial: TutorialManifest) => ReactNode;
-  renderMenu?: TutorialLibraryMenu;
+  prerequisitesOf?: (tutorial: T) => readonly string[];
+  renderBadge?: (tutorial: T) => ReactNode;
+  renderMenu?: TutorialLibraryMenu<T>;
   onNotice?: (message: string) => void;
   emptyMessage?: string;
   noMatchesMessage?: string;
   /** Set this when the host has existing section deep links; otherwise each library has unique IDs. */
   sectionAnchorPrefix?: string;
-  getSectionTestId?: (section: TutorialLibrarySection) => string;
+  getSectionTestId?: (section: TutorialLibrarySection<T>) => string;
 };
 
 /** Published-lesson browsing. Catalogs, routes, storage and export menus are supplied by the host. */
-export function TutorialLibrary({
+export function TutorialLibrary<T extends TutorialLibraryLesson = TutorialManifest>({
   sections, statuses = EMPTY_TUTORIAL_LIBRARY_STATUSES, layout = "cards", showSearch = true, searchLabel = "Search tutorials",
   showLessonTypeFilter = true, showSectionNavigation = layout === "rows", numberLessons = false, prerequisitesOf,
   renderBadge, renderMenu, onNotice, emptyMessage = "There are no tutorials yet.", noMatchesMessage = "No tutorials match.",
   sectionAnchorPrefix, getSectionTestId, ...launch
-}: TutorialLibraryProps) {
+}: TutorialLibraryProps<T>) {
   const instanceId = useId();
   const prefix = sectionAnchorPrefix ?? `tutorial-library-${instanceId}`;
   const [status, setStatus] = useState<TutorialLibraryStatusFilter>("all");

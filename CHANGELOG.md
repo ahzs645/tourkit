@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Library lesson summaries
+
+- `TutorialLibrary`, `TutorialLibraryProgress`, the lesson card/row and the
+  section model accept lesson summaries (`tutorialLessonSummary`: metadata,
+  `chapterCount` and `stepCount`, no step bodies) as well as manifests, and pass
+  the same type to the host's callbacks. A host can browse a large catalog from
+  lightweight metadata and load a lesson's manifest only when it opens.
+- `TutorialCardMenu` accepts a summary and loads the manifest through the
+  environment's `loadTutorial` for export and the AI prompt.
+  `TutorialStudioEnvironment.buildTutorialHref`, `tutorialLaunchHref` and
+  `tutorialStudioHref` take only the fields they read.
+
 ### Progress survives lesson revisions; completion is kept per mode
 
 - Interrupted runs are saved by stable step ID and lesson revision instead of a

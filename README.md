@@ -389,8 +389,10 @@ Use `launchHref(tutorial, mode)` for links or `onLaunch` for controlled
 playback. Modes are `practice` and `autoplay`. The component includes search,
 lesson-type and status filters, cards/rows, setup and prerequisite details,
 section navigation, duration/level labels and progress badges.
-`TutorialLibraryProgress` adds total completion and a next/continue suggestion;
-`renderMenu` provides optional host menus, and `tutorialLibraryExportGroups`
+`TutorialLibraryProgress` adds total completion and a next/continue suggestion.
+Sections can list lesson summaries (`tutorialLessonSummary`) rather than
+manifests, so a large catalog is browsed from lightweight metadata and each
+lesson loads on open. `renderMenu` provides optional host menus, and `tutorialLibraryExportGroups`
 preserves section grouping for export. The supplied `TutorialCardMenu`,
 `TutorialBulkExport` and `TutorialExportGroup` type are exported from `studio`;
 wrap that UI in the host's `TutorialStudioEnvironmentProvider`. Plain library

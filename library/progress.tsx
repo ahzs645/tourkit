@@ -4,17 +4,17 @@ import type { ReactElement } from "react";
 import { CircleCheck } from "lucide-react";
 import type { TutorialManifest } from "../core/schema";
 import { TutorialLaunchControl, type TutorialLibraryLaunch } from "./lesson";
-import { tutorialLibrarySummary, type TutorialLibraryStatuses } from "./model";
+import { tutorialLibrarySummary, type TutorialLibraryLesson, type TutorialLibraryStatuses } from "./model";
 
-export type TutorialLibraryProgressProps = TutorialLibraryLaunch & {
-  tutorials: readonly TutorialManifest[];
+export type TutorialLibraryProgressProps<T extends TutorialLibraryLesson = TutorialManifest> = TutorialLibraryLaunch<T> & {
+  tutorials: readonly T[];
   statuses: TutorialLibraryStatuses;
   variant?: "card" | "compact";
   label?: string;
   startLabel?: string;
 };
 
-export function TutorialLibraryProgress({ tutorials, statuses, variant = "card", label = "Learning progress", startLabel = "Start", ...launch }: TutorialLibraryProgressProps): ReactElement {
+export function TutorialLibraryProgress<T extends TutorialLibraryLesson = TutorialManifest>({ tutorials, statuses, variant = "card", label = "Learning progress", startLabel = "Start", ...launch }: TutorialLibraryProgressProps<T>): ReactElement {
   const { total, completedCount, inProgress, suggested } = tutorialLibrarySummary(tutorials, statuses);
   const progress = (
     <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total || 1} aria-valuenow={completedCount}

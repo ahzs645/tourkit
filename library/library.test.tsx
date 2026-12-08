@@ -7,7 +7,7 @@ import { TutorialLibrary } from "./tutorial-library";
 import { TutorialLibraryProgress } from "./progress";
 import { createTutorialLibraryStatusSource, useTutorialLibraryStatuses } from "./status-source";
 import { createTutorialCompletionStore } from "../player/completion-store";
-import { filterTutorialLibrarySections, tutorialLibraryExportGroups, tutorialLibrarySummary, tutorialStatusKind, tutorialsInSections, type TutorialLibrarySection } from "./model";
+import { filterTutorialLibrarySections, tutorialLessonSummary, tutorialLibraryExportGroups, tutorialLibrarySummary, tutorialStatusKind, tutorialsInSections, type TutorialLibrarySection } from "./model";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -152,6 +152,32 @@ describe("library interface", () => {
       expect(card.querySelector("a")?.getAttribute("href")).toBe(`/academy/${inventory.id}?mode=practice`);
       await act(async () => card.querySelector("button")!.click());
       expect(host.querySelector('[role="status"]')?.textContent).toBe("Exported Create an order");
+    } finally { await act(async () => root.unmount()); host.remove(); }
+  });
+
+  it("lists lesson summaries without step bodies and hands the same summaries to host callbacks", async () => {
+    const host = document.createElement("div"); document.body.append(host);
+    const root = createRoot(host);
+    const twoChapters = parseTutorialManifest({ ...inventory, id: "two-chapters", chapters: [
+      { id: "a", title: "A", steps: [{ id: "a1", completion: "continue", overlay: { title: "A1", body: "Read." } }, { id: "a2", completion: "continue", overlay: { title: "A2", body: "Read." } }] },
+      { id: "b", title: "B", steps: [{ id: "b1", completion: "continue", overlay: { title: "B1", body: "Read." } }] },
+    ] });
+    const summary = tutorialLessonSummary(twoChapters);
+    expect(summary).not.toHaveProperty("chapters");
+    expect(summary).toMatchObject({ id: "two-chapters", chapterCount: 2, stepCount: 3, setup: twoChapters.setup });
+    const launched: unknown[] = [];
+    try {
+      await act(async () => root.render(<>
+        <TutorialLibraryProgress tutorials={[summary]} statuses={{}} onLaunch={(tutorial) => launched.push(tutorial)} />
+        <TutorialLibrary sections={[{ id: "summaries", title: "Summaries", tutorials: [summary] }]} statuses={{ [summary.id]: { inProgressStep: 2 } }}
+          onLaunch={(tutorial, mode) => launched.push([tutorial.stepCount, mode])} renderMenu={(tutorial) => <span data-testid="menu">{tutorial.chapterCount}</span>} />
+      </>));
+      const card = host.querySelector('[data-tutorial-card="two-chapters"]')!;
+      expect(card.textContent).toContain("2 chapters · 3 steps");
+      expect(card.textContent).toContain("Step 2 of 3");
+      expect(host.querySelector('[data-testid="menu"]')?.textContent).toBe("2");
+      await act(async () => Array.from(card.querySelectorAll("button")).find((button) => button.textContent === "Watch")!.click());
+      expect(launched).toEqual([[3, "autoplay"]]);
     } finally { await act(async () => root.unmount()); host.remove(); }
   });
 });

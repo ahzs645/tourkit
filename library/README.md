@@ -25,6 +25,18 @@ const sections = [
 />
 ```
 
+## Large catalogs: list summaries, load lessons on open
+
+Sections may hold lesson summaries instead of manifests.
+`tutorialLessonSummary(manifest)` drops the step bodies and keeps the metadata
+the library shows (title, description, setup, level, duration, launch fields)
+with `chapterCount` and `stepCount`. A host can generate summaries at build
+time, fetch only the collection being browsed, and load a lesson's manifest
+when it is opened. The library passes the same objects to `launchHref`,
+`onLaunch`, `renderMenu` and `renderBadge`. `TutorialCardMenu` accepts a summary
+and loads the manifest through the Studio environment's `loadTutorial` only for
+export and the AI prompt. `tutorialLibraryExportGroups` still needs manifests.
+
 Use `launchHref(tutorial, mode)` instead of `onLaunch` for ordinary links.
 The mode is `practice` or `autoplay`. Keep routes in the consumer; the library
 does not assume a hash, router, stage registry or Studio environment.
