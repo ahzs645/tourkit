@@ -111,6 +111,21 @@ Naming a new namespace or database creates a separate scope; it does not move
 existing data. Draft storage is shared by Studio, its stage and capture, so all
 three must use compatible names and implementations.
 
+The progress record is `{ version: 2, stepId, revision, stepIndex,
+previousStepIds, mode, aliases, savedAt }`. `stepId` and the lesson
+`revision` locate the step; `stepIndex` is for display; `previousStepIds` is
+the fallback when a later revision removes `stepId` (the nearest earlier ID
+that still exists). A record without `stepId` comes from an earlier version:
+it resumes only when the store's `legacyRevision(tutorialId)` returns the
+current lesson revision, and is otherwise ignored, so the run starts over.
+
+The completion map holds, per lesson, `{ completedAt, mode, modes }`. `modes`
+keeps each mode's latest finish (`completedAt`, optional `revision`), so Watch
+and Practice completions never overwrite each other. `completedAt` and `mode`
+summarize the Practice finish when there is one, otherwise Watch, for readers
+that predate `modes`; a record with only those fields is read as that mode's
+completion.
+
 Progress/completion `.subscribe` reports same-document writes across matching
 instances (through a `tourkit:storage-change` window event) and relevant
 browser `storage` events. Progress remains session/tab storage by default.

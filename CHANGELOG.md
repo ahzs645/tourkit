@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Progress survives lesson revisions; completion is kept per mode
+
+- Interrupted runs are saved by stable step ID and lesson revision instead of a
+  step number. `tutorialLessonRevision(manifest)` returns the manifest's new
+  optional `revision`, or one derived from the ordered step IDs. On resume the
+  saved step is found by ID wherever a later revision moved it; when it was
+  removed, the run resumes at the nearest earlier step that remains, or starts
+  over. A changed lesson can no longer put the learner on another step.
+- **Breaking:** `progressStore.read(id, mode, lesson)` takes the lesson (a
+  manifest) instead of a step count and returns a `TutorialResumePoint` with a
+  `resolution`. `save` needs a step ID and revision; build the position with
+  `tutorialProgressPosition(manifest, stepIndex)`. `peek` also reports `stepId`
+  and `revision`.
+- Records written by earlier versions hold only a step number. They resume only
+  when the store's `legacyRevision(tutorialId)` option proves the lesson
+  revision they counted; otherwise the run starts at the beginning. Completion
+  is stored separately and is unaffected.
+- Completion records keep a `modes` map (`practice`, `autoplay`), so finishing a
+  lesson in Watch no longer replaces its Practice completion. The summary
+  `completedAt`/`mode` prefer Practice. `mark(id, mode, { revision })` can
+  record the revision finished. Existing single-mode records are read as that
+  mode's completion. `tutorialCompletedModes(record)` lists the modes, and
+  library statuses carry `completedModes`.
+
 ### One-time tips
 
 - Added the `tips` subpath: `Tip`, `useTip`, `resetTips` and a shared queue so

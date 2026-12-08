@@ -227,7 +227,7 @@ provide compatible alternate identifiers. Manifest anchors are objects such as
   onExecuteAction={executeProjectAction}
   subscribeToActions={subscribeToProjectActions}
   progressStore={projectProgress}
-  onComplete={() => projectCompletions.mark(lesson.id, "practice")}
+  onComplete={() => projectCompletions.mark(lesson.id, "practice", { revision: tutorialLessonRevision(lesson) })}
 />
 ```
 
@@ -502,8 +502,8 @@ Create stable service instances for each app/user scope:
 
 | Factory | Default storage and integration |
 | --- | --- |
-| `createTutorialProgressStore({ namespace, storage? })` | Session storage; pass as `TutorialPlayer.progressStore` |
-| `createTutorialCompletionStore({ namespace, storage? })` | Local storage; call `.mark(id, mode)` from the host's completion handler |
+| `createTutorialProgressStore({ namespace, storage?, legacyRevision? })` | Session storage; pass as `TutorialPlayer.progressStore` |
+| `createTutorialCompletionStore({ namespace, storage? })` | Local storage; call `.mark(id, mode, { revision })` from the host's completion handler |
 | `createTutorialContentTemplateStore({ namespace, storage? })` | Local storage; Studio `contentTemplates` |
 | `createTutorialExportPreferences({ namespace, storage? })` | Local storage; Studio `exportPreferences` |
 | `createTutorialExportPresetProfile(schema?, { namespace, storage? })` | Local storage; Studio `exportPresets` |
@@ -516,7 +516,17 @@ namespace, keys are `tourkit:<name>`; with one they are
 [RUNTIME_SUPPORT.md](RUNTIME_SUPPORT.md#storage-and-wire-identifiers).
 Progress and completion stores expose `.subscribe`, covering same-document
 writes and relevant browser storage events. Session progress is tab-scoped;
-completion can be shared across tabs through local storage. Action buses,
+completion can be shared across tabs through local storage.
+
+An interrupted run is saved as a stable step ID plus the lesson revision
+(`tutorialLessonRevision`: the manifest's optional `revision`, otherwise a
+hash of the ordered step IDs), never as a bare step number. Resuming finds
+that step by ID in the current lesson, even after steps were inserted,
+removed or reordered; a removed step resumes at the nearest earlier step that
+remains, or the run starts over. Completion is recorded per mode, so a Watch
+finish never replaces a Practice one. Step-number records from earlier
+versions resume only when `legacyRevision(tutorialId)` proves the revision
+they counted; completions are migrated as they are read. Action buses,
 surface registries and tutorial-review step stores also have instance
 factories. They do not remove the one-active-player-per-document limit.
 Namespaces separate records; they provide no authentication or security
