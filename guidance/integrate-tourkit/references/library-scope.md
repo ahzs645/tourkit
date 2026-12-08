@@ -8,7 +8,11 @@ manifest track enum. `TutorialLibrary` renders search, kind/status filters,
 cards or compact rows, section navigation, progress and a suggested next lesson.
 The host supplies navigation, launch callbacks/URLs, fixture links and menu
 slots. `tutorialLibraryExportGroups(sections)` adapts the same collections for
-bulk export; the library does not import the export UI.
+bulk export; the library does not import the export UI. For a large catalog,
+list lesson summaries (`tutorialLessonSummary`: metadata, chapter and step
+counts, no steps), fetch only the collection being browsed, and load a
+lesson's manifest when it is opened or exported. `TutorialCardMenu` accepts a
+summary and loads through the environment's `loadTutorial`.
 
 Create a stable `createTutorialLibraryStatusSource` from the selected scope's
 completion reader, progress reader and subscriptions. Subscribe to both
@@ -21,8 +25,8 @@ collections that deliberately reuse lesson IDs and both run the real player.
 
 | Concern | API / wiring |
 | --- | --- |
-| Practice resume and aliases | `createTutorialProgressStore({ namespace, storage? })`; pass `progressStore` to the player |
-| Completion and library counts | `createTutorialCompletionStore({ namespace, storage? })`; mark in the host completion callback |
+| Practice resume and aliases | `createTutorialProgressStore({ namespace, storage?, legacyRevision? })`; pass `progressStore` to the player. Positions are stable step IDs plus the lesson revision, so a revised lesson resumes on the same step, the nearest earlier surviving step, or the start |
+| Completion and library counts | `createTutorialCompletionStore({ namespace, storage? })`; call `mark(id, mode, { revision: tutorialLessonRevision(manifest) })` in the host completion callback. Completion is kept per mode |
 | Export preferences | `createTutorialExportPreferences({ namespace, storage? })`; set Studio `exportPreferences` |
 | Named export presets | `createTutorialExportPresetProfile(optionsSchema, { namespace, storage? })`; set `exportPresets` |
 | Reusable content blocks | `createTutorialContentTemplateStore({ namespace, storage? })`; set `contentTemplates` |

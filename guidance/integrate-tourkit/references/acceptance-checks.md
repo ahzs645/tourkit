@@ -20,7 +20,7 @@ of Studio is not evidence that recording, storage, replay or capture works.
 | Export | Inspect the actual requested document, screenshots and metadata; verify prepared PDF preview and download use the same result. |
 | Share | Round-trip a real token; reject routes outside the consumer allowlist and verify base-path behavior. |
 | Isolation | Build/typecheck/test Tourkit without app aliases; keep app-specific code in host adapters. |
-| Learner library | Verify search, type/status filters, cards/rows, Watch completion, interrupted Practice/reload/resume, and same-document/cross-tab status updates. |
+| Learner library | Verify search, type/status filters, cards/rows, Watch completion, interrupted Practice/reload/resume (including after a lesson revision inserts, removes or reorders steps), Watch after Practice keeping both completions, and same-document/cross-tab status updates. |
 | Scoped state | Reuse lesson IDs in two namespaces, verify independent progress/completion/preferences/review, and switch accounts during an in-flight action without leaking aliases or writes. |
 | Optional review | Pin a comment, attach a snapshot, draw, reply, resolve/reopen, export/reimport, and reopen changed-content feedback through the inbox. |
 | Standalone checkout | In a fresh Tourkit clone, `npm ci`, then build public JS/types/CSS and all five examples without application aliases or private submodules. |
