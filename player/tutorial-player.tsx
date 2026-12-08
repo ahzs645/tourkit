@@ -17,7 +17,7 @@ import {
 
 import { matchesTutorialAction } from "./action-match";
 import { findTutorialAnchor, observeTutorialAnchor, topmostApplicationDialog, waitForTutorialAnchor } from "./anchor";
-import { defaultTutorialProgressStore } from "./progress";
+import { defaultTutorialProgressStore, tutorialProgressPosition } from "./progress";
 import { DEFAULT_TUTORIAL_DOM_POLICY, type TutorialDomPolicy } from "./dom-policy";
 import { TUTORIAL_SURFACE_CSS, TUTORIAL_SURFACE_PROPS } from "./surface";
 import { TutorialOverlay } from "./tutorial-overlay";
@@ -301,7 +301,7 @@ function TutorialPlayerRun({
   const persistThisRun = persistProgress && launchMode === "practice";
   const [pendingResume, setPendingResume] = useState(() =>
     persistThisRun && autoStart && startAt === 0
-      ? progressStore.read(manifest.id, launchMode, flatSteps.length)
+      ? progressStore.read(manifest.id, launchMode, manifest)
       : null,
   );
   const [aliases] = useState(() => new TutorialAliasStore());
@@ -897,13 +897,16 @@ function TutorialPlayerRun({
       progressStore.clear(manifest.id);
       return;
     }
+    // Saved by stable step ID and lesson revision, never by number alone, so
+    // a later revision that moves steps cannot resume on another step.
+    if (stepIndex >= flatSteps.length) return;
     progressStore.save(manifest.id, {
-      stepIndex,
+      ...tutorialProgressPosition(manifest, stepIndex),
       mode: launchMode,
       aliases: aliases.snapshot() as Record<string, unknown>,
       savedAt: Date.now(),
     });
-  }, [aliases, launchMode, manifest.id, persistThisRun, progressStore, statusRef, stepIndex]);
+  }, [aliases, flatSteps.length, launchMode, manifest, persistThisRun, progressStore, statusRef, stepIndex]);
 
   useEffect(() => {
     setNarrationComplete(!currentStep?.narration);
@@ -1530,7 +1533,9 @@ function TutorialPlayerRun({
           <style>{TUTORIAL_SURFACE_CSS}</style>
           <strong style={{ fontSize: 16 }}>Welcome back</strong>
           <p style={{ margin: "8px 0 14px", fontSize: 13, lineHeight: 1.55, color: "var(--tourkit-ink-2)" }}>
-            You were on step {pendingResume.stepIndex + 1} of {flatSteps.length} of “{manifest.title}”. Continue brings the workspace back to that step; starting over discards the saved progress.
+            {pendingResume.resolution === "earlier-step"
+              ? <>The step you reached in “{manifest.title}” has since been removed. Continue picks up at step {pendingResume.stepIndex + 1} of {flatSteps.length}, the nearest earlier step that remains; starting over discards the saved progress.</>
+              : <>You were on step {pendingResume.stepIndex + 1} of {flatSteps.length} of “{manifest.title}”.{pendingResume.resolution === "step-moved" ? " The lesson has changed since; Continue picks up at the same step." : ""} Continue brings the workspace back to that step; starting over discards the saved progress.</>}
           </p>
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" autoFocus onClick={continueSavedRun} data-testid="tutorial-resume-continue" style={{ ...pausedButtonStyle, borderColor: "#0284c7", background: "#0284c7", color: "white", fontWeight: 600 }}>

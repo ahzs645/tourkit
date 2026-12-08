@@ -1,4 +1,4 @@
-import type { TutorialManifest } from "../core/schema";
+import type { TutorialManifest, TutorialMode } from "../core/schema";
 
 /** Ordered, application-owned collections; section IDs need not be manifest tracks. */
 export interface TutorialLibrarySection {
@@ -10,6 +10,8 @@ export interface TutorialLibrarySection {
 
 export interface TutorialLibraryStatus {
   completedAt?: number;
+  /** Modes the lesson has been finished in, when the completion source records them. */
+  completedModes?: readonly TutorialMode[];
   /** 1-based step reached by an interrupted run. */
   inProgressStep?: number;
 }

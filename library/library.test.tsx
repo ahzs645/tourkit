@@ -6,6 +6,7 @@ import { parseTutorialManifest } from "../core/schema";
 import { TutorialLibrary } from "./tutorial-library";
 import { TutorialLibraryProgress } from "./progress";
 import { createTutorialLibraryStatusSource, useTutorialLibraryStatuses } from "./status-source";
+import { createTutorialCompletionStore } from "../player/completion-store";
 import { filterTutorialLibrarySections, tutorialLibraryExportGroups, tutorialLibrarySummary, tutorialStatusKind, tutorialsInSections, type TutorialLibrarySection } from "./model";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -67,6 +68,21 @@ describe("library status source", () => {
     expect(source.getSnapshot(["second"])).toEqual({ second: { completedAt: 23, inProgressStep: 3 } });
     stop();
     expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it("reports every mode a lesson was completed in, from a per-mode completion store", () => {
+    const completions = createTutorialCompletionStore({ namespace: "library-modes" });
+    try {
+      completions.mark("both", "practice");
+      completions.mark("both", "autoplay");
+      completions.mark("watched", "autoplay");
+      const source = createTutorialLibraryStatusSource({ readCompletions: completions.read, readProgress: () => null });
+      const statuses = source.getSnapshot(["both", "watched", "none"]);
+      expect(statuses.both.completedModes).toEqual(["practice", "autoplay"]);
+      expect(statuses.watched.completedModes).toEqual(["autoplay"]);
+      expect(statuses.none).toBeUndefined();
+      expect(tutorialStatusKind(statuses.watched)).toBe("done");
+    } finally { completions.clear(); }
   });
 
   it("updates mounted consumers on writes, catalog replacement and persistence-scope replacement", async () => {

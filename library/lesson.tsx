@@ -40,10 +40,14 @@ export function TutorialLaunchControl({ tutorial, mode, children, className, ...
     : <button type="button" className={classes} onClick={() => launch.onLaunch(tutorial, mode)}>{children}</button>;
 }
 
+const MODE_LABELS: Record<TutorialMode, string> = { practice: "Try it", autoplay: "Watch" };
+
 function LessonStatus({ tutorial, status }: Pick<TutorialLessonProps, "tutorial" | "status">) {
   const kind = tutorialStatusKind(status);
   if (kind === "done") return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200">
+    <span title={status?.completedModes?.length ? `Completed in ${status.completedModes.map((mode) => MODE_LABELS[mode]).join(" and ")}` : undefined}
+      data-completed-modes={status?.completedModes?.join(" ") || undefined}
+      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200">
       <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />Completed
     </span>
   );

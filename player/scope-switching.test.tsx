@@ -3,7 +3,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { parseTutorialManifest } from "../core/schema";
-import { createTutorialProgressStore } from "./progress";
+import { createTutorialProgressStore, tutorialProgressPosition } from "./progress";
 import { TutorialPlayer } from "./tutorial-player";
 import type { TutorialPlayerActionExecutor } from "./types";
 
@@ -21,8 +21,8 @@ const flush = () => act(async () => { await new Promise((resolve) => setTimeout(
 it("remounts on store changes before old progress or aliases can enter the next account", async () => {
   const a = createTutorialProgressStore({ namespace: "switch-a" });
   const b = createTutorialProgressStore({ namespace: "switch-b" });
-  a.save(lesson.id, { mode: "practice", stepIndex: 1, aliases: { draft: { id: "a-only" } } });
-  b.save(lesson.id, { mode: "practice", stepIndex: 2, aliases: { draft: { id: "b-only" } } });
+  a.save(lesson.id, { ...tutorialProgressPosition(lesson, 1), mode: "practice", aliases: { draft: { id: "a-only" } } });
+  b.save(lesson.id, { ...tutorialProgressPosition(lesson, 2), mode: "practice", aliases: { draft: { id: "b-only" } } });
   const readA = vi.spyOn(a, "read");
   const host = document.createElement("div");
   document.body.append(host);
@@ -33,23 +33,23 @@ it("remounts on store changes before old progress or aliases can enter the next 
     await act(async () => continueButton()?.click());
     await flush();
     expect(prompt()).toBeNull();
-    expect(a.read(lesson.id, "practice", 3)?.aliases).toEqual({ draft: { id: "a-only" } });
+    expect(a.read(lesson.id, "practice", lesson)?.aliases).toEqual({ draft: { id: "a-only" } });
     const readsBeforeRerender = readA.mock.calls.length;
     await act(async () => root.render(<TutorialPlayer manifest={lesson} state={{ updated: true }} progressStore={a} />));
     expect(prompt()).toBeNull();
     expect(readA).toHaveBeenCalledTimes(readsBeforeRerender);
-    const beforeA = a.read(lesson.id, "practice", 3);
-    const beforeB = b.read(lesson.id, "practice", 3);
+    const beforeA = a.read(lesson.id, "practice", lesson);
+    const beforeB = b.read(lesson.id, "practice", lesson);
     await act(async () => root.render(<TutorialPlayer manifest={lesson} state={{}} progressStore={b} />));
     expect(prompt()?.textContent).toContain("step 3 of 3");
-    expect(a.read(lesson.id, "practice", 3)).toEqual(beforeA);
-    expect(b.read(lesson.id, "practice", 3)).toEqual(beforeB);
+    expect(a.read(lesson.id, "practice", lesson)).toEqual(beforeA);
+    expect(b.read(lesson.id, "practice", lesson)).toEqual(beforeB);
     await act(async () => continueButton()?.click());
     await flush();
-    expect(b.read(lesson.id, "practice", 3)).toMatchObject({ stepIndex: 2, aliases: { draft: { id: "b-only" } } });
+    expect(b.read(lesson.id, "practice", lesson)).toMatchObject({ stepIndex: 2, aliases: { draft: { id: "b-only" } } });
     await act(async () => root.render(<TutorialPlayer manifest={lesson} state={{}} progressStore={a} />));
     expect(prompt()?.textContent).toContain("step 2 of 3");
-    expect(a.read(lesson.id, "practice", 3)?.aliases).toEqual({ draft: { id: "a-only" } });
+    expect(a.read(lesson.id, "practice", lesson)?.aliases).toEqual({ draft: { id: "a-only" } });
   } finally {
     await act(async () => root.unmount());
     host.remove();

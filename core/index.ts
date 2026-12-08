@@ -1,4 +1,5 @@
 export * from "./schema";
+export * from "./lesson-revision";
 export * from "./screenshot";
 export * from "./actions";
 export * from "./action-match";

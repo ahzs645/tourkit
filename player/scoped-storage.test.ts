@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTutorialCompletionStore, markTutorialCompleted, readTutorialCompletions, subscribeTutorialCompletions } from "./completion-store";
-import { createTutorialProgressStore, peekTutorialProgress, saveTutorialProgress, subscribeTutorialProgress } from "./progress";
+import { createTutorialProgressStore, peekTutorialProgress, saveTutorialProgress, subscribeTutorialProgress, tutorialProgressPosition } from "./progress";
 import { createTutorialExportPreferences } from "../export/options";
 import { createTutorialExportPresetProfile } from "../export/presets";
 import { createTutorialContentTemplateStore } from "../recording/content-blocks";
@@ -9,15 +9,19 @@ import { createTutorialSurfaceRegistry } from "./surfaces";
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
 
+const lessonOf = (...ids: string[]) => ({ chapters: [{ id: "main", title: "Main", steps: ids.map((id) => ({ id })) }] }) as unknown as Parameters<typeof tutorialProgressPosition>[0];
+const lesson = lessonOf("s0", "s1", "s2", "s3");
+const at = (stepIndex: number) => tutorialProgressPosition(lesson, stepIndex);
+
 describe("scope isolation and compatibility", () => {
   it("retains historical completion and progress records and notifies same-document readers", () => {
     const completed = vi.fn(); const progressing = vi.fn();
     const offCompleted = subscribeTutorialCompletions(completed); const offProgress = subscribeTutorialProgress(progressing);
     try {
       markTutorialCompleted("lesson", "practice");
-      saveTutorialProgress("lesson", { mode: "practice", stepIndex: 2, aliases: {} });
+      saveTutorialProgress("lesson", { ...at(2), mode: "practice", aliases: {} });
       expect(JSON.parse(localStorage.getItem("tourkit:completions")!)).toHaveProperty("lesson.mode", "practice");
-      expect(sessionStorage.getItem("tourkit:progress:lesson")).toContain('"stepIndex":2');
+      expect(sessionStorage.getItem("tourkit:progress:lesson")).toContain('"stepId":"s2"');
       expect(readTutorialCompletions().lesson.mode).toBe("practice");
       expect(peekTutorialProgress("lesson")?.stepIndex).toBe(2);
       expect(completed).toHaveBeenCalledTimes(1); expect(progressing).toHaveBeenCalledTimes(1);
@@ -47,12 +51,12 @@ describe("scope isolation and compatibility", () => {
     const changedB = vi.fn();
     const off = b.subscribe(changedB);
     try {
-      a.save("x:tutorial:progress:lesson", { stepIndex: 1, mode: "practice", aliases: { owner: "a" } });
+      a.save("x:tutorial:progress:lesson", { ...at(1), mode: "practice", aliases: { owner: "a" } });
       expect(b.peek("lesson")).toBeNull();
       expect(changedB).not.toHaveBeenCalled();
-      b.save("lesson", { stepIndex: 2, mode: "practice", aliases: { owner: "b" } });
-      expect(a.read("x:tutorial:progress:lesson", "practice", 4)?.aliases).toEqual({ owner: "a" });
-      expect(b.read("lesson", "practice", 4)?.aliases).toEqual({ owner: "b" });
+      b.save("lesson", { ...at(2), mode: "practice", aliases: { owner: "b" } });
+      expect(a.read("x:tutorial:progress:lesson", "practice", lesson)?.aliases).toEqual({ owner: "a" });
+      expect(b.read("lesson", "practice", lesson)?.aliases).toEqual({ owner: "b" });
       expect(sessionStorage.getItem("a%3Atutorial%3Aprogress%3Ax:tutorial:progress:lesson")).toContain('"owner":"b"');
     } finally { off(); }
   });
@@ -71,12 +75,12 @@ describe("scope isolation and compatibility", () => {
 
   it("validates resumed progress and survives inaccessible or exhausted storage", () => {
     const a = createTutorialProgressStore({ namespace: "a" }); const b = createTutorialProgressStore({ namespace: "b" });
-    a.save("lesson", { stepIndex: 2, mode: "practice", aliases: { created: "p-1" } });
-    expect(a.read("lesson", "practice", 4)?.aliases).toEqual({ created: "p-1" });
-    expect(a.read("lesson", "autoplay", 4)).toBeNull(); expect(b.peek("lesson")).toBeNull();
-    expect(a.read("lesson", "practice", 2)).toBeNull();
+    a.save("lesson", { ...at(2), mode: "practice", aliases: { created: "p-1" } });
+    expect(a.read("lesson", "practice", lesson)?.aliases).toEqual({ created: "p-1" });
+    expect(a.read("lesson", "autoplay", lesson)).toBeNull(); expect(b.peek("lesson")).toBeNull();
+    expect(a.read("lesson", "practice", lessonOf("other-0", "other-1", "other-2"))).toBeNull();
     const unavailable = createTutorialProgressStore({ storage: () => { throw new Error("Blocked"); } });
-    expect(() => unavailable.save("lesson", { stepIndex: 1, mode: "practice", aliases: {} })).not.toThrow();
+    expect(() => unavailable.save("lesson", { ...at(1), mode: "practice", aliases: {} })).not.toThrow();
     expect(unavailable.peek("lesson")).toBeNull();
     expect(() => createTutorialCompletionStore({ namespace: " " })).toThrow("namespace");
   });

@@ -332,6 +332,13 @@ export const TutorialManifestSchema = z.strictObject({
   id: TutorialIdSchema,
   title: z.string().min(1).max(200),
   description: z.string().max(4_000).optional(),
+  /**
+   * Optional authored lesson revision. Saved progress records the revision it
+   * was written against; without one, a revision is derived from the ordered
+   * step IDs (see `tutorialLessonRevision`). Change it when a step keeps its ID
+   * but no longer means the same thing.
+   */
+  revision: z.string().min(1).max(100).optional(),
   setup: TutorialSetupSchema.optional(),
   /** Library grouping; defaults keep studio drafts and older manifests valid. */
   track: TutorialTrackSchema.default("getting-started"),

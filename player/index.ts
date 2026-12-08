@@ -35,10 +35,11 @@ export { DEFAULT_TUTORIAL_PLAYER_LABELS, flattenTutorialSteps, formatTutorialLab
 
 
 
-export { createTutorialProgressStore, defaultTutorialProgressStore, readTutorialProgress, peekTutorialProgress, saveTutorialProgress, clearTutorialProgress, subscribeTutorialProgress } from "./progress";
-export type { TutorialProgressStore, TutorialSavedProgress } from "./progress";
-export { createTutorialCompletionStore, defaultTutorialCompletionStore, readTutorialCompletions, markTutorialCompleted, subscribeTutorialCompletions } from "./completion-store";
-export type { TutorialCompletionStore, TutorialCompletionRecord } from "./completion-store";
+export { createTutorialProgressStore, defaultTutorialProgressStore, readTutorialProgress, peekTutorialProgress, saveTutorialProgress, clearTutorialProgress, subscribeTutorialProgress, tutorialProgressPosition } from "./progress";
+export type { TutorialProgressLesson, TutorialProgressPosition, TutorialProgressStore, TutorialProgressStoreOptions, TutorialResumePoint, TutorialResumeResolution, TutorialSavedProgress } from "./progress";
+export { tutorialLessonRevision, tutorialLessonStepIds } from "../core/lesson-revision";
+export { createTutorialCompletionStore, defaultTutorialCompletionStore, readTutorialCompletions, markTutorialCompleted, subscribeTutorialCompletions, tutorialCompletedModes } from "./completion-store";
+export type { TutorialCompletionMarkOptions, TutorialCompletionStore, TutorialCompletionRecord, TutorialModeCompletion } from "./completion-store";
 export type { TutorialStorageOptions } from "../shared/storage";
 export { createTutorialSurfaceRegistry, TutorialSurfaceRegistry, tutorialSurfaces, subscribeTutorialSurfaces, readTutorialSurfacesSnapshot, useReportTutorialSurface } from "./surfaces";
 export type { TutorialSurfaceState } from "./surfaces";

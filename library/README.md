@@ -36,7 +36,8 @@ inside the consumer's environment, or a menu owned by a different application.
 ## Live status
 
 `statuses` is a read-only record keyed by tutorial ID, with optional
-`completedAt` and 1-based `inProgressStep`. To adapt persistent stores, use
+`completedAt`, `completedModes` (each mode finished, Practice first) and
+1-based `inProgressStep`. To adapt persistent stores, use
 `createTutorialLibraryStatusSource({ readCompletions, readProgress, subscribe })`
 and `useTutorialLibraryStatuses(tutorialIds, source)`.
 

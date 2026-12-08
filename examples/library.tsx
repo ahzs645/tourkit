@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { parseTutorialManifest, type TutorialManifest, type TutorialMode, type TutorialSemanticAction } from "../core";
+import { parseTutorialManifest, tutorialLessonRevision, type TutorialManifest, type TutorialMode, type TutorialSemanticAction } from "../core";
 import { TutorialPlayer, createTutorialCompletionStore, createTutorialProgressStore } from "../player";
 import { createTutorialLibraryStatusSource, TutorialLibrary, TutorialLibraryProgress, useTutorialLibraryStatuses, type TutorialLibrarySection } from "../library";
 import { Button } from "../ui/button";
@@ -70,13 +70,13 @@ function LibraryExample() {
   const stop = useCallback(() => setActive(null), []);
   const complete = useCallback(() => {
     if (!active) return;
-    stores.completion.mark(active.tutorial.id, active.mode);
+    stores.completion.mark(active.tutorial.id, active.mode, { revision: tutorialLessonRevision(active.tutorial) });
     setMessage(`Completed: ${active.tutorial.title}`);
     setActive(null);
   }, [active, stores]);
   const start = (tutorial: TutorialManifest, mode: TutorialMode) => {
     const steps = tutorial.chapters.flatMap((chapter) => chapter.steps);
-    const saved = stores.progress.read(tutorial.id, mode, steps.length);
+    const saved = stores.progress.read(tutorial.id, mode, tutorial);
     // Resume from a deterministic training fixture, restoring prior operations
     // before the player resumes its saved step. Never replay into real data.
     const fixture = steps.slice(0, saved?.stepIndex ?? 0).reduce((current, step) => step.action ? applyAction(current, step.action) : current, emptyTraining());

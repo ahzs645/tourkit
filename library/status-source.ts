@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import type { TutorialMode } from "../core/schema";
 import { EMPTY_TUTORIAL_LIBRARY_STATUSES, type TutorialLibraryStatuses, type TutorialLibraryStatus } from "./model";
+
+/** Practice demonstrates the task, so it is listed before Watch. */
+const MODE_ORDER: readonly TutorialMode[] = ["practice", "autoplay"] satisfies readonly TutorialMode[];
 
 export interface TutorialLibraryStatusSource {
   /** Return an immutable, referentially stable snapshot until the source changes. */
@@ -10,7 +14,8 @@ export interface TutorialLibraryStatusSource {
 }
 
 export interface TutorialLibraryStatusReaders {
-  readCompletions(): Readonly<Record<string, { completedAt: number }>>;
+  /** `modes`, when present, lists each mode the lesson was finished in (see `createTutorialCompletionStore`). */
+  readCompletions(): Readonly<Record<string, { completedAt: number; modes?: Readonly<Partial<Record<TutorialMode, unknown>>> }>>;
   readProgress(tutorialId: string): { stepIndex: number } | null | undefined;
   /** Include same-document writes as well as cross-tab storage events. */
   subscribe?(listener: () => void): () => void;
@@ -38,7 +43,12 @@ export function createTutorialLibraryStatusSource(readers: TutorialLibraryStatus
       const statuses: Record<string, TutorialLibraryStatus> = {};
       for (const id of tutorialIds) {
         const status: TutorialLibraryStatus = {};
-        if (completions[id]) status.completedAt = completions[id].completedAt;
+        const completion = completions[id];
+        if (completion) {
+          status.completedAt = completion.completedAt;
+          const modes = completion.modes ? MODE_ORDER.filter((mode) => completion.modes?.[mode]) : [];
+          if (modes.length) status.completedModes = Object.freeze(modes);
+        }
         const progress = readers.readProgress(id);
         if (progress && Number.isInteger(progress.stepIndex) && progress.stepIndex >= 0) {
           status.inProgressStep = progress.stepIndex + 1;
