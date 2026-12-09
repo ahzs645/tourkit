@@ -82,6 +82,22 @@ describe("ring hand-off to an open list", () => {
     expect(openListOf(document.getElementById("plain")!)).toBe(document.getElementById("plain-list"));
   });
 
+  it("follows aria-controls to an unlabelled list drawn over the page, not to one in the page's flow", () => {
+    document.body.innerHTML = `
+      <button data-tutorial-id="menu.action" aria-expanded="true" aria-controls="drop">Action</button>
+      <div id="drop" style="position: absolute; left: 40px; top: 20px"><button>Administer a Medication</button></div>
+      <button id="said-no" aria-haspopup="false" aria-expanded="true" aria-controls="drop-2">Utilities</button>
+      <div id="drop-2" style="position: fixed"></div>
+      <button id="section" aria-expanded="true" aria-controls="in-flow">Details</button>
+      <div id="in-flow" style="position: relative"></div>
+    `;
+    const action = document.querySelector<HTMLElement>('[data-tutorial-id="menu.action"]')!;
+    expect(openListOf(action)).toBe(document.getElementById("drop"));
+    expect(resolveRingElement(action, null)).toBe(document.getElementById("drop"));
+    expect(openListOf(document.getElementById("said-no")!)).toBeNull();
+    expect(openListOf(document.getElementById("section")!)).toBeNull();
+  });
+
   it("finds no list for an anchorless step, whatever is expanded elsewhere on the page", () => {
     dropDown({ open: true });
     expect(openListOf(document.body)).toBeNull();

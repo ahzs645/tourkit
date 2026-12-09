@@ -70,11 +70,22 @@ export function openListOf(element: HTMLElement): HTMLElement | null {
 
 const POPUP_ROLES = new Set(["listbox", "menu", "tree", "grid", "dialog"]);
 
-/** Whether `control` opens `list` as a popup, rather than disclosing a panel in place. */
+/**
+ * Whether `control` opens `list` as a popup, rather than disclosing a panel in
+ * place. An unlabelled list still counts when it is drawn over the page
+ * (absolutely or fixed positioned, as a portalled drop-down is): a host whose
+ * menus carry no ARIA role still drops them over the controls below, and a
+ * card placed beside the closed launcher covered the items the step asks for.
+ * A disclosure's panel sits in the page's flow, so it stays out.
+ */
 function opensPopup(control: HTMLElement, list: HTMLElement): boolean {
   const popup = control.getAttribute("aria-haspopup");
   if ((popup !== null && popup !== "false") || control.getAttribute("role") === "combobox") return true;
-  return POPUP_ROLES.has(list.getAttribute("role") ?? "");
+  if (POPUP_ROLES.has(list.getAttribute("role") ?? "")) return true;
+  // A control that says it opens no popup is taken at its word.
+  if (popup === "false") return false;
+  const position = list.ownerDocument.defaultView?.getComputedStyle(list).position;
+  return position === "absolute" || position === "fixed";
 }
 
 /**

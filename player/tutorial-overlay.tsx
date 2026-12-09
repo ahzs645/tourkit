@@ -1,5 +1,5 @@
 "use client";
-import {placeCardOutsideFocus} from "./focus-card-placement";
+import {placeCardClearOfControls, placeCardOutsideFocus} from "./focus-card-placement";
 
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -836,9 +836,36 @@ export function TutorialOverlay({
         }
         card.style.opacity = "1";
       }
+      // Whatever the layout, the card never covers what the learner has to
+      // press: the ringed control, the step's target, and the menu or list
+      // the control has dropped. Side placement measured the closed control;
+      // a docked card measured nothing; a drop-down that opens afterwards
+      // lands wherever the host puts it, and a card over its items swallows
+      // the click the step is waiting for.
+      const controls: { left: number; top: number; right: number; bottom: number }[] = [];
+      if (card && !anchorIsBody && !suspended && !referenceHidden) {
+        const document = anchor.ownerDocument;
+        const target = targetId ? findTutorialAnchor(document, targetId, domPolicy) : null;
+        const dropped = openListOf(anchor);
+        for (const element of new Set([ringElement, target, dropped && (!target || dropped.contains(target)) ? dropped : null])) {
+          if (!element?.isConnected) continue;
+          const box = visibleClientRect(element);
+          if (box.width > 0 && box.height > 0) controls.push(paddedBox(box, 8));
+        }
+        const clear = placeCardClearOfControls(card.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }, controls);
+        if (clear) {
+          card.dataset.focusAvoidance = "true";
+          card.dataset.cardPosition = "clear-of-control";
+          card.style.left = `${Math.round(clear.left)}px`;
+          card.style.top = `${Math.round(clear.top)}px`;
+          card.style.right = "auto";
+          card.style.bottom = "auto";
+          card.style.transform = "none";
+        }
+      }
       if(card&&step.highlights?.length&&!suspended){
         const annotations=focusAnnotationAvoidRects(resolveFocusHighlights(anchor.ownerDocument,step.highlights,domPolicy));
-        const primary=!anchorIsBody&&ringRect.width>0&&ringRect.height>0?[paddedBox(ringRect,8)]:[];
+        const primary=controls.length?controls:!anchorIsBody&&ringRect.width>0&&ringRect.height>0?[paddedBox(ringRect,8)]:[];
         const clear=placeCardOutsideFocus(card.getBoundingClientRect(),{width:window.innerWidth,height:window.innerHeight},annotations,primary);
         if(clear){card.dataset.focusAvoidance='true';card.dataset.cardPosition='focus-avoid';card.style.left=`${Math.round(clear.left)}px`;card.style.top=`${Math.round(clear.top)}px`;card.style.right='auto';card.style.bottom='auto';card.style.transform='none'}
       }
