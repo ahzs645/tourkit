@@ -121,7 +121,12 @@ can use a visible label's rectangle.
 For a portaled listbox/menu, expose `aria-expanded="true"` and `aria-controls`
 on the trigger, pointing to the popup's real ID. Shared selection controls do
 this. A nearby popup without that relationship cannot be reliably associated
-with its trigger. Preserve roles and keyboard behavior.
+with its trigger. Preserve roles and keyboard behavior. A popup counts when
+the trigger declares `aria-haspopup`, when the popup has a listbox, menu,
+tree, grid or dialog role, or, failing both, when it is drawn over the page
+(absolutely or fixed positioned); `aria-haspopup="false"` opts out. While it
+is open the ring follows it, and the card is moved clear of it, of the ringed
+control and of the step's target, whatever the card layout.
 
 `BuilderSelect` and `BuilderCombobox` accept `data-tutorial-id` and
 `data-tutorial-aliases` directly and put them on the actual trigger/input.
