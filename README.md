@@ -472,6 +472,10 @@ Interactive HTML requires an explicit `TutorialExportRuntime.interactive`
 provider containing the host application, fixtures and actions.
 SCORM uses Document Kit for its written steps and images. TourKit packages the course and records LMS progress.
 
+In Studio, open **Decision table, help and related tutorials** on a step. Enter the choice, its effect and what to check. Add questions, recovery instructions and links as needed. The player and HTML reading guides use expandable answers. Printed guides, Markdown and slides show the answers in full. Root-relative links open on the serving site. Use absolute HTTPS URLs when sharing outside that site.
+
+Use **Focus highlights** to select multiple controls or areas. **Number all fields with arrows** assigns numbers within the screenshot. Edit each number, label and direction individually. Capture before a click that closes a window. If an expected numbered field is missing, capture reports which field needs attention. Automatic screenshot numbers follow the action sequence and are omitted on pictures with authored field numbers.
+
 Static guides use saved screenshots; if screenshots are requested but absent,
 mark the affected steps text-only, capture them, or disable screenshots. A live
 stage is required only when images need replay/capture. Default PDF output

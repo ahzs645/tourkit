@@ -11,14 +11,14 @@ import { TUTORIAL_CAPTURE_PROTOCOL, isCaptureMessage } from "./capture-protocol"
 import { tutorialScreenshotReplaySteps } from "./screenshot-replay";
 import { tutorialStepScreenshotFingerprint } from "./screenshot-freshness";
 
-export interface TutorialCaptureStep { index: number; title: string; body: string; anchorId?: string; targetId?: string; highlights?: TutorialFocusHighlight[] }
+export interface TutorialCaptureStep { index: number; actionNumber?: number; title: string; body: string; anchorId?: string; targetId?: string; highlights?: TutorialFocusHighlight[] }
 
 /**
  * Replays the tutorial once in an isolated desktop fixture and captures every
  * step that has no screenshot yet. Never substitutes another step's pixels on failure.
  */
 export async function captureMissingTutorialScreenshots(source: TutorialExportSource, {
-  signal, onScreenshot, onProgress, drawOverlay, focus, framing = "screen", draftStore, resolveLaunchUrl = buildTutorialLaunchUrl, captureInterface = captureTutorialInterface,
+  signal, onScreenshot, onProgress, drawOverlay, focus, timing = "after", framing = "screen", draftStore, resolveLaunchUrl = buildTutorialLaunchUrl, captureInterface = captureTutorialInterface,
 }: {
   signal: AbortSignal;
   onScreenshot: (stepId: string, screenshot: TutorialScreenshot) => void;
@@ -26,6 +26,7 @@ export async function captureMissingTutorialScreenshots(source: TutorialExportSo
   drawOverlay: (frame: HTMLIFrameElement, step: TutorialCaptureStep) => void;
   /** The elements a step rings, for "step" framing. */
   focus?: (doc: Document, step: TutorialCaptureStep) => readonly Element[];
+  timing?: "before" | "after";
   framing?: TutorialScreenshotFraming;
   draftStore?: TutorialDraftStore;
   captureInterface?: typeof captureTutorialInterface;
@@ -33,6 +34,12 @@ export async function captureMissingTutorialScreenshots(source: TutorialExportSo
 }): Promise<void> {
   signal.throwIfAborted();
   const original = "draft" in source ? source.draft : tutorialManifestToRecordingDraft(source.manifest);
+  // A skipped screenshot still counts as an action. Notes and warnings
+  // never count. Match the guide even when the replay omits static content.
+  const actionNumbers = new Map<string, number>();
+  for (const step of original.steps) {
+    if (!step.contentKind || step.contentKind === "action") actionNumbers.set(step.id, actionNumbers.size + 1);
+  }
   const token = crypto.randomUUID();
   const draft = { ...original, id: `capture-${token}`, audio: undefined,
     // A static explanation has no replay behavior. Leave it in the guide, but
@@ -49,7 +56,8 @@ export async function captureMissingTutorialScreenshots(source: TutorialExportSo
   frame.title = "Tutorial screenshot capture";
   frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1;
   frame.style.cssText = "position:fixed;left:-20000px;top:0;width:1920px;height:1080px;border:0;pointer-events:none;";
-  const hash = { ...manifest.launch.hash, tutorial: `draft:${draft.id}`, tutorialCapture: token, tutorialRun: token };
+  const hash = { ...manifest.launch.hash, tutorial: `draft:${draft.id}`, tutorialCapture: token, tutorialRun: token,
+    ...(timing === "before" ? { tutorialCaptureBefore: "1" } : {}) };
   frame.src = resolveLaunchUrl({ ...manifest.launch, hash });
   try {
     await store.put(draft);
@@ -58,6 +66,7 @@ export async function captureMissingTutorialScreenshots(source: TutorialExportSo
     await new Promise<void>((resolve, reject) => {
       let index = 0;
       let capturing = false;
+      let pending: TutorialScreenshot | undefined;
       let settled = false;
       let timer: ReturnType<typeof setTimeout>;
       const finish = (error?: Error) => {
@@ -83,27 +92,43 @@ export async function captureMissingTutorialScreenshots(source: TutorialExportSo
           finish(index === steps.length ? undefined : new Error("Replay finished without visiting every step."));
           return;
         }
-        if (message.type !== "step" || capturing || message.stepId !== steps[index]?.id) return;
+        const before = message.type === "before";
+        if ((!before && message.type !== "step") || capturing || message.stepId !== steps[index]?.id) return;
         const step = steps[index];
+        const acknowledge = () => frame.contentWindow?.postMessage(
+          { protocol: TUTORIAL_CAPTURE_PROTOCOL, token, type: "captured", stepId: step.id }, window.location.origin);
+        // The fixture sends both phases when requested. Always acknowledge
+        // each phase, but advance only after the action actually ran.
+        if (before && timing !== "before") { acknowledge(); return; }
         capturing = true; resetTimeout();
         const needsImage = step.screenshotMode !== "none" && !existing.has(step.id);
-        onProgress(`${needsImage ? "Taking screenshot" : "Replaying step"} ${index + 1} of ${steps.length}: ${step.overlay.title}`);
+        if (!pending) onProgress(`${needsImage ? "Taking screenshot" : "Replaying step"} ${index + 1} of ${steps.length}: ${step.overlay.title}`);
         void (async () => {
           try {
-            if (needsImage) {
-              const captureStep = { index, title: step.overlay.title, body: step.overlay.body, anchorId: step.anchor?.id, targetId: step.target?.id, highlights: step.highlights };
+            if (needsImage && !pending) {
+              if (before && timing === "before") {
+                const doc = frame.contentDocument;
+                if (doc) focus?.(doc, { index, title: step.overlay.title, body: step.overlay.body,
+                  anchorId: step.anchor?.id, targetId: step.target?.id })[0]?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+              }
+              const captureStep = { index, actionNumber: actionNumbers.get(step.id), title: step.overlay.title, body: step.overlay.body, anchorId: step.anchor?.id, targetId: step.target?.id, highlights: step.highlights };
               drawOverlay(frame, captureStep);
               const screenshot = await captureInterface(frame, `Interface for ${step.overlay.title}`.slice(0, 500), {
                 scale: TUTORIAL_CAPTURE_SCALE, framing, focus: focus ? (doc) => focus(doc, captureStep) : undefined,
               });
               if (settled) return;
               signal.throwIfAborted();
-              onScreenshot(step.id, stampTutorialScreenshot(screenshot, { engine: "dom", capturedAt: new Date().toISOString(),
-                stepFingerprint: tutorialStepScreenshotFingerprint(original, step.id) }));
+              pending = stampTutorialScreenshot(screenshot, { engine: "dom", capturedAt: new Date().toISOString(),
+                stepFingerprint: tutorialStepScreenshotFingerprint(original, step.id) });
             }
             if (settled) return;
-            index += 1; capturing = false; resetTimeout();
-            frame.contentWindow?.postMessage({ protocol: TUTORIAL_CAPTURE_PROTOCOL, token, type: "captured", stepId: step.id }, window.location.origin);
+            if (!before) {
+              if (pending) onScreenshot(step.id, pending);
+              pending = undefined;
+              index += 1;
+            }
+            capturing = false; resetTimeout();
+            acknowledge();
           } catch (error) { finish(error instanceof Error ? error : new Error("Screenshot capture failed.")); }
         })();
       };

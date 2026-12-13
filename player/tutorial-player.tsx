@@ -532,6 +532,26 @@ function TutorialPlayerRun({
       : null;
   const suspended = suspensionReason !== null;
   const suspendedRef = useLatestRef(suspended);
+  // A modal can appear (or reveal its parent) before the host reports the
+  // click that changed it. Remember only an actual click on this step's
+  // available control. The matching semantic action and outcome are still
+  // required, and a different click or run invalidates this exception.
+  const currentAnchor = useLatestRef(anchor);
+  const pendingDialogClick = useRef<{ step: TutorialStep; run: number; at: number } | null>(null);
+  useEffect(() => {
+    pendingDialogClick.current = null;
+    if (mode !== "practice" || !currentStep?.action || !currentStep.anchor) return;
+    const remember = (event: MouseEvent) => {
+      pendingDialogClick.current = null;
+      if (statusRef.current !== "waiting" || suspendedRef.current) return;
+      const control = currentAnchor.current;
+      if (control && event.composedPath().includes(control)) {
+        pendingDialogClick.current = { step: currentStep, run: runIdRef.current, at: performance.now() };
+      }
+    };
+    document.addEventListener("click", remember, true);
+    return () => document.removeEventListener("click", remember, true);
+  }, [currentAnchor, currentStep, mode, statusRef, suspendedRef]);
 
   const finish = useCallback(() => {
     recentActionsRef.current = [];
@@ -1114,7 +1134,9 @@ function TutorialPlayerRun({
     const waitingOrPaused = status === "waiting"
       || (status === "paused" && resumeStatus === "waiting");
     // A carried action may have closed its own view before this step appears.
-    if ((suspended && !(contextMismatch && carriedActionFor(currentStep))) || mode !== "practice" || !waitingOrPaused || !currentStep?.action || currentStep.completion === "continue" || revisiting) return;
+    if (mode !== "practice" || !waitingOrPaused || !currentStep?.action || currentStep.completion === "continue" || revisiting) return;
+    const blockedByDialog = suspensionReason === "dialog";
+    if (suspended && !blockedByDialog && !(contextMismatch && carriedActionFor(currentStep))) return;
     const subscribe = subscribeToActions ?? ((listener: (action: TutorialObservedAction) => void) => tutorialActionBus.subscribe(listener));
     let listening = true;
     const acceptedRun = runIdRef.current;
@@ -1130,6 +1152,11 @@ function TutorialPlayerRun({
         || !tutorialContextMatches(currentStep.context, actionState)
         || !actionMatcher(currentStep.action, observed, aliases)
       ) return;
+      if (blockedByDialog) {
+        const click = pendingDialogClick.current;
+        if (click?.step !== currentStep || click.run !== acceptedRun || performance.now() - click.at >= CARRIED_ACTION_MS) return;
+      }
+      pendingDialogClick.current = null;
       completingActionRef.current = observed;
       setContextAcceptedStepId(currentStep.id);
       if (currentStep.action.resultAlias && "action" in observed && observed.result !== undefined) {
@@ -1177,6 +1204,10 @@ function TutorialPlayerRun({
         pending.frame = window.requestAnimationFrame(settle);
         return;
       }
+      // A matching, action-only press may dismiss its own window. Record it
+      // immediately, before a derived window-close event can trigger a lost
+      // anchor timer while React is still committing the showing state.
+      performedStepRef.current = currentStep.id;
       if (statusRef.current === "paused") {
         pendingPracticeActionRef.current = true;
         return;
@@ -1187,7 +1218,7 @@ function TutorialPlayerRun({
     if (carried) accept(carried, recentActionsRef.current.find((entry) => entry.observed === carried)?.state);
     const unsubscribe = subscribe(accept);
     return () => { listening = false; if (typeof unsubscribe === "function") unsubscribe(); };
-  }, [contextMismatch, actionMatcher, aliases, cancelSettlingAction, carriedActionFor, currentStep, currentStepRef, manifestRef, mode, modeRef, next, resumeStatus, revisiting, setStatus, status, statusRef, statusStateRef, subscribeToActions, suspended, stateRef]);
+  }, [suspensionReason, contextMismatch, actionMatcher, aliases, cancelSettlingAction, carriedActionFor, currentStep, currentStepRef, manifestRef, mode, modeRef, next, resumeStatus, revisiting, setStatus, status, statusRef, statusStateRef, subscribeToActions, suspended, stateRef]);
 
   useEffect(() => {
     const waitingOrPaused = status === "waiting"

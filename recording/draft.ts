@@ -525,6 +525,7 @@ export function tutorialRecordingDraftToManifest(
         }
       : undefined,
     target: step.target ? { id: step.target } : undefined,
+    reference: step.reference,
     highlights: step.highlights,
     action: step.action,
     prepare: step.prepare?.length ? step.prepare : undefined,
@@ -655,6 +656,7 @@ function manifestStepToDraft(
     anchorAlign: step.anchor?.align,
     anchorWaitMs: step.anchor?.waitMs,
     target: step.target?.id,
+    reference: step.reference,
     highlights: step.highlights,
     mode: step.mode ?? defaultMode,
     spotlightStyle: step.spotlightStyle,

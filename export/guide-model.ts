@@ -1,6 +1,7 @@
+import { fieldLegend, referenceHeadings } from "../core/step-reference";
 import { screenshotBytes, type TutorialScreenshot } from "../core/screenshot";
 import type { Block, Document, FigureBlock, ParagraphBlock, Section } from "../vendor/document-kit/model";
-import { documentStepTitle, stepParagraphs, type TutorialDocument } from "./document";
+import { documentStepTitle, stepParagraphs, type TutorialDocument, type TutorialDocumentStep } from "./document";
 import { TutorialBrandingSchema } from "./options";
 import type { TutorialExportMetadata } from "./runtime";
 
@@ -23,6 +24,40 @@ export const guideParagraph = (content: ParagraphBlock["content"], options: Omit
 export function guideFigure(screenshot: TutorialScreenshot, width: number, height: number, caption = screenshot.caption): FigureBlock {
   return { type: "figure", align: "left", image: { bytes: screenshotBytes(screenshot), width: screenshot.width, height: screenshot.height, format: "png" },
     fit: { width, height }, alt: screenshot.alt, caption: caption ? { text: caption, numbered: false } : undefined };
+}
+
+export function guideReference(step: TutorialDocumentStep, format: GuideOptions["format"], accent = "#145568"): Block[] {
+  const body: Block[] = [];
+  const label = (text: string) => guideParagraph({ type: "text", text, bold: true, color: accent }, { keepWithNext: true });
+  const legend = fieldLegend(step.highlights);
+  if (legend.length) body.push(guideParagraph(legend.join("   •   "), { style: "caption" }));
+  const reference = step.reference;
+  const decision = reference?.decision;
+  if (decision) {
+    body.push(label(decision.title), {
+      type: "table", width: 100, columnWidths: [24, 38, 38],
+      cellPadding: { top: 5, bottom: 5, left: 6, right: 6 }, spaceAfter: 10,
+      rows: [
+        { role: "header", repeat: true, keepWithNext: true, cells: decision.columns.map(content =>
+          ({ content, shading: accent.replace("#", ""), text: { color: "ffffff", bold: true } })) },
+        ...decision.rows.map((row, i) => ({ cells: row.map((content, j) =>
+          ({ content, shading: i % 2 ? "ffffff" : "edf4f7", text: { bold: j === 0 } })) })),
+      ],
+    });
+  }
+  for (const key of ["faq", "troubleshooting"] as const) {
+    if (!reference?.[key]?.length) continue;
+    body.push(label(referenceHeadings[key]));
+    for (const item of reference[key]) body.push(guideParagraph(item.answer, { disclosure: item.question }));
+  }
+  if (reference?.related?.length) {
+    body.push(label(referenceHeadings.related));
+    for (const item of reference.related) body.push(guideParagraph([
+      { type: "text", text: item.title, link: item.href },
+      ...(format === "pptx" || format === "pdf" ? [item.href.startsWith("/") ? " (open in the tutorial library)" : " — " + item.href] : []),
+    ]));
+  }
+  return body;
 }
 
 export const imageMeasureStart = (number: number) => `DkImageStart${number}Marker`;
@@ -84,6 +119,7 @@ export function tutorialGuideModel(doc: TutorialDocument, { format, metadata = {
           body.push(guideFigure(step.screenshot, width, imageHeights?.get(step.number) ?? style.image, caption));
         }
       }
+      body.push(...guideReference(step, format, brand.accent));
     }
   }
   const footer: Block[] = [guideParagraph([

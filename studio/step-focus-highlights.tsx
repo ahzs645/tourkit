@@ -18,6 +18,8 @@ export function StepFocusHighlights({ highlights = [], defaultAnchor, onChange, 
     <legend className="px-1 text-xs font-semibold">Focus highlights ({highlights.length}/32)</legend>
     <p className="text-xs text-slate-500">Highlight several controls or draw areas inside a named window. These visual cues keep the step’s action and completion rules.</p>
     <div className="flex flex-wrap gap-1">
+      {highlights.length > 0 && <Button size="sm" variant="ghost" onClick={() => onChange(
+        highlights.map((item, i) => ({ ...item, number: i + 1, style: "both" })))}>Number all fields with arrows</Button>}
       {onPick && <Button size="sm" variant={picking ? "primary" : "ghost"} aria-pressed={picking}
         onClick={() => onPick(picking ? null : { kind: "element" })}>{picking ? "Done selecting highlights" : "Multi-select elements"}</Button>}
       <Button size="sm" variant="ghost" disabled={!reference.trim() || highlights.length >= 32} onClick={() => onChange([...highlights,
@@ -34,6 +36,15 @@ export function StepFocusHighlights({ highlights = [], defaultAnchor, onChange, 
       <div className="flex gap-1"><Input aria-label={`Highlight ${index + 1} anchor`} value={item.target.anchor}
         onChange={(event) => update(index, { target: { ...item.target, anchor: event.target.value } })} />
         <Button size="sm" variant="ghost" aria-label={`Remove highlight ${index + 1}`} onClick={() => onChange(highlights.length === 1 ? undefined : highlights.filter((_, i) => i !== index))}>Remove</Button></div>
+      <label className="flex items-center gap-2 text-xs">Field number
+        <Input type="number" min={1} max={99} placeholder="None" aria-label={`Highlight ${index + 1} field number`}
+          value={item.number ?? ""} onChange={event => {
+            const n = Number(event.target.value);
+            if (!event.target.value || (Number.isInteger(n) && n > 0 && n <= 99)) update(index, { number: n || undefined });
+          }} />
+      </label>
+      {item.number && highlights.some((h, i) => i !== index && h.number === item.number) &&
+        <p role="alert">Choose a different number for each field.</p>}
       <Input aria-label={`Highlight ${index + 1} label`} placeholder="Optional description" value={item.label ?? ""} onChange={(event) => update(index, { label: event.target.value || undefined })} />
       <div className="grid grid-cols-2 gap-1"><BuilderSelect aria-label={`Highlight ${index + 1} style`} value={item.style} options={TUTORIAL_HIGHLIGHT_OPTIONS}
         onChange={(style) => update(index, { style: style as TutorialFocusHighlight["style"] })} />

@@ -1,6 +1,6 @@
 import { documentStepTitle, stepParagraphs, type TutorialDocument } from "./document";
 import { writeHtmlFragments } from "../vendor/document-kit/runtime/html.mjs";
-import { guideFigure, guideParagraph } from "./guide-model";
+import { guideFigure, guideParagraph, guideReference } from "./guide-model";
 import { tutorialReadingHtml } from "./guides";
 
 export const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) =>
@@ -31,6 +31,7 @@ export function tutorialHtml(doc: TutorialDocument, course = false): string {
     { type: "heading", level: 3, content: documentStepTitle(step) },
     ...stepParagraphs(step).map(value => guideParagraph(value)),
     ...(step.screenshot ? [guideFigure(step.screenshot, 540, 420, step.screenshot.caption ?? step.screenshot.alt)] : []),
+    ...guideReference(step, "html", doc.branding?.accent),
   ] }))) });
   let index = 0;
   const chapters = doc.chapters.map((chapter, chapterIndex) => {

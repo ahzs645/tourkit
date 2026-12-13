@@ -219,6 +219,7 @@ export const TutorialFocusRectSchema = z.strictObject({
 export const TutorialFocusHighlightSchema = z.strictObject({
   id: TutorialIdSchema,
   label: z.string().max(160).optional(),
+  number: z.number().int().min(1).max(99).optional(),
   target: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("element"), anchor: TutorialAnchorIdSchema }),
     z.strictObject({ kind: z.literal("area"), anchor: TutorialAnchorIdSchema, rect: TutorialFocusRectSchema }),
@@ -229,9 +230,40 @@ export const TutorialFocusHighlightSchema = z.strictObject({
 export type TutorialFocusHighlight = z.infer<typeof TutorialFocusHighlightSchema>;
 export const TutorialFocusHighlightsSchema = z.array(TutorialFocusHighlightSchema).max(32)
   .refine((items) => new Set(items.map((item) => item.id)).size === items.length,
-    { error: "Focus highlight ids must be unique within the step." });
+    { error: "Focus highlight ids must be unique within the step." })
+
+  .refine((items) => {
+    const numbers = items.flatMap(item => item.number === undefined ? [] : [item.number]);
+    return new Set(numbers).size === numbers.length;
+  }, { error: "Field numbers must be unique within the step." });
+
+const referenceLabel = z.string().trim().min(1).max(160);
+const referenceText = z.string().trim().min(1).max(1000);
+export function isTutorialReferenceLink(value: string) {
+  if (!/^(?:https:\/\/|\/(?!\/))/i.test(value) || /[\s\\\u0000-\u001f]/.test(value)) return false;
+  try {
+    const url = new URL(value, "https://tourkit.invalid");
+    return !url.username && !url.password && url.protocol === "https:";
+  } catch { return false; }
+}
+const helpItem = z.strictObject({ question: referenceLabel, answer: referenceText });
+export const TutorialStepReferenceSchema = z.strictObject({
+  decision: z.strictObject({
+    title: referenceLabel,
+    columns: z.tuple([referenceLabel, referenceLabel, referenceLabel]),
+    rows: z.array(z.tuple([referenceLabel, referenceText, referenceText])).min(1).max(30),
+  }).optional(),
+  faq: z.array(helpItem).max(20).optional(),
+  troubleshooting: z.array(helpItem).max(20).optional(),
+  related: z.array(z.strictObject({
+    title: referenceLabel, href: z.string().max(2048).refine(isTutorialReferenceLink,
+      { error: "Use an HTTPS URL or a path starting with one slash." }),
+  })).max(12).optional(),
+});
+export type TutorialStepReference = z.infer<typeof TutorialStepReferenceSchema>;
 
 export const TutorialStepSchema = z.strictObject({
+  reference: TutorialStepReferenceSchema.optional(),
   highlights: TutorialFocusHighlightsSchema.optional(),
   id: TutorialIdSchema,
   title: z.string().min(1).max(160).optional(),

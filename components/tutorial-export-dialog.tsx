@@ -46,7 +46,7 @@ export function TutorialExportDialog({ source, onClose }: { source: TutorialExpo
   const saved = steps.filter((step) => step.screenshotMode !== "none" && step.screenshot).length;
   const textOnly = steps.filter((step) => step.screenshotMode === "none").length;
   const textOnlyNote = `${textOnly} ${textOnly === 1 ? "step is" : "steps are"} text only.`;
-  const toTake = stepsNeedingScreenshots(source, cache.get(tutorialScreenshotCacheKey(source, options.screenshotFraming)));
+  const toTake = stepsNeedingScreenshots(source, cache.get(tutorialScreenshotCacheKey(source, options.screenshotFraming, options)));
   const unavailable = format === "interactive-html" ? interactiveTutorialUnavailable(source, environment.exportRuntime) : null;
   const screenshotNote = toTake === 0
     ? textOnly ? `All requested screenshots are ready. ${textOnlyNote}` : "Every step has a screenshot ready."

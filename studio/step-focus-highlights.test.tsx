@@ -14,6 +14,8 @@ it("authors mixed element/relative focus areas and removes one independently", a
   try {
     await act(async () => { render(); });
     await click("Add element by ID"); await click("Add relative area");
+    await click("Number all fields with arrows");
+    expect(highlights?.map(item => [item.number, item.style])).toEqual([[1, "both"], [2, "both"]]);
     expect(highlights).toHaveLength(2); expect(new Set(highlights!.map((item) => item.id)).size).toBe(2);
     expect(highlights![0].target).toEqual({ kind: "element", anchor: "report.window" });
     expect(highlights![1].target.kind).toBe("area");

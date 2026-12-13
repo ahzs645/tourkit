@@ -68,6 +68,17 @@ export function TutorialExportSettings({ format, onFormatChange, options, onOpti
         <div className={FIELD_LABEL}>Screenshot framing</div>
         <BuilderSelect aria-label="Screenshot framing" value={options.screenshotFraming} disabled={disabled} options={FRAMING_OPTIONS}
           onChange={(value) => onOptionsChange({ screenshotFraming: value as TutorialExportOptions["screenshotFraming"] })} />
+        <div className={FIELD_LABEL}>Capture timing</div>
+        <BuilderSelect aria-label="Capture timing" value={options.screenshotTiming} disabled={disabled}
+          options={[{ value: "before", label: "Before the action", description: "Show the control before a click closes a menu or dialog." },
+            { value: "after", label: "After the action", description: "Show the result of the action." }]}
+          onChange={(value) => onOptionsChange({ screenshotTiming: value as TutorialExportOptions["screenshotTiming"] })} />
+        <div className={FIELD_LABEL}>Control highlight in new screenshots</div>
+        <BuilderSelect aria-label="Control highlight in new screenshots" value={options.highlightStyle} disabled={disabled}
+          options={TUTORIAL_HIGHLIGHT_OPTIONS} onChange={(value) => onOptionsChange({ highlightStyle: value as TutorialHighlightStyle })} />
+        <label className={CHECKBOX_ROW}><Checkbox checked={options.numberScreenshots} disabled={disabled}
+          onChange={(event) => onOptionsChange({ numberScreenshots: event.target.checked })} />Show the action number beside the control</label>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Saved screenshots keep their original annotations.</p>
         {screenshotNote ? <p className="text-xs text-slate-500 dark:text-slate-400">{screenshotNote}</p> : null}
       </div> : null}
       <label className={CHECKBOX_ROW}><Checkbox checked={options.includeOutcomes} disabled={disabled}

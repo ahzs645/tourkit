@@ -12,7 +12,7 @@ import { DEFAULT_TUTORIAL_EXPORT_OPTIONS, readTutorialExportOptions, saveTutoria
 import type { TutorialManifest } from "../core/schema";
 import { useTutorialStudioEnvironment } from "../studio/environment";
 import { TutorialExportSettings } from "./tutorial-export-settings";
-import { runTutorialExport, stepsNeedingScreenshots, type TutorialScreenshotCache } from "./tutorial-export-runner";
+import { runTutorialExport, stepsNeedingScreenshots, tutorialScreenshotCacheKey, type TutorialScreenshotCache } from "./tutorial-export-runner";
 
 export interface TutorialExportGroup { id: string; title: string; tutorials: readonly TutorialManifest[] }
 
@@ -50,7 +50,7 @@ export function TutorialBulkExport({ area, groups }: { area: string; groups: rea
   const chosen = all.filter((tutorial) => selected.has(tutorial.id));
   const unsupported = format === "interactive-html" ? chosen.filter((tutorial) => interactiveTutorialUnavailable({ manifest: tutorial }, environment.exportRuntime)) : [];
   const screenshots = entry.reading && options.includeScreenshots
-    ? chosen.reduce((count, tutorial) => count + stepsNeedingScreenshots({ manifest: tutorial }, cache.get(`${tutorial.id}:${options.screenshotFraming}`)), 0)
+    ? chosen.reduce((count, tutorial) => count + stepsNeedingScreenshots({ manifest: tutorial }, cache.get(tutorialScreenshotCacheKey({ manifest: tutorial }, options.screenshotFraming, options))), 0)
     : 0;
   const minutes = Math.max(1, Math.round((screenshots * 1.3 + chosen.length * 4) / 60));
 

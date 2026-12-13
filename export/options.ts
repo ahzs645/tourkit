@@ -26,6 +26,8 @@ export const TutorialExportOptionsSchema = z.object({
   branding: TutorialBrandingSchema.default(() => TutorialBrandingSchema.parse({})),
   newPagePerChapter: z.boolean().default(false),
   newPagePerScreenshot: z.boolean().default(false),
+  screenshotTiming: z.enum(["before", "after"]).default("after"),
+  numberScreenshots: z.boolean().default(false),
   highlightStyle: z.enum(TUTORIAL_HIGHLIGHT_STYLES).default("box"),
 });
 export type TutorialExportOptions = z.infer<typeof TutorialExportOptionsSchema>;

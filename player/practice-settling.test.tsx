@@ -9,8 +9,8 @@ import { TutorialPlayer } from "./tutorial-player";
 
 // This suite controls the task/animation-frame order of the grading state
 // machine. The actual overlay is covered separately by modal-integration.
-vi.mock("./tutorial-overlay", () => ({ TutorialOverlay: ({ step, status }: { step: { overlay: { title: string } }; status: string }) =>
-  <div data-testid="step" data-status={status}>{step.overlay.title}</div> }));
+vi.mock("./tutorial-overlay", () => ({ TutorialOverlay: ({ step, status, suspended }: { suspended: boolean; step: { overlay: { title: string } }; status: string }) =>
+  <div data-testid="step" data-status={status} data-paused={String(suspended)}>{step.overlay.title}</div> }));
 
 let root: Root | undefined;
 let container: HTMLElement;
@@ -76,4 +76,76 @@ it("keeps grading when the reported outcome changes before a matching action set
   await frame(); await frame(); await frame(); await tasks();
   expect(container.querySelector('[data-testid="step"]')?.textContent).toBe("Name the project");
   expect(container.querySelector('[data-testid="step"]')?.getAttribute("data-status")).toBe("waiting");
+});
+
+it("accepts only the matching Practice command when its button and dialog disappear", async () => {
+  const bus = createTutorialActionBus();
+  const lesson = parseTutorialManifest({
+    schemaVersion: 1, id: "dismiss-dialog", title: "Dismiss", defaultMode: "practice", launch: { fixture: "blank" },
+    chapters: [{ id: "commands", title: "Commands", steps: [
+      { id: "apply", anchor: { id: "commands.apply" }, action: { id: "commands.apply" },
+        overlay: { title: "Apply", body: "Apply the change." } },
+      { id: "review", completion: "continue", overlay: { title: "Review", body: "Review the saved change." } },
+    ] }],
+  });
+  const button = document.createElement("button");
+  button.dataset.tutorialId = "commands.apply";
+  document.body.append(button);
+  try {
+    await act(async () => root!.render(<TutorialPlayer manifest={lesson} state={{}}
+      subscribeToActions={bus.subscribe.bind(bus)} persistProgress={false} />));
+    await frame(); await tasks();
+    await act(async () => { bus.observe("commands.other", {}); });
+    await tasks();
+    expect(container.querySelector('[data-testid="step"]')?.textContent).toBe("Apply");
+    await act(async () => {
+      button.remove();
+      bus.observe("window.closed", {});
+      bus.observe("commands.apply", {});
+      // Model the render delay after dismissing a large generated form.
+      await new Promise(resolve => setTimeout(resolve, 100));
+    });
+    await frame(); await tasks();
+    expect(container.querySelector('[data-testid="step"]')?.textContent).toBe("Review");
+  } finally {
+    button.remove();
+  }
+});
+
+it.each([false, true])("requires a click on the current control for a command reported after its dialog changes (pressed %s)", async (pressed) => {
+  const bus = createTutorialActionBus();
+  const lesson = parseTutorialManifest({
+    schemaVersion: 1, id: "dialog-transition", title: "Verify", defaultMode: "practice", launch: { fixture: "blank" },
+    chapters: [{ id: "verify", title: "Verify", steps: [
+      { id: "edit", anchor: { id: "account.edit" }, action: { id: "account.edit" },
+        check: { all: [{ path: "saved", equals: true }] }, overlay: { title: "Edit", body: "Reopen the saved record." } },
+      { id: "review", completion: "continue", overlay: { title: "Review", body: "Review the saved record." } },
+    ] }],
+  });
+  const button = document.createElement("button");
+  button.dataset.tutorialId = "account.edit";
+  const other = document.createElement("button");
+  document.body.append(button, other);
+  const dialog = document.createElement("div");
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  try {
+    await act(async () => root!.render(<TutorialPlayer manifest={lesson} state={{ saved: true }}
+      awaitsLearnerAction={() => true} subscribeToActions={bus.subscribe.bind(bus)} persistProgress={false} />));
+    await frame(); await tasks();
+    await act(async () => {
+      (pressed ? button : other).click();
+      document.body.append(dialog);
+    });
+    await tasks();
+    expect(container.querySelector('[data-testid="step"]')?.getAttribute("data-paused")).toBe("true");
+    await act(async () => {
+      bus.observe("dialog.open", {});
+      bus.observe("account.edit", {});
+    });
+    await frame(); await frame(); await frame(); await tasks();
+    expect(container.querySelector('[data-testid="step"]')?.textContent).toBe(pressed ? "Review" : "Edit");
+  } finally {
+    await act(async () => { button.remove(); other.remove(); dialog.remove(); });
+  }
 });

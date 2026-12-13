@@ -6,7 +6,7 @@ import { tutorialScreenshotFingerprint, type TutorialScreenshot } from "../core/
 import type { TutorialCaptureStep } from "../recording/capture-all";
 import { findTutorialAnchor, resolveRingElement, visibleBoxOf } from "../player/anchor";
 import type { TutorialStudioEnvironment } from "../studio/environment";
-import { syncStageOverlay } from "../studio/stage-overlay";
+import { drawGuideOverlay } from "../recording/guide-overlay";
 
 /**
  * Screenshots taken for an export, kept for this page session only and never
@@ -23,11 +23,14 @@ export function tutorialSourceTitle(source: TutorialExportSource): string {
 }
 
 /** A changed launch or replay sequence must not reuse another screen from this dialog's cache. */
-export function tutorialScreenshotCacheKey(source: TutorialExportSource, framing: TutorialExportOptions["screenshotFraming"]): string {
+export function tutorialScreenshotCacheKey(source: TutorialExportSource, framing: TutorialExportOptions["screenshotFraming"],
+  marks?: Pick<TutorialExportOptions, "highlightStyle" | "numberScreenshots" | "screenshotTiming">): string {
   const value = "draft" in source ? source.draft : source.manifest;
   const steps = "draft" in source ? source.draft.steps : source.manifest.chapters.flatMap((chapter) => chapter.steps);
   return `${tutorialSourceId(source)}:${framing}:${tutorialScreenshotFingerprint({ launch: value.launch,
+    timing: marks?.screenshotTiming ?? "after", style: marks?.highlightStyle ?? "box", numbers: marks?.numberScreenshots ?? false,
     steps: steps.map((step) => ({ id: step.id, action: step.action, check: step.check, anchor: step.anchor, target: step.target,
+      highlights: step.highlights, kind: step.contentKind,
       title: "instruction" in step ? step.title : step.overlay.title,
       instruction: "instruction" in step ? step.instruction : step.overlay.body, screenshotMode: step.screenshotMode })) })}`;
 }
@@ -59,10 +62,6 @@ function focusOf(doc: Document, step: TutorialCaptureStep): Element[] {
   return [visibleBoxOf(base), resolveRingElement(anchor ?? base, step.targetId)];
 }
 
-function drawOverlay(frame: HTMLIFrameElement, step: TutorialCaptureStep) {
-  syncStageOverlay(frame, [{ ...step, focused: true, pointer: false }], { highlight: true, markers: false, card: false });
-}
-
 /**
  * Builds one export file. Guide formats that include screenshots replay the
  * tutorial off-screen first and photograph each step on demand; nothing is
@@ -80,7 +79,7 @@ export async function runTutorialExport({ source, format, options, cache, signal
   const entry = tutorialExportFormat(format);
   let input = source;
   if (entry.reading && options.includeScreenshots) {
-    const key = tutorialScreenshotCacheKey(source, options.screenshotFraming);
+    const key = tutorialScreenshotCacheKey(source, options.screenshotFraming, options);
     const taken = { ...cache.get(key) };
     if (stepsNeedingScreenshots(source, taken) > 0) {
       const { captureMissingTutorialScreenshots } = await import("../recording/capture-all");
@@ -88,7 +87,8 @@ export async function runTutorialExport({ source, format, options, cache, signal
         await captureMissingTutorialScreenshots(withScreenshots(source, taken), {
           ...environment?.captureRuntime,
           draftStore: environment?.captureRuntime?.draftStore ?? environment?.createDraftStore?.(),
-          signal, onProgress, drawOverlay, focus: focusOf, framing: options.screenshotFraming,
+          signal, onProgress, timing: options.screenshotTiming, focus: focusOf, framing: options.screenshotFraming,
+          drawOverlay: (frame, step) => drawGuideOverlay(frame, step, options),
           onScreenshot: (stepId, screenshot) => { taken[stepId] = screenshot; },
         });
       } finally {

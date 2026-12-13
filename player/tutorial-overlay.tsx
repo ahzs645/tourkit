@@ -9,6 +9,7 @@ import { ArrowDownToLine, ChevronLeft, ChevronRight, Pause, Play, Square, X } fr
 
 import { findTutorialAnchor, openListOf, resolveRingElement, topmostApplicationDialog, visibleBoxOf } from "./anchor";
 import { DEFAULT_TUTORIAL_DOM_POLICY, type TutorialDomPolicy } from "./dom-policy";
+import { StepReference } from "./step-reference";
 import { additionalFocusCutouts, drawFocusHighlights, focusAnnotationAvoidRects, resolveFocusHighlights } from "./focus-highlights";
 import { tutorialArrow } from "./arrow-placement";
 import type { TutorialHighlightStyle } from "../core/highlight";
@@ -1034,7 +1035,8 @@ export function TutorialOverlay({
     const previouslyFocused = document.activeElement instanceof HTMLElement
       ? document.activeElement
       : null;
-    cardRef.current?.focus({ preventScroll: true });
+    const card = cardRef.current;
+    card?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -1047,7 +1049,12 @@ export function TutorialOverlay({
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      if (previouslyFocused?.isConnected) previouslyFocused.focus({ preventScroll: true });
+      // A learner may have selected a different application field during this step.
+      // Refocusing the old field can silently redirect a subsequent paste.
+      const active = document.activeElement;
+      if (previouslyFocused?.isConnected && (!active || active === document.body || card?.contains(active))) {
+        previouslyFocused.focus({ preventScroll: true });
+      }
     };
   }, [anchor.ownerDocument, domPolicyRef, onStopRef, step.id]);
 
@@ -1426,6 +1433,7 @@ export function TutorialOverlay({
         </div>
         <h2 style={{ display: suspended ? "none" : undefined, margin: metrics.titleMargin, fontSize: metrics.title, lineHeight: 1.25, letterSpacing: "-.01em" }}>{step.overlay.title}</h2>
         <p id={descriptionId} style={{ display: suspended ? "none" : undefined, margin: metrics.bodyMargin, color: "var(--tourkit-ink-2)", fontSize: metrics.body, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{step.overlay.body}</p>
+        {!suspended && <StepReference key={step.id} step={step} />}
         {notice}
         {suspended ? null : mode === "practice" ? (
           // Action steps advance when the outcome lands. Reading steps and

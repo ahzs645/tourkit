@@ -1,4 +1,5 @@
 import type {
+  TutorialStepReference,
   TutorialFocusHighlight,
   TutorialCardLayout,
   TutorialCardPlacement,
@@ -87,6 +88,7 @@ export interface TutorialRecordingChapter {
  * the optional fields fall back to the schema defaults on export.
  */
 export interface TutorialRecordingStep {
+  reference?: TutorialStepReference;
   highlights?: TutorialFocusHighlight[];
   completion?: TutorialStepCompletion;
   context?: TutorialViewContext;
