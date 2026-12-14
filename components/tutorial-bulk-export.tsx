@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserPreference } from "../ui/use-browser-preference";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "../ui/button";
@@ -26,7 +28,10 @@ const stepCount = (tutorial: TutorialManifest) => tutorial.chapters.reduce((coun
 export function TutorialBulkExport({ area, groups }: { area: string; groups: readonly TutorialExportGroup[] }) {
   const environment = useTutorialStudioEnvironment();
   const [format, setFormat] = useState<TutorialExportFormat>("pdf");
-  const [options, setOptions] = useState(() => environment.exportPreferences?.defaults ?? DEFAULT_TUTORIAL_EXPORT_OPTIONS);
+  const [options, setOptions] = useBrowserPreference(
+    environment.exportPreferences?.read ?? readTutorialExportOptions,
+    environment.exportPreferences?.defaults ?? DEFAULT_TUTORIAL_EXPORT_OPTIONS,
+  );
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,7 +41,6 @@ export function TutorialBulkExport({ area, groups }: { area: string; groups: rea
   // Mutated by exports; the version re-renders the screenshot counts once a run ends.
   const [cache] = useState<TutorialScreenshotCache>(() => new Map());
   const [, setCacheVersion] = useState(0);
-  useEffect(() => setOptions((environment.exportPreferences?.read ?? readTutorialExportOptions)()), [environment.exportPreferences]);
   useEffect(() => () => controller.current?.abort(), []);
 
   const entry = tutorialExportFormat(format);

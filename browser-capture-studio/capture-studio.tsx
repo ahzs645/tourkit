@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, FileDown, FileText, Image, LayoutTemplate, MousePointer2, PanelLeft, Play, RotateCcw, Scan, SquarePen, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, FileDown, FileText, Image as ImageIcon, LayoutTemplate, MousePointer2, PanelLeft, Play, RotateCcw, Scan, SquarePen, Trash2, Upload, X } from "lucide-react";
 import { exportBrowserCaptureZip, importBrowserCapture, parseBrowserCapture } from "../browser-capture";
 import type { BrowserCapturePackage, BrowserCaptureStep } from "../browser-capture/types";
 import type { TutorialScreenshot } from "../core/screenshot";
@@ -45,12 +45,13 @@ function ActionGlyph({ action }: { action: BrowserCaptureStep["action"] }): Reac
 }
 
 export function CaptureStudio({ initialCapture, onCaptureChange, exportInteractive, exportGuide = exportCaptureReadingGuide, className = "" }: CaptureStudioProps): ReactElement {
-  const [capture, setCapture] = useState<BrowserCapturePackage | null>(initialCapture ?? null);
+  const [source, setSource] = useState(initialCapture);
+  const [capture, setCapture] = useState<BrowserCapturePackage | null>(() => initialCapture ? parseBrowserCapture(initialCapture) : null);
   const [selectedId, setSelectedId] = useState(initialCapture?.steps[0]?.id ?? "");
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [view, setView] = useState<"interface" | "screenshot">("interface");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(() => capture ? `Opened ${capture.steps.length} captured steps.` : "");
   const [error, setError] = useState("");
   const [picking, setPicking] = useState(false);
   const [targetText, setTargetText] = useState("");
@@ -58,7 +59,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
   const [showExport, setShowExport] = useState(false);
   const [showWarnings, setShowWarnings] = useState(false);
   const [recovery, setRecovery] = useState<BrowserCapturePackage | null>(null);
-  const [storageStatus, setStorageStatus] = useState("Changes are kept in this browser.");
+  const [saved, setSaved] = useState<{ capture: BrowserCapturePackage; message: string }>();
   const [storageReady, setStorageReady] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const screenshotInput = useRef<HTMLInputElement>(null);
@@ -69,29 +70,46 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
   // Event handlers read the latest capture; it is stored after each render, not during it.
   useEffect(() => { captureRef.current = capture; });
   const change = (next: BrowserCapturePackage) => { setCapture(next); onCaptureChange?.(next); };
-  const replace = (next: BrowserCapturePackage) => { change(next); setSelectedId(next.steps[0]?.id ?? ""); setMode("edit"); setView("interface"); setVariables({}); setRecovery(null); setMessage(`Opened ${next.steps.length} captured steps.`); setError(""); };
-  useEffect(() => { if (initialCapture) replace(parseBrowserCapture(initialCapture)); }, [initialCapture]);
+  const open = (next: BrowserCapturePackage) => { setCapture(next); setSelectedId(next.steps[0]?.id ?? ""); setMode("edit"); setView("interface"); setVariables({}); setRecovery(null); setMessage(`Opened ${next.steps.length} captured steps.`); setError(""); };
+  const replace = (next: BrowserCapturePackage) => { open(next); onCaptureChange?.(next); };
+  // Parent updates are inputs. Echoing them back as edits can cause a controlled
+  // studio to repeatedly reopen the same lesson and lose its selection.
+  if (source !== initialCapture) {
+    setSource(initialCapture);
+    if (initialCapture && initialCapture !== capture) {
+      open(parseBrowserCapture(initialCapture));
+      setStorageReady(false);
+    }
+  }
+  const [previousSelection, setPreviousSelection] = useState(selectedId);
+  if (previousSelection !== selectedId) {
+    setPreviousSelection(selectedId);
+    setPicking(false);
+    setTargetText("");
+  }
   useEffect(() => {
     let active = true;
     void readCaptureStudioDraft(initialCapture?.id).then((saved) => {
       if (active && saved && (!initialCapture || saved.updatedAt > initialCapture.updatedAt)) setRecovery(saved);
     }).catch(() => {}).finally(() => { if (active) setStorageReady(true); });
     return () => { active = false; };
-  }, []);
+  }, [initialCapture]);
+  const invalid = capture && (!capture.title.trim() || capture.steps.some(
+    step => !step.title.trim() || (step.screenshot && !step.screenshot.alt.trim()),
+  ));
+  const canSave = storageReady && capture && recovery?.id !== capture.id && !invalid;
+  const storageStatus = invalid ? "Add the required titles and image descriptions to save these edits."
+    : saved && saved.capture === capture ? saved.message
+    : canSave ? "Saving edits locally…" : "Changes are kept in this browser.";
   useEffect(() => {
-    if (!capture || !storageReady || recovery?.id === capture.id) return;
-    if (!capture.title.trim() || capture.steps.some((step) => !step.title.trim() || step.screenshot && !step.screenshot.alt.trim())) {
-      setStorageStatus("Add the required titles and image descriptions to save these edits.");
-      return;
-    }
+    if (!capture || !canSave) return;
     let active = true;
-    setStorageStatus("Saving edits locally…");
     const timer = setTimeout(() => {
-      void saveCaptureStudioDraft(capture).then(() => { if (active) setStorageStatus("Saved in this browser"); }).catch(() => { if (active) setStorageStatus("Local storage is unavailable. Save a package to keep your edits."); });
+      void saveCaptureStudioDraft(capture).then(() => { if (active) setSaved({ capture, message: "Saved in this browser" }); }).catch(() => { if (active) setSaved({ capture, message: "Local storage is unavailable. Save a package to keep your edits." }); });
     }, 350);
     return () => { active = false; clearTimeout(timer); };
-  }, [capture, storageReady, recovery]);
-  useEffect(() => { setPicking(false); replay.current?.cancelPick(); setTargetText(""); }, [selectedId]);
+  }, [capture, canSave]);
+  useEffect(() => { replay.current?.cancelPick(); }, [selectedId]);
 
   const run = async (operation: () => Promise<void>) => {
     setBusy(true); setError(""); setShowExport(false);
@@ -152,16 +170,16 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
     </header>
     {error && <div className="tk-capture-alert is-error" role="alert"><span>{error}</span><button aria-label="Dismiss error" onClick={() => setError("")}><X size={15} /></button></div>}
     {recovery && <div className="tk-capture-recovery"><div><strong>Saved edits are available</strong><span>{recovery.title} · {recovery.steps.length} steps</span></div><button className="tk-capture-button" onClick={() => replace(recovery)}>Resume saved edits</button><button className="tk-capture-text-button" onClick={() => setRecovery(null)}>Dismiss</button></div>}
-    {!capture ? <div className="tk-capture-welcome"><div className="tk-capture-welcome-art"><LayoutTemplate size={50} /><span><MousePointer2 size={24} /></span></div><span className="tk-capture-eyebrow">Real interfaces. Your story.</span><h1>Make the next click<br />a little clearer.</h1><p>Import a captured website, shape the steps, and share a tutorial people can explore.</p><div className="tk-capture-welcome-actions"><button className="tk-capture-button is-primary is-large" disabled={busy} onClick={() => fileInput.current?.click()}><Upload size={17} />Import a recording</button><button className="tk-capture-button is-large" onClick={() => replace(createCaptureStudioSample())}>Try a sample</button></div><span className="tk-capture-drop-hint">Drop a .tourkit, ZIP or JSON recording anywhere</span><div className="tk-capture-welcome-features"><span><Scan size={17} />Element-based targets</span><span><Image size={17} />Screenshots included</span><span><FileDown size={17} />Portable output</span></div></div>
+    {!capture ? <div className="tk-capture-welcome"><div className="tk-capture-welcome-art"><LayoutTemplate size={50} /><span><MousePointer2 size={24} /></span></div><span className="tk-capture-eyebrow">Real interfaces. Your story.</span><h1>Make the next click<br />a little clearer.</h1><p>Import a captured website, shape the steps, and share a tutorial people can explore.</p><div className="tk-capture-welcome-actions"><button className="tk-capture-button is-primary is-large" disabled={busy} onClick={() => fileInput.current?.click()}><Upload size={17} />Import a recording</button><button className="tk-capture-button is-large" onClick={() => replace(createCaptureStudioSample())}>Try a sample</button></div><span className="tk-capture-drop-hint">Drop a .tourkit, ZIP or JSON recording anywhere</span><div className="tk-capture-welcome-features"><span><Scan size={17} />Element-based targets</span><span><ImageIcon size={17} />Screenshots included</span><span><FileDown size={17} />Portable output</span></div></div>
       : mode === "preview" ? <div className="tk-capture-preview"><button className="tk-capture-button tk-capture-back-edit" onClick={() => setMode("edit")}><ArrowLeft size={15} />Back to editing</button><BrowserCapturePlayer key={`${capture.id}:${capture.updatedAt}`} capture={capture} /></div>
       : <>
         <div className="tk-capture-project-bar"><div className="tk-capture-title-wrap"><label htmlFor="tk-capture-title">Tutorial title</label><input id="tk-capture-title" value={capture.title} maxLength={200} onChange={(event) => change({ ...capture, title: event.target.value, updatedAt: new Date().toISOString() })} /></div><div className="tk-capture-project-meta"><span className={`tk-capture-badge ${capture.privacy.mode === "reviewed" ? "is-reviewed" : ""}`}>{capture.privacy.mode === "reviewed" ? <Check size={12} /> : <CircleHelp size={12} />}{capture.privacy.mode === "reviewed" ? "Data reviewed" : capture.privacy.mode === "masked" ? "Masked capture · review needed" : "Data review needed"}</span><button className="tk-capture-text-button" onClick={() => setShowWarnings(!showWarnings)}>{capture.warnings.length} capture notes</button></div></div>
         {showWarnings && <div className="tk-capture-notes"><strong>Capture notes</strong>{capture.warnings.length ? <ul>{capture.warnings.map((warning, index) => <li key={`${warning.code}:${index}`}>{warning.message}</li>)}</ul> : <p>No capture warnings were reported. Preview the tutorial to check its appearance and behavior.</p>}{capture.privacy.notes && <p>{capture.privacy.notes}</p>}</div>}
         <div className="tk-capture-workspace">
           <aside className="tk-capture-step-rail"><div className="tk-capture-panel-heading"><span><PanelLeft size={14} />Steps</span><span>{capture.steps.length}</span></div><ol>{capture.steps.map((step, index) => <li key={step.id}><button className={`tk-capture-step-tile${step.id === selected?.id ? " is-selected" : ""}${step.disabled ? " is-disabled" : ""}`} onClick={() => selectStep(index)} aria-current={step.id === selected?.id ? "step" : undefined}><div className="tk-capture-step-thumbnail">{step.screenshot ? <img src={step.screenshot.dataUrl} alt="" /> : <div className="tk-capture-thumb-placeholder"><div /><div /><div /></div>}<span>{index + 1}</span></div><div className="tk-capture-step-tile-copy"><strong>{step.title || "Untitled step"}</strong><span><ActionGlyph action={step.action} />{step.disabled ? "Hidden" : step.action === "continue" ? "Continue" : captureTargetLabel(step.target)}</span></div></button></li>)}</ol></aside>
-          <section className="tk-capture-main-stage"><div className="tk-capture-stage-toolbar"><div className="tk-capture-segment"><button className={view === "interface" ? "is-selected" : ""} onClick={() => setView("interface")}><LayoutTemplate size={14} />Interface</button><button className={view === "screenshot" ? "is-selected" : ""} onClick={() => setView("screenshot")}><Image size={14} />Screenshot</button></div><span className="tk-capture-dimensions">{capture.viewport.width} × {capture.viewport.height}</span><button className="tk-capture-button is-icon is-quiet" aria-label="Reset practice values" onClick={() => { replay.current?.reset(); setVariables({}); setMessage("Practice values reset."); }}><RotateCcw size={15} /></button></div>
+          <section className="tk-capture-main-stage"><div className="tk-capture-stage-toolbar"><div className="tk-capture-segment"><button className={view === "interface" ? "is-selected" : ""} onClick={() => setView("interface")}><LayoutTemplate size={14} />Interface</button><button className={view === "screenshot" ? "is-selected" : ""} onClick={() => setView("screenshot")}><ImageIcon size={14} />Screenshot</button></div><span className="tk-capture-dimensions">{capture.viewport.width} × {capture.viewport.height}</span><button className="tk-capture-button is-icon is-quiet" aria-label="Reset practice values" onClick={() => { replay.current?.reset(); setVariables({}); setMessage("Practice values reset."); }}><RotateCcw size={15} /></button></div>
             <div className={view === "interface" ? "tk-capture-live-stage" : "tk-capture-live-stage is-hidden"}><CaptureReplaySurface ref={replay} capture={capture} stepIndex={selectedIndex} picking={picking} onStepChange={selectStep} onVariablesChange={setVariables} onWarning={(notice) => setMessage(notice)} /></div>
-            {view === "screenshot" && <div className="tk-capture-screenshot-stage">{selected?.screenshot ? <img src={selected.screenshot.dataUrl} alt={selected.screenshot.alt} /> : <div className="tk-capture-no-screenshot"><Image size={32} /><h3>No screenshot for this step</h3><p>The captured interface is still available. You can attach a PNG for reading guides.</p><button className="tk-capture-button" onClick={() => screenshotInput.current?.click()}>Attach screenshot</button></div>}</div>}
+            {view === "screenshot" && <div className="tk-capture-screenshot-stage">{selected?.screenshot ? <img src={selected.screenshot.dataUrl} alt={selected.screenshot.alt} /> : <div className="tk-capture-no-screenshot"><ImageIcon size={32} /><h3>No screenshot for this step</h3><p>The captured interface is still available. You can attach a PNG for reading guides.</p><button className="tk-capture-button" onClick={() => screenshotInput.current?.click()}>Attach screenshot</button></div>}</div>}
             {selected && <div className="tk-capture-stage-step-card"><div className="tk-capture-step-number">{selectedIndex + 1}</div><div><span className="tk-capture-eyebrow">{selected.action === "continue" ? "Reading step" : "Captured action"}</span><h2>{selected.title}</h2><p>{selected.instruction || "Add an instruction in the panel on the right."}</p></div><div className="tk-capture-stage-step-nav"><button className="tk-capture-button is-icon" aria-label="Previous captured step" disabled={selectedIndex === 0} onClick={() => selectStep(selectedIndex - 1)}><ArrowLeft size={16} /></button><button className="tk-capture-button is-icon" aria-label="Next captured step" disabled={selectedIndex >= capture.steps.length - 1} onClick={() => selectStep(selectedIndex + 1)}><ArrowRight size={16} /></button></div></div>}
             {Object.keys(variables).length > 0 && <div className="tk-capture-variable-note">{Object.keys(variables).length} practice input{Object.keys(variables).length === 1 ? "" : "s"} kept in this session. Reset clears them.</div>}
           </section>

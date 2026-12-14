@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserPreference } from "../ui/use-browser-preference";
+
 import { useEffect, useRef, useState } from "react";
 import { Download, Eye } from "lucide-react";
 import { Modal } from "../ui/modal";
@@ -26,15 +28,18 @@ export function TutorialExportDialog({ source, onClose }: { source: TutorialExpo
   const [, setCacheVersion] = useState(0);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [options, setOptions] = useState(() => environment.exportPreferences?.defaults ?? DEFAULT_TUTORIAL_EXPORT_OPTIONS);
-  useEffect(() => setOptions((environment.exportPreferences?.read ?? readTutorialExportOptions)()), [environment.exportPreferences]);
+  const [options, setOptions] = useBrowserPreference(
+    environment.exportPreferences?.read ?? readTutorialExportOptions,
+    environment.exportPreferences?.defaults ?? DEFAULT_TUTORIAL_EXPORT_OPTIONS,
+  );
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; controller.current?.abort(); };
   }, []);
   useEffect(() => () => { if (prepared) URL.revokeObjectURL(prepared.url); }, [prepared]);
   // A preview is the exact file for one source and set of options.
-  useEffect(() => { controller.current?.abort(); setPrepared(null); }, [sourceValue]);
+  if (prepared && prepared.sourceValue !== sourceValue) setPrepared(null);
+  useEffect(() => () => controller.current?.abort(), [sourceValue]);
   const updateOptions = (patch: Partial<TutorialExportOptions>) => {
     controller.current?.abort();
     const next = { ...options, ...patch };

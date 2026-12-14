@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { ArrowLeft, ArrowRight, Check, Pause, Play, RotateCcw } from "lucide-react";
 import type { BrowserCapturePackage } from "../browser-capture/types";
 import { CaptureReplaySurface, type CaptureReplaySurfaceHandle } from "./replay-surface";
@@ -13,7 +13,7 @@ export interface BrowserCapturePlayerProps {
 
 /** A standalone learner view. No authoring controls or application scripts. */
 export function BrowserCapturePlayer({ capture, className = "" }: BrowserCapturePlayerProps): ReactElement {
-  const active = capture.steps.map((step, index) => step.disabled ? -1 : index).filter((index) => index >= 0);
+  const active = useMemo(() => capture.steps.map((step, index) => step.disabled ? -1 : index).filter((index) => index >= 0), [capture.steps]);
   const [stepIndex, setStepIndex] = useState(active[0] ?? 0);
   const [watch, setWatch] = useState(false);
   const [complete, setComplete] = useState(false);
@@ -33,7 +33,7 @@ export function BrowserCapturePlayer({ capture, className = "" }: BrowserCapture
       else setStepIndex(active[position + 1]!);
     }, 3500);
     return () => clearTimeout(timer);
-  }, [watch, complete, stepIndex, last, position, capture.steps]);
+  }, [watch, complete, stepIndex, last, position, active]);
   const reset = () => {
     setComplete(false); setWatch(false); setStepIndex(active[0] ?? 0); setNotice(""); replay.current?.reset();
   };

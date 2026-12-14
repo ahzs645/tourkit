@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { CONTROL_FOCUS } from "../ui/control-styles";
 import { cn } from "../shared/cn";
@@ -83,18 +83,26 @@ export function TutorialHubNav({ area, showEmulators = true, context, views = []
 }
 
 /** The selected view, kept in `?view=` so a reload or shared link opens the same one. */
+const viewChanged = "tourkit:view-change";
+function subscribeView(notify: () => void) {
+  window.addEventListener("popstate", notify);
+  window.addEventListener(viewChanged, notify);
+  return () => {
+    window.removeEventListener("popstate", notify);
+    window.removeEventListener(viewChanged, notify);
+  };
+}
+
 export function useTutorialHubView<T extends string>(views: readonly T[], fallback: T): [T, (view: string) => void] {
-  const [view, setView] = useState<T>(fallback);
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("view");
-    if (requested && (views as readonly string[]).includes(requested)) setView(requested as T);
-  }, [views]);
+  const requested = useSyncExternalStore(subscribeView,
+    () => new URLSearchParams(window.location.search).get("view"), () => null);
+  const view = requested && (views as readonly string[]).includes(requested) ? requested as T : fallback;
   const select = (next: string) => {
     if (!(views as readonly string[]).includes(next)) return;
-    setView(next as T);
     const url = new URL(window.location.href);
     if (next === fallback) url.searchParams.delete("view"); else url.searchParams.set("view", next);
     window.history.replaceState(window.history.state, "", url);
+    window.dispatchEvent(new Event(viewChanged));
   };
   return [view, select];
 }

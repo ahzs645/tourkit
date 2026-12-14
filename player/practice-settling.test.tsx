@@ -9,8 +9,17 @@ import { TutorialPlayer } from "./tutorial-player";
 
 // This suite controls the task/animation-frame order of the grading state
 // machine. The actual overlay is covered separately by modal-integration.
-vi.mock("./tutorial-overlay", () => ({ TutorialOverlay: ({ step, status, suspended }: { suspended: boolean; step: { overlay: { title: string } }; status: string }) =>
-  <div data-testid="step" data-status={status} data-paused={String(suspended)}>{step.overlay.title}</div> }));
+vi.mock("./tutorial-overlay", () => ({
+  TutorialOverlay: ({ step, status, suspended, gateAdvance, onTogglePause }: {
+    suspended: boolean; step: { overlay: { title: string } }; status: string;
+    gateAdvance: boolean; onTogglePause: () => void;
+  }) => <>
+    <div data-testid="step" data-status={status} data-paused={String(suspended)} data-gated={String(gateAdvance)}>
+      {step.overlay.title}
+    </div>
+    <button data-testid="toggle-pause" onClick={onTogglePause}>Pause or resume</button>
+  </>,
+}));
 
 let root: Root | undefined;
 let container: HTMLElement;
@@ -37,7 +46,7 @@ const manifest = parseTutorialManifest({ schemaVersion: 1, id: "settling-race", 
   ] }],
 });
 
-async function mount() {
+async function mount(press = true) {
   const bus = createTutorialActionBus();
   const subscribeToActions = bus.subscribe.bind(bus);
   let report!: (name: string) => void;
@@ -57,8 +66,9 @@ async function mount() {
   await act(async () => root!.render(<Host />));
   await tasks();
   expect(container.querySelector('[data-testid="step"]')?.getAttribute("data-status")).toBe("waiting");
-  await act(async () => (container.querySelector("button") as HTMLButtonElement).click());
-  return { report };
+  const enterName = () => act(async () => container.querySelector("button")!.click());
+  if (press) await enterName();
+  return { report, enterName };
 }
 
 it("advances an earned Practice outcome when its timer runs before the matching action settles", async () => {
@@ -76,6 +86,27 @@ it("keeps grading when the reported outcome changes before a matching action set
   await frame(); await frame(); await frame(); await tasks();
   expect(container.querySelector('[data-testid="step"]')?.textContent).toBe("Name the project");
   expect(container.querySelector('[data-testid="step"]')?.getAttribute("data-status")).toBe("waiting");
+});
+
+it("rechecks an outcome undone during a pause before allowing Next or Resume to advance", async () => {
+  const { report, enterName } = await mount(false);
+  const pauseOrResume = () => act(async () => container.querySelector<HTMLButtonElement>('[data-testid="toggle-pause"]')!.click());
+  const step = () => container.querySelector<HTMLElement>('[data-testid="step"]')!;
+  await pauseOrResume();
+  await enterName();
+  await frame(); await frame(); await frame(); await tasks();
+  expect(step().dataset.status).toBe("paused");
+  expect(step().dataset.gated).toBe("false");
+  await act(async () => report("Unfinished name"));
+  expect(step().dataset.status).toBe("paused");
+  expect(step().dataset.gated).toBe("true");
+  await pauseOrResume();
+  await tasks();
+  expect(step().dataset.status).toBe("waiting");
+  expect(step().textContent).toBe("Name the project");
+  await enterName();
+  await frame(); await frame(); await frame(); await tasks();
+  expect(step().textContent).toBe("Choose priority");
 });
 
 it("accepts only the matching Practice command when its button and dialog disappear", async () => {

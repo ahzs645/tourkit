@@ -87,22 +87,25 @@ export function MyTutorials({ draftStore, onOpenDraft }: MyTutorialsProps) {
   const importInputRef = useRef<HTMLInputElement>(null);
   const openDraft = (id: string) => onOpenDraft ? onOpenDraft(id) : window.location.assign(studioHref(id, environment));
 
-  const refresh = useCallback(async () => {
-    try {
-      const entries = await store.list();
-      setDrafts(entries.filter((entry) => !isStudioVersionId(entry.id)));
-    } catch (error) {
+  const requestId = useRef(0);
+  const refresh = useCallback(() => {
+    const request = ++requestId.current;
+    return store.list().then(entries => {
+      if (requestId.current === request) setDrafts(entries.filter(entry => !isStudioVersionId(entry.id)));
+    }).catch((error: unknown) => {
+      if (requestId.current !== request) return;
       setDrafts([]);
       setNotice(error instanceof Error ? error.message : "Your saved tutorials could not be read.");
-    }
+    });
   }, [store]);
 
   useEffect(() => {
+    const requests = requestId;
     void refresh();
     // The studio in another tab autosaves into the same store.
     const onFocus = () => void refresh();
     window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    return () => { requests.current++; window.removeEventListener("focus", onFocus); };
   }, [refresh]);
 
   const load = async (id: string): Promise<TutorialRecordingDraft> => {

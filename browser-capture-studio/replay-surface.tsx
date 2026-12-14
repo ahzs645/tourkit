@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from "react";
 import { Replayer } from "@rrweb/replay";
 import { createBrowserCaptureReplay } from "../browser-capture/replay";
 import type { BrowserCapturePackage, BrowserCaptureTarget } from "../browser-capture/types";
@@ -67,6 +67,9 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     return () => observer.disconnect();
   }, [capture.viewport.width]);
 
+  // Edits to the narrative leave the replay running. Timing, events and
+  // assets below determine when to rebuild it. Playback mode updates separately.
+  const replayOptions = useEffectEvent(() => ({ capture, autoAdvance }));
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -78,7 +81,7 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     let controller: ReplayController;
     try {
       controller = createBrowserCaptureReplay({
-        capture, root, autoAdvance,
+        ...replayOptions(), root,
         createReplayer: (events, options) => new Replayer(events as ConstructorParameters<typeof Replayer>[0], options as ConstructorParameters<typeof Replayer>[1]),
         onStepChange: (index) => { if (active && readyForChanges) callbacks.current.onStepChange?.(index); },
         onAction: () => {

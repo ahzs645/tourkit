@@ -63,33 +63,26 @@ function useMediaQuery(query: string | null): boolean {
   const get = () => (query !== null && typeof window !== "undefined" && typeof window.matchMedia === "function"
     ? window.matchMedia(query).matches
     : false);
-  const [matches, setMatches] = useState(get);
-  useEffect(() => {
-    if (query === null || typeof window.matchMedia !== "function") {
-      setMatches(false);
-      return;
-    }
+  const subscribe = useCallback((notify: () => void) => {
+    if (query === null || typeof window.matchMedia !== "function") return () => {};
     const media = window.matchMedia(query);
-    const onChange = () => setMatches(media.matches);
-    onChange();
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
+    media.addEventListener("change", notify);
+    return () => media.removeEventListener("change", notify);
   }, [query]);
-  return matches;
+  return useSyncExternalStore(subscribe, get, () => false);
 }
 
 /** Finds the first on-screen match, waiting briefly for it to mount (sidebars and toolbars load late). */
 function useAnchor(selector: string | undefined): HTMLElement | null {
-  const [element, setElement] = useState<HTMLElement | null>(null);
+  const [match, setMatch] = useState<{ selector: string; element: HTMLElement }>();
   useEffect(() => {
-    setElement(null);
     if (!selector) return;
     let tries = 0;
     let timer: number | undefined;
     const find = () => {
       const found = Array.from(document.querySelectorAll<HTMLElement>(selector)).find(isTipAnchorOnScreen);
       if (found) {
-        setElement(found);
+        setMatch({ selector, element: found });
         return;
       }
       tries += 1;
@@ -98,7 +91,7 @@ function useAnchor(selector: string | undefined): HTMLElement | null {
     find();
     return () => window.clearTimeout(timer);
   }, [selector]);
-  return element;
+  return match && match.selector === selector && match.element.isConnected ? match.element : null;
 }
 
 export interface TipProps {

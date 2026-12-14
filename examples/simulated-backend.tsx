@@ -27,8 +27,17 @@ export function SimulatedProjectWorkspace(): ReactElement {
   const [description, setDescription] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const refresh = async () => setProjects(await request<Project[]>("/api/projects"));
-  useEffect(() => { void refresh(); }, []);
+  const refresh = async () => {
+    const projects = await request<Project[]>("/api/projects");
+    setProjects(projects);
+  };
+  useEffect(() => {
+    let active = true;
+    void request<Project[]>("/api/projects")
+      .then(projects => { if (active) setProjects(projects); })
+      .catch(error => { if (active) setError(String(error)); });
+    return () => { active = false; };
+  }, []);
   async function save(event: FormEvent) {
     event.preventDefault(); setError("");
     try {

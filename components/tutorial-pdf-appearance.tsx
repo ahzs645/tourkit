@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Checkbox } from "../ui/checkbox";
@@ -23,7 +23,11 @@ export function TutorialPdfAppearance({ options, onChange, disabled }: {
   const file = useRef<HTMLInputElement>(null);
   const latestOptions = useRef(options);
   useLayoutEffect(() => { latestOptions.current = options; }, [options]);
-  useEffect(() => setAccent(options.branding.accent), [options.branding.accent]);
+  const [previousAccent, setPreviousAccent] = useState(options.branding.accent);
+  if (previousAccent !== options.branding.accent) {
+    setPreviousAccent(options.branding.accent);
+    setAccent(options.branding.accent);
+  }
   const branding = (patch: Partial<TutorialExportOptions["branding"]>) => onChange({ branding: { ...latestOptions.current.branding, ...patch } });
   return <details className="border-t border-slate-200 pt-3 dark:border-slate-700">
     <summary className="cursor-pointer text-sm font-semibold">PDF layout, review details and branding</summary>
