@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { isTutorialReferenceLink, type TutorialStep } from "../core/schema";
 import { fieldLegend, referenceHeadings } from "../core/step-reference";
 
@@ -5,7 +6,7 @@ const summary = { cursor: "pointer", fontWeight: 600, padding: "5px 0" };
 const cell = { padding: 5, textAlign: "left", verticalAlign: "top", borderBottom: "1px solid #91a6ae66" } as const;
 
 /** Reference material never advances Practice and stays keyboard accessible. */
-export function StepReference({ step }: { step: TutorialStep }) {
+export function StepReference({ step }: { step: TutorialStep }): ReactElement | null {
   const ref = step.reference;
   const table = ref?.decision;
   const labels = fieldLegend(step.highlights);

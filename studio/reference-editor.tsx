@@ -1,4 +1,5 @@
 "use client";
+import type { ReactElement } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { isTutorialReferenceLink, type TutorialStepReference } from "../core/schema";
@@ -12,7 +13,7 @@ const without = <T,>(items: T[], at: number) => items.filter((_, i) => i !== at)
 
 export function ReferenceEditor({ value = {}, onChange }: {
   value?: Reference; onChange: (reference?: Reference) => void;
-}) {
+}): ReactElement {
   const change = (patch: Partial<Reference>) => {
     const next = { ...value, ...patch };
     onChange(Object.values(next).some(item => Array.isArray(item) ? item.length : !!item) ? next : undefined);
