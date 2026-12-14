@@ -181,3 +181,13 @@ describe("library interface", () => {
     } finally { await act(async () => root.unmount()); host.remove(); }
   });
 });
+
+it("filters by role, application path and task group together", () => {
+  const t = lesson("roles", "Role search", true);
+  const sections = [{ id: "work", title: "Work", tutorials: [t] }];
+  const filter = { role: "Storekeepers", system: "/training", sectionId: "work" };
+  expect(filterTutorialLibrarySections(sections, {}, filter)).toHaveLength(1);
+  for (const key of Object.keys(filter)) {
+    expect(filterTutorialLibrarySections(sections, {}, { ...filter, [key]: "wrong" })).toHaveLength(0);
+  }
+});

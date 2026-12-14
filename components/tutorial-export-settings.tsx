@@ -95,6 +95,10 @@ export function TutorialExportSettings({ format, onFormatChange, options, onOpti
           <BuilderSelect aria-label="PDF style" value={options.pdfTemplate} disabled={disabled}
             options={[
               { value: "guide", label: "Reading guide", description: "Portrait pages with roomy headings and screenshots." },
+              { value: "quick", label: "Quick steps", description: "Portrait with numbered directions and a running header. Turn off screenshots for a short desk reference." },
+              { value: "illustrated", label: "Illustrated procedure", description: "Landscape with instructions beside screenshots." },
+              { value: "standard", label: "Procedure standard", description: "Organized setup, references and review details." },
+              { value: "checklist", label: "Practice checklist", description: "Mark each action on paper. Keep the tips and results." },
               { value: "compact", label: "Compact handout", description: "Smaller type and spacing to use fewer pages." },
               { value: "presentation", label: "Landscape slides", description: "A new landscape page for each step." },
             ]}

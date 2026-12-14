@@ -20,6 +20,8 @@ export interface TutorialDocumentStep {
   transcript?: string;
 }
 export interface TutorialDocument {
+  print?: Pick<TutorialExportOptions, "pdfSetup" | "pdfImageSize" | "pdfShowMap" | "pdfOwner" | "pdfStatus" | "pdfReviewDate">;
+  guidance?: NonNullable<TutorialManifest["setup"]>["guidance"];
   paperSize?: "A4" | "LETTER";
   pdfTemplate?: TutorialExportOptions["pdfTemplate"];
   newPagePerChapter?: boolean;
@@ -84,13 +86,15 @@ export function tutorialDocument(source: TutorialExportSource, input: Partial<Tu
         setup.access.length ? `Access and preparation: ${setup.access.join("; ")}` : "",
         `Starting screen: ${setup.startingScreen}${setup.scenarioDate ? `. Training date: ${setup.scenarioDate}` : ""}`,
         setup.applicationVersion ? `Interface: ${setup.applicationVersion}` : "",
+        ...(setup.guidance ? [`Quick answer: ${setup.guidance.answer}`, `Why it matters: ${setup.guidance.why}`,
+          "Process map: " + setup.guidance.route.map((text, i) => (i + 1) + ". " + text).join("  /  "), ...setup.guidance.roles.map(r => r.role + ": " + r.example)] : []),
         ...references.map((reference) => `Reference: ${reference}`),
         ...setup.limitations.map((limitation) => `Completion and simulator limits: ${limitation}`),
       ].filter(Boolean).join("\n\n"),
       outcome: undefined, transcript: undefined, screenshot: undefined, pageBreakBefore: undefined,
     }] });
   }
-  return { title: value.title, description: value.description ?? "", estimatedMinutes: value.estimatedMinutes, paperSize: options.paperSize,
+  return { print: options, guidance: value.setup?.guidance, title: value.title, description: value.description ?? "", estimatedMinutes: value.estimatedMinutes, paperSize: options.paperSize,
     pdfFont: options.pdfFont, includeCover: options.includeCover, includeTableOfContents: options.includeTableOfContents, branding: options.branding,
     pdfTemplate: options.pdfTemplate, newPagePerChapter: options.newPagePerChapter, newPagePerScreenshot: options.newPagePerScreenshot,
     chapters: chapters.filter((chapter) => chapter.steps.length) };

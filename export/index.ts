@@ -30,6 +30,7 @@ export type TutorialExportFormat = (typeof TUTORIAL_EXPORT_FORMATS)[number]["id"
 export type TutorialExportFormatEntry = (typeof TUTORIAL_EXPORT_FORMATS)[number];
 export const tutorialExportFormat = (id: TutorialExportFormat): TutorialExportFormatEntry =>
   TUTORIAL_EXPORT_FORMATS.find((entry) => entry.id === id)!;
+export { auditTutorialGuides } from "./audit";
 export type { TutorialExportSource } from "./document";
 
 export async function exportTutorial(source: TutorialExportSource, format: TutorialExportFormat, onProgress?: (text: string) => void, options: Partial<TutorialExportOptions> = {}, runtime: TutorialExportRuntime = {}): Promise<{ blob: Blob; filename: string }> {

@@ -344,6 +344,12 @@ export type TutorialLevel = z.infer<typeof TutorialLevelSchema>;
 export const TutorialSetupSchema = z.strictObject({
   kind: z.enum(["orientation", "navigation", "task", "overview"]),
   goal: z.string().min(1).max(1_000),
+  guidance: z.strictObject({
+    answer: z.string().trim().min(1).max(600),
+    why: z.string().trim().min(1).max(600),
+    route: z.array(z.string().trim().min(1).max(100)).min(2).max(12),
+    roles: z.array(z.strictObject({ role: z.string().trim().min(1).max(100), example: z.string().trim().min(1).max(500) })).max(10),
+  }).optional(),
   audience: z.array(z.string().min(1).max(200)).max(10),
   access: z.array(z.string().min(1).max(300)).max(10),
   startingScreen: z.string().min(1).max(300),
