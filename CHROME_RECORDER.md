@@ -111,6 +111,15 @@ Capture Studio also exports Word and PDF reading guides. Interactive HTML
 omits the editor's API fixtures. A portable package retains the event history,
 including deleted steps and replaced takes. Treat the entire package as sensitive.
 
+## Analyze and reconstruct
+
+Open **Analyze and reconstruct** to review the inventory, apply local suggestions,
+supply a visual fallback or add practice rules. Optional AI review sends a
+previewed inventory to a selected model with your consent. The separate
+trusted-demo command compares selected results to a local reference.
+See [Reconstructing a practice lesson](RECONSTRUCTION.md) for the setup, data
+sent, supported controls and limits.
+
 ## Author a practice path
 
 1. Open `dist-capture-studio/studio.html` after `npm run build:capture-studio`.
@@ -343,6 +352,7 @@ npm run package:extension
 npx playwright install chromium
 npm run test:browser
 npm run test:capture:browser
+npm run test:reconstruction
 npm run test:extension:browser
 ```
 

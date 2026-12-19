@@ -34,6 +34,16 @@ export function joinRecording(base: BrowserCapturePackage, take: BrowserCaptureP
     if (item.nextStepId) step.nextStepId = idMap.get(item.nextStepId)!;
     if (item.condition?.otherwise) step.condition = { ...item.condition, otherwise: idMap.get(item.condition.otherwise)! };
     if (item.bindings) step.bindings = item.bindings.map(binding => ({ ...binding, target: target(binding.target) }));
+    if (item.rules) step.rules = item.rules.map(rule => {
+      if (rule.kind === "hotspot") return { ...rule, destination: idMap.get(rule.destination)! };
+      if (rule.kind === "image") {
+        const source = take.assets!.find(asset => asset.id === rule.asset)!;
+        const same = base.assets?.find(asset => asset.url === source.url);
+        const newAssets = take.assets!.filter(asset => !base.assets?.some(existing => existing.url === asset.url));
+        return { ...rule, asset: same?.id ?? prefix + "-asset-" + ((base.assets?.length ?? 0) + newAssets.indexOf(source)) };
+      }
+      return rule;
+    });
     if (item.links) step.links = item.links.map(link => ({ stepId: idMap.get(link.stepId)!, target: target(link.target) }));
     return step;
   });
@@ -49,6 +59,8 @@ export function joinRecording(base: BrowserCapturePackage, take: BrowserCaptureP
     const replacement = imported.find(step => step.id === idMap.get(replace.from));
     if (!replacement) throw new Error("Select a replacement step.");
     const { links, bindings, condition, nextStepId, finishOnSuccess, variable, disabled, value, ...state } = replacement;
+    // Only one checkpoint is imported. Other steps of this take cannot be destinations.
+    if (state.rules) state.rules = state.rules.filter(rule=>rule.kind!=="hotspot");
     const result = { ...state, id: original.id, title: original.title, instruction: original.instruction };
     return { ...result, ...Object.fromEntries(["condition", "variable", "value", "nextStepId", "finishOnSuccess", "disabled"].filter(key => key in original).map(key => [key, original[key as keyof BrowserCaptureStep]])) };
   }) : [...base.steps.map((step, index) => {
@@ -75,7 +87,7 @@ export function redactRecording(source: BrowserCapturePackage, phrase: string) {
     if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scrub(v)]));
     return value;
   };
-  const cleaned = scrub(JSON.parse(JSON.stringify({ ...source, assets: [], steps: source.steps.map(({ screenshot, screenshotAtMs, ...step }) => step) })));
+  const cleaned = scrub(JSON.parse(JSON.stringify({ ...source, assets: [], steps: source.steps.map(({ screenshot, screenshotAtMs, ...step }) => ({ ...step, rules: step.rules?.filter(rule => rule.kind !== "image") })) })));
   const result = parseBrowserCapture({ ...(cleaned as object), privacy: { mode: "unreviewed" }, updatedAt: new Date().toISOString() });
   if (JSON.stringify(result).includes(phrase)) throw new Error("This text is part of the recording structure. Use a different phrase or re-record.");
   return result;

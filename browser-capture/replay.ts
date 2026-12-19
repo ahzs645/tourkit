@@ -1,4 +1,6 @@
-import { destination, entryStep, fieldValue, renderTemplate } from "./practice";
+import { installAdapters } from "./reconstruction/adapters";
+import { practiceState, commitRules, interpolate } from "./reconstruction/rules";
+import { destination, entryStep, fieldValue } from "./practice";
 import { controlSelector, resolveTarget, targetDetails } from "./targets";
 import { checkpointEvents, checkpointIndex } from "./checkpoint";
 import type { BrowserCaptureAction, BrowserCaptureEvent, BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "./types";
@@ -25,6 +27,8 @@ export interface BrowserCaptureReplayOptions {
   root: HTMLElement;
   createReplayer: (events: BrowserCaptureEvent[], options: Record<string, unknown>) => BrowserCaptureReplayer;
   autoAdvance?: boolean;
+  editing?: boolean;
+  onFiles?: (files: ReadonlyMap<string,string>) => void;
   onReady?: () => void;
   onStepChange?: (index: number, step: BrowserCaptureStep | undefined) => void;
   onAction?: (action: BrowserCaptureObservedAction) => void;
@@ -77,7 +81,9 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   let replayer: BrowserCaptureReplayer | undefined;
   let index = entryStep(capture);
   const history: number[] = [];
-  const variables = new Map<string, string>();
+  const state = practiceState();
+  const variables = state.variables;
+  let uninstall: (() => void) | undefined;
   let destroyed = false;
   let seeking = false;
   let pick: ((target: BrowserCaptureTarget) => void) | undefined;
@@ -178,12 +184,17 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
         continue;
       }
       const names = [...binding.template.matchAll(/\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g)];
-      if (names.every(match => variables.has(match[1]!))) element.textContent = renderTemplate(binding.template, variables);
+      if (names.every(match => variables.has(match[1]!))) {
+        try { element.textContent = interpolate(binding.template, variables); }
+        catch { options.onWarning?.("The result is too long to display."); }
+      }
     }
   }
 
   function getTargetElement(): Element | null {
-    return complete ? null : resolve(step()?.target);
+    const element = complete ? null : resolve(step()?.target);
+    const replacement = element?.nextElementSibling;
+    return replacement?.hasAttribute("data-tourkit-adapter") ? replacement : element;
   }
 
   function matches(element: Element, action: BrowserCaptureAction, value?: string): boolean {
@@ -201,7 +212,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     if (destroyed || (seeking && event.type === "scroll")) return;
     const original = event.composedPath()[0] ?? event.target;
     const element = isElement(original as Node) ? original as Element : (original as Document)?.documentElement;
-    if (!element) return;
+    if (!element || element.closest("[data-tourkit-adapter]")) return;
     if (event.type === "click" && element.closest('a,input[type=file],button[type=submit]')) event.preventDefault();
     const target = pickTarget(element);
     if (pick && event.type === "click") {
@@ -271,6 +282,8 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
 
   function seek(atMs: number) {
     if (!stage || destroyed) return;
+    uninstall?.();
+    uninstall = undefined;
     seeking = true;
     const generation = ++seekGeneration;
     const end = checkpointIndex(events, atMs, complete ? undefined : step());
@@ -293,6 +306,23 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     replayer.enableInteract?.();
     restoreValues();
     bindDocuments();
+    if (!options.editing && step()?.rules?.length && !complete) {
+      uninstall = installAdapters(step()!.rules!, {
+        state, assets: capture.assets ?? [], resolve: nodeId => resolve({ nodeId }),
+        notify: message => options.onWarning?.(message),
+        isActive: () => !destroyed && generation === seekGeneration && autoAdvance && !complete,
+        go(id) {
+          const to = capture.steps.findIndex(candidate => candidate.id === id && !candidate.disabled);
+          if (to >= 0) visit(to);
+          else options.onWarning?.("This destination is unavailable.");
+        },
+        changed(node) {
+          options.onFiles?.(new Map(state.files));
+          restoreValues();
+          if (step()?.target?.nodeId === node && step()?.action !== "continue") next();
+        },
+      });
+    }
     // Replay may flush mutations in a microtask. Ignore restoration-generated events.
     hostWindow!.requestAnimationFrame(() => hostWindow!.requestAnimationFrame(() => {
       if (destroyed || generation !== seekGeneration) return;
@@ -327,13 +357,19 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     const current = step()!;
     if (autoAdvance && ["input", "change"].includes(current.action)) {
       const element = getTargetElement();
-      const value = element ? storeValue(element, current.target) : undefined;
+      const adapter = current.rules?.find(rule => "node" in rule && "variable" in rule && rule.node === current.target?.nodeId);
+      const value = adapter && "variable" in adapter ? variables.get(adapter.variable) : element ? storeValue(element, current.target) : undefined;
+      if (current.variable && value !== undefined) variables.set(current.variable,value);
       if (current.value !== undefined && value !== current.value) {
         options.onWarning?.("That answer does not match this step. Try again.");
         return;
       }
     }
     const route = destination(capture.steps, index, variables, autoAdvance);
+    if (!route.blocked && !route.message && autoAdvance && current.rules) {
+      try { commitRules(current.rules, state); }
+      catch (error) { options.onWarning?.(error instanceof Error ? error.message : "The exercise could not apply this change."); return; }
+    }
     if (!route.blocked) {
       if (route.index >= 0) visit(route.index);
       else {
@@ -354,11 +390,18 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     if (!current) return;
     if (current.target) values.delete(documentId() + ":" + current.target.nodeId);
     if (current.variable) variables.delete(current.variable);
+    for (const rule of current.rules ?? []) if ("node" in rule && "variable" in rule) {
+      variables.delete(rule.variable);
+      if (rule.kind === "upload") variables.delete(rule.variable + "_content");
+    }
     go(index);
   }
   function reset() {
     history.length = 0;
     variables.clear();
+    state.tables.clear();
+    state.files.clear();
+    options.onFiles?.(new Map());
     values.clear();
     pick = undefined;
     complete = false;
@@ -430,7 +473,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     getVariables: () => ({ ...Object.fromEntries([...values].map(([key, entry]) => [key, entry.value])), ...Object.fromEntries(variables) }),
     destroy() {
       if (destroyed) return;
-      destroyed = true; ++seekGeneration;
+      destroyed = true; ++seekGeneration; uninstall?.();
       hostWindow.clearTimeout(loadTimeout); rejectReady(new Error("Replay was closed before loading."));
       for (const cleanup of cleanups) cleanup();
       resizeObserver?.disconnect(); hostWindow.removeEventListener("resize", resize);

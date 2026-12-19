@@ -14,6 +14,7 @@ The **Chrome recorder and Capture Studio** also support websites without a
 Tourkit integration. Record rendered DOM, CSS, supported assets, actions and
 native screenshots, edit the captured interface and tutorial steps, then export
 an offline interactive walkthrough. [Build and use the recorder](CHROME_RECORDER.md).
+[Reconstruct a practice lesson](RECONSTRUCTION.md) with local suggestions, optional model review, visual fallbacks and comparisons against a trusted demo.
 
 **Live examples:** <https://ahzs645.github.io/tourkit/> — application integrations,
 a simulated service and Capture Studio. The Pages site reflects the deployed

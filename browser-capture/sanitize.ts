@@ -157,7 +157,7 @@ function safeAttributes(attrs: JsonObject, assets: Map<string, string>, tag?: st
   const safe: JsonObject = {};
   for (const [key, value] of Object.entries(attrs)) {
     const name = key.toLowerCase();
-    if (/^on/.test(name) || name === "srcdoc" || name === "http-equiv" || name === "nonce" || name === "integrity" || name === "autofocus" || name === "autoplay" || name === "allow") continue;
+    if (/^on/.test(name) || name === "data-tourkit-adapter" || name === "srcdoc" || name === "http-equiv" || name === "nonce" || name === "integrity" || name === "autofocus" || name === "autoplay" || name === "allow") continue;
     if (name === "sandbox") { safe[key] = "allow-same-origin"; continue; }
     if (name === "style" || name === "_csstext") {
       if (typeof value === "string") safe[key] = safeCss(value, assets);

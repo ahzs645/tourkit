@@ -1,4 +1,5 @@
 import { createTutorialServiceSimulator } from "../simulation";
+import { ruleSchema } from "./reconstruction/rules";
 import { z } from "zod";
 import { readingScreenshot, TutorialScreenshotSchema } from "../core/screenshot";
 import {
@@ -95,6 +96,7 @@ function packageSchema(limits: BrowserCaptureLimits) {
         variable, operator: z.enum(["required", "equals", "contains", "minLength"]),
         expected: z.string().max(2000).optional(), message: z.string().max(500).optional(), otherwise: id.optional(),
       }).optional(),
+      rules: z.array(ruleSchema).max(50).optional(),
       bindings: z.array(z.strictObject({ target, template: z.string().max(4000) })).max(100).optional(),
       links: z.array(z.strictObject({ target, stepId: id })).max(100).optional(),
       target: target.optional(), sourceDocumentId: id.optional(),
@@ -170,6 +172,16 @@ export function parseBrowserCapture(input: unknown, overrides: Partial<BrowserCa
   if (!hasSnapshot) throw new Error("Capture needs at least one full DOM snapshot.");
   const duration = captureDuration(capture);
   for (const step of capture.steps) {
+    const replaced = new Set<number>();
+    for (const rule of step.rules ?? []) {
+      if (rule.kind === "hotspot") {
+        if (!stepIds.has(rule.destination)) throw new Error("Unknown hotspot destination.");
+      } else if ("node" in rule) {
+        if (replaced.has(rule.node)) throw new Error("Choose one adapter per control.");
+        replaced.add(rule.node);
+      }
+      if (rule.kind === "image" && !capture.assets?.some(asset => asset.id === rule.asset && asset.mime.startsWith("image/"))) throw new Error("Image fallback needs a bundled raster asset.");
+    }
     if (step.finishOnSuccess && step.nextStepId) throw new Error("A step cannot both finish and route to another step.");
     if (step.action === "key" && !step.key) throw new Error("Keyboard actions require a key.");
     for (const destination of [step.nextStepId, step.condition?.otherwise, ...(step.links ?? []).map(link => link.stepId)]) {

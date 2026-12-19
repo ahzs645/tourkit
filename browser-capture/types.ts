@@ -70,6 +70,7 @@ export interface BrowserCaptureStep {
   finishOnSuccess?: boolean;
   bindings?: CaptureBinding[];
   links?: CaptureLink[];
+  rules?: import("./reconstruction/rules").PracticeRule[];
 }
 
 export interface BrowserCaptureAsset {

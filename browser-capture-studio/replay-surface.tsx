@@ -30,18 +30,19 @@ export interface CaptureReplaySurfaceProps {
   onVariablesChange?: (variables: Record<string, string>) => void;
   onWarning?: (message: string) => void;
   onReady?: () => void;
+  onFiles?: (files: ReadonlyMap<string,string>) => void;
   onComplete?: () => void;
 }
 
 /** The instructions stay outside rrweb's script-disabled replay document. */
 export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, CaptureReplaySurfaceProps>(function CaptureReplaySurface(
-  { capture, stepIndex, autoAdvance = false, picking, onStepChange, onVariablesChange, onWarning, onReady, onComplete }, ref,
+  { capture, stepIndex, autoAdvance = false, picking, onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles }, ref,
 ) {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<ReplayController | null>(null);
-  const callbacks = useRef({ onStepChange, onVariablesChange, onWarning, onReady, onComplete });
-  callbacks.current = { onStepChange, onVariablesChange, onWarning, onReady, onComplete };
+  const callbacks = useRef({ onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles });
+  callbacks.current = { onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles };
   const selectedRef = useRef(stepIndex);
   selectedRef.current = stepIndex;
   // A tall recording may extend behind the instruction panel. Reveal each
@@ -101,7 +102,8 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     let controller: ReplayController;
     try {
       controller = createBrowserCaptureReplay({
-        ...replayOptions(), root,
+        ...replayOptions(), root, editing: !callbacks.current.onComplete,
+        onFiles: files => callbacks.current.onFiles?.(files),
         createReplayer: (events, options) => new Replayer(events as ConstructorParameters<typeof Replayer>[0], options as ConstructorParameters<typeof Replayer>[1]),
         onStepChange: (index) => { if (active && readyForChanges) { reveal(controller); callbacks.current.onStepChange?.(index); } },
         onAction: () => {

@@ -35,6 +35,7 @@ export function removeCaptureStep(capture: BrowserCapturePackage, id: string): B
       copy.condition = { ...copy.condition };
       delete copy.condition.otherwise;
     }
+    if (copy.rules) copy.rules = copy.rules.filter(rule => rule.kind !== "hotspot" || rule.destination !== id);
     if (copy.links) copy.links = copy.links.filter(link => link.stepId !== id);
     return copy;
   });

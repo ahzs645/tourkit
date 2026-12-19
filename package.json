@@ -121,7 +121,9 @@
     "build:wordpress": "node tooling/build-wordpress-workshop.mjs",
     "test:wordpress": "node --test tooling/wordpress-workshop.test.mjs",
     "test:advanced:browser": "node --test tooling/advanced-browser.test.mjs",
-    "replay:demo": "node tooling/demo-replay.mjs"
+    "replay:demo": "node tooling/demo-replay.mjs",
+    "reconstruct": "node tooling/reconstruct-demo.mjs",
+    "test:reconstruction": "npm run build:capture-studio && node --test tooling/reconstruction-browser.test.mjs"
   },
   "peerDependencies": {
     "react": "^19.3.0",

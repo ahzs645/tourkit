@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { downloadCaptureFile } from "./model";
 import { entryStep } from "../browser-capture/practice";
 import { ArrowLeft, ArrowRight, Check, Pause, Play, RotateCcw } from "lucide-react";
 import type { BrowserCapturePackage } from "../browser-capture/types";
@@ -19,6 +20,7 @@ export function BrowserCapturePlayer({ capture, className = "" }: BrowserCapture
   const [hasBack, setHasBack] = useState(false);
   const [watch, setWatch] = useState(false);
   const [complete, setComplete] = useState(false);
+  const [files, setFiles] = useState<ReadonlyMap<string,string>>(new Map());
   const [notice, setNotice] = useState("");
   const replay = useRef<CaptureReplaySurfaceHandle>(null);
   const position = Math.max(0, active.indexOf(stepIndex));
@@ -41,7 +43,7 @@ export function BrowserCapturePlayer({ capture, className = "" }: BrowserCapture
 
   return <div className={`tk-capture tk-capture-player ${className}`}>
     <header className="tk-capture-player-header"><div><span className="tk-capture-eyebrow">TourKit · Interactive tutorial</span><h1>{capture.title}</h1></div><button className="tk-capture-button" onClick={reset}><RotateCcw size={15} /> Reset</button></header>
-    {step && <CaptureReplaySurface ref={replay} capture={capture} stepIndex={stepIndex} autoAdvance={!watch && !complete} onStepChange={changed} onWarning={setNotice} onComplete={() => { setComplete(true); setWatch(false); }} />}
+    {step && <CaptureReplaySurface ref={replay} capture={capture} stepIndex={stepIndex} autoAdvance={!watch && !complete} onStepChange={changed} onWarning={setNotice} onFiles={setFiles} onComplete={() => { setComplete(true); setWatch(false); }} />}
     <section className="tk-capture-lesson-card" aria-live="polite">
       {complete ? <><span className="tk-capture-complete-icon"><Check size={22} /></span><div className="tk-capture-lesson-copy"><span className="tk-capture-eyebrow">Walkthrough complete</span><h2>You have reached the end.</h2><p>You can reset the tutorial to practice again.</p></div><button className="tk-capture-button is-primary" onClick={reset}>Practice again</button></> : <>
         <div className="tk-capture-step-number">{position + 1}</div>
@@ -49,6 +51,13 @@ export function BrowserCapturePlayer({ capture, className = "" }: BrowserCapture
         <div className="tk-capture-lesson-actions"><button className="tk-capture-button" aria-label={watch ? "Pause demonstration" : "Watch demonstration"} onClick={() => setWatch((value) => !value)}>{watch ? <Pause size={15} /> : <Play size={15} />}{watch ? "Pause" : "Watch"}</button><button className="tk-capture-button is-icon" aria-label="Previous step" disabled={!hasBack} onClick={() => replay.current?.back()}><ArrowLeft size={17} /></button><button className="tk-capture-button is-primary" onClick={next}>{(!watch && step?.finishOnSuccess) || (last && (!step?.nextStepId || watch)) ? "Finish" : "Next"}<ArrowRight size={16} /></button></div>
       </>}
     </section>
+    {files.size > 0 && <section className="tk-capture-reference" aria-label="Practice files">
+      <strong>Practice files</strong>
+      {Array.from(files, ([name, content]) => <details key={name}><summary>{name}</summary>
+        <pre style={{whiteSpace:"pre-wrap", overflowWrap:"anywhere"}}>{content}</pre>
+        <button className="tk-capture-button" onClick={() => downloadCaptureFile(new Blob([content], {type:"text/plain;charset=utf-8"}), name)}>Download {name}</button>
+      </details>)}
+    </section>}
     {!complete && step?.screenshot && <details key={step.id} className="tk-capture-reference" onToggle={event => { if (event.currentTarget.open) setWatch(false); }}>
       <summary>View recorded screenshot</summary>
       <figure>

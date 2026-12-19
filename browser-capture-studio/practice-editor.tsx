@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { captureControls, captureCoverage, exportBrowserCaptureZip, importBrowserCapture, parseBrowserCapture, type BrowserCapturePackage, type BrowserCaptureStep, type BrowserCaptureTarget, type CaptureCondition, type CaptureControl } from "../browser-capture";
 import { downloadCaptureFile } from "./model";
 import { joinRecording, redactRecording } from "./recording-tools";
@@ -23,8 +23,11 @@ export function PracticeEditor({ capture, step, patch, change, select, surface, 
   const [destination, setDestination] = useState("");
   const [name, setName] = useState(step.variable ?? "");
   const [services, setServices] = useState(() => JSON.stringify(capture.services ?? {}, null, 2));
+  useEffect(() => setName(step.variable ?? ""), [step.variable]);
+  const servicesJSON = JSON.stringify(capture.services ?? {}, null, 2);
+  useEffect(() => setServices(servicesJSON), [servicesJSON]);
   const options = capture.steps.map((s, i) => <option key={s.id} value={s.id} disabled={s.disabled}>{i + 1}. {s.title}</option>);
-  const variables = [...new Set(capture.steps.flatMap(s => s.variable ? [s.variable] : []))];
+  const variables = [...new Set(capture.steps.flatMap(s => [...(s.variable ? [s.variable] : []), ...(s.rules ?? []).flatMap(r => "variable" in r ? [r.variable] : [])]))];
   const coverage = captureCoverage(capture);
   const condition = step.condition;
   const priorInput = capture.steps.slice(0, capture.steps.indexOf(step)).reverse().find(item => !item.disabled && item.variable);
@@ -45,6 +48,9 @@ export function PracticeEditor({ capture, step, patch, change, select, surface, 
   const field = ["input", "change"].includes(step.action);
   return <div className="tk-capture-inspector-section tk-capture-practice">
     <div className="tk-capture-section-title">Practice behavior</div>
+    {step.rules?.length ? <details><summary>Simulation rules · {step.rules.length}</summary>
+      {step.rules.map((rule,i)=><p key={i}>{rule.kind} <button className="tk-capture-text-button" onClick={()=>patch({rules:step.rules!.filter((_,j)=>i!==j)})}>Remove rule {i+1}</button></p>)}
+    </details> : null}
     <details><summary>Inputs and outcomes</summary>
       <label>Start practice at<select value={capture.manifest?.entryStepId ?? ""} onChange={event => setEntry(event.target.value)}><option value="">First included step</option>{options}</select></label>
       {step.action === "click" && !condition && priorInput?.variable && <>
