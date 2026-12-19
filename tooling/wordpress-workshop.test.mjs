@@ -172,6 +172,11 @@ test("the static workshop serves local queries and renders each plugin's admin i
         await frame.locator('form:has(input[name=rtm_starter_name]) input[type=submit]').click();
         await expect(page.locator(".tk-capture-step-number")).toHaveText("3");
         await expect(frame.locator("input[name=rtm_starter_name]")).toHaveCount(0);
+        await expect(frame.locator(".wrap")).toContainText("Multiple teams");
+        await expect(frame.locator(".wrap")).toContainText("Field Station Lab");
+        await expect(page.locator(".tk-capture-lesson-copy")).toContainText("Field Station Lab");
+      } else {
+        await expect(frame.locator(".wrap")).toContainText("Import endpoint");
       }
       await button("Finish").click();
       await expect(button("Practice again")).toBeVisible();
