@@ -1,3 +1,4 @@
+import { targetDetails } from "../../browser-capture/targets";
 import { record } from "@rrweb/record";
 import type { BrowserCaptureEvent } from "../../browser-capture/types";
 import { CHANNEL, MASKED_TEXT_SELECTOR, PRIVATE_SELECTOR, type RecorderSettings, type Rect, type ScreenshotPreparation } from "./protocol";
@@ -73,6 +74,8 @@ function installRecorder() {
         report("closed-shadow-root", "A closed Shadow DOM component was replaced with a placeholder. Its pixels are masked in screenshots.");
       }
     }
+    if (document.querySelector('input[type=file], a[download]')) report("file-transfer", "Uploads and downloads need an authored sample outcome. No local file is captured.");
+    if (document.querySelector('[aria-rowcount], [data-virtualized]')) report("virtual-list", "Only mounted list rows are recorded. Check each required row in practice.");
     if (document.querySelector("canvas")) report("canvas-snapshot", "Canvas and WebGL internals are not reconstructed as DOM. Screenshot checkpoints preserve their visible appearance; use a separate recording for interactions inside them.");
     if (document.querySelector("video,audio")) report("media-snapshot", "Live audio and video streams are not included. Screenshots may show the current video frame.");
   }
@@ -154,18 +157,20 @@ function installRecorder() {
     const nodeId = record.mirror.getId(element);
     if (nodeId < 0) return undefined;
     const label = labelFor(element);
-    const stable = element.getAttribute("data-tutorial") ?? element.getAttribute("data-testid");
-    const selector = stable && /^[a-zA-Z0-9_-]{1,80}$/.test(stable)
-      ? `[${element.hasAttribute("data-tutorial") ? "data-tutorial" : "data-testid"}="${stable}"]` : undefined;
-    return { nodeId, documentId, label, ...(selector ? { selector } : {}) };
+    return { nodeId, documentId, label, ...targetDetails(element, node => record.mirror.getId(node), document) };
   }
   function labelFor(element: Element): string {
     if (isPrivate(element)) return "Private element";
-    if (element.matches("input,textarea,select,[contenteditable]")) return element.getAttribute("aria-label")?.slice(0, 80) || "field";
+    if (element.matches("input,textarea,select,[contenteditable]")) {
+      const label = (element as HTMLInputElement).labels?.[0];
+      return element.getAttribute("aria-label")?.slice(0, 80) ||
+        (label && !isPrivate(label) && !label.querySelector(PRIVATE_SELECTOR + "," + MASKED_TEXT_SELECTOR) ? label.textContent?.trim().slice(0, 80) : "") || "field";
+    }
+    if (element.querySelector(PRIVATE_SELECTOR + "," + MASKED_TEXT_SELECTOR + (settings.privateSelector ? "," + settings.privateSelector : ""))) return "control";
     return (element.getAttribute("aria-label") || element.textContent || element.tagName.toLowerCase()).trim().replace(/\s+/g, " ").slice(0, 80) || "element";
   }
   function actionElement(event: Event): Element | undefined {
-    const element = event.composedPath().find((item) => item instanceof Element) as Element | undefined;
+    const element = event.composedPath().find((item) => (item as Node).nodeType === 1) as Element | undefined;
     if (!element || indicator?.contains(element) || element === indicator || isPrivate(element)) return;
     return element.closest("button,a,input,textarea,select,[role=button],[contenteditable],label") ?? element;
   }
@@ -190,7 +195,7 @@ function installRecorder() {
     void collectAssets();
     if (settings.screenshots) void send({ type: "screenshot", stepId: id, captureRevision: revision }).catch(() => {});
   }
-  function addAction(event: Event, action: "click" | "input" | "change") {
+  function addAction(event: Event, action: "click" | "input" | "change" | "key", key?: string) {
     if (!stopRecord || preparingStop) return;
     const element = actionElement(event);
     if (!element) return;
@@ -200,17 +205,21 @@ function installRecorder() {
     if (action === "input" && lastInput?.target === element && Date.now() - lastInput.at < 1200) {
       lastInput.at = Date.now(); scheduleResult(lastInput.stepId); return;
     }
+    const id = crypto.randomUUID();
     record.takeFullSnapshot(true);
     const at = lastSnapshotAt;
+    record.addCustomEvent("tourkit-before", { stepId: id });
     const target = targetFor(element);
-    const id = crypto.randomUUID();
     currentStepId = id;
     if (action === "input") lastInput = { target: element, at: Date.now(), stepId: id };
     const label = labelFor(element);
-    const title = action === "click" ? `Select ${label}` : action === "change" ? `Change ${label}` : `Complete ${label}`;
+    const focused = element.ownerDocument.activeElement;
+    const focusNodeId = focused && !isPrivate(focused) ? record.mirror.getId(focused) : -1;
+    const title = key ? "Press " + (key === " " ? "Space" : key) + " on " + label : action === "click" ? `Select ${label}` : action === "change" ? `Change ${label}` : `Complete ${label}`;
     void flush().then(() => send({ type: "step", step: {
       id, title, instruction: `${title}.`, action, at, sourceDocumentId: documentId,
       ...(target ? { target } : {}),
+      ...(key ? { key } : {}), ...(focusNodeId >= 0 ? { focusNodeId } : {}),
     } })).catch(() => {});
     scheduleResult(id);
   }
@@ -327,6 +336,15 @@ function installRecorder() {
       checkoutEveryNms: 15000,
       errorHandler(error) { report("rrweb-error", `Some page content could not be recorded: ${String(error).slice(0, 180)}`); return true; },
     });
+    listen("keydown", (event) => {
+      if (event.repeat || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
+      const el = actionElement(event);
+      if (!el || el.matches("input[type=password],input[type=file],[contenteditable],textarea")) return;
+      // Native keyboard activation already produces a click or change event.
+      if (el.matches("button,a,select,input") && event.key !== "Escape") return;
+      if (["Enter", "Escape", "ArrowUp", "ArrowDown", "ArrowRight", "ArrowLeft", " "].includes(event.key) &&
+          el.matches("[role],[tabindex],button,a,input,select")) addAction(event, "key", event.key);
+    });
     listen("click", (event) => addAction(event, "click"));
     listen("beforeinput", (event) => addAction(event, "input"));
     listen("change", (event) => addAction(event, "change"));
@@ -351,6 +369,19 @@ function installRecorder() {
 
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== chrome.runtime.id || message?.channel !== CHANNEL) return;
+    if (message.type === "render-svg" && message.sessionId === sessionId && typeof message.dataUrl === "string" && message.dataUrl.startsWith("data:image/svg+xml;base64,")) {
+      const image = new Image();
+      image.src = message.dataUrl;
+      void image.decode().then(() => {
+        const scale = Math.min(2, 1536 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+        respond({ ok: true, dataUrl: canvas.toDataURL("image/png") });
+      }).catch(() => respond({ ok: false }));
+      return true;
+    }
     if (message.type === "prepare-stop") { void prepareStop().then(() => respond({ ok: true })).catch((error) => respond({ ok: false, error: String(error) })); return true; }
     if (message.type === "stop-content") { void finish().then(() => respond({ ok: true })).catch((error) => respond({ ok: false, error: String(error) })); return true; }
     if (message.type === "start-content") { void boot().then(() => respond({ ok: true })).catch((error) => respond({ ok: false, error: String(error) })); return true; }

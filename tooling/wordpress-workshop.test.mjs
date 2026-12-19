@@ -157,13 +157,35 @@ test("the static workshop serves local queries and renders each plugin's admin i
       assert.match(rendered.family, /dashicons/i);
       assert.match(rendered.glyph, /^[\uE000-\uF8FF]$/);
       assert.ok(rendered.loaded, "Browser must decode the bundled font for the actual menu glyph");
+      const ring = page.locator(".tk-capture-target-ring");
+      const button = name => page.getByRole("button", { name, exact: true });
+      const clickTarget = async () => {
+        await expect(ring).toBeVisible();
+        const box = await ring.boundingBox();
+        assert.ok(box && box.width > 8 && box.height > 8);
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      };
+      await clickTarget();
+      await expect(page.locator(".tk-capture-step-number")).toHaveText("2");
+      if (slug === "research-team") {
+        await expect(frame.locator("input[name=rtm_starter_name]")).toBeVisible();
+        await frame.locator('form:has(input[name=rtm_starter_name]) input[type=submit]').click();
+        await expect(page.locator(".tk-capture-step-number")).toHaveText("3");
+        await expect(frame.locator("input[name=rtm_starter_name]")).toHaveCount(0);
+      }
+      await button("Finish").click();
+      await expect(button("Practice again")).toBeVisible();
+      await button("Reset").click();
+      await expect(page.locator(".tk-capture-step-number")).toHaveText("1");
+      await expect(ring).toBeVisible();
       assert.deepEqual(requests.filter(url => /^https?:/.test(url)), [url]);
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    const copy = await page.locator(".tk-capture-lesson-copy").boundingBox();
-    const controls = await page.getByRole("button", { name: "Watch demonstration" }).boundingBox();
-    assert.ok(copy && controls && copy.width >= 240 && controls.y >= copy.y + copy.height,
-      "Narrow layouts should keep the instructions readable and place controls below them");
+    await expect.poll(async () => {
+      const copy = await page.locator(".tk-capture-lesson-copy").boundingBox();
+      const controls = await page.getByRole("button", { name: "Watch demonstration" }).boundingBox();
+      return Boolean(copy && controls && copy.width >= 240 && controls.y >= copy.y + copy.height);
+    }, { message: "Narrow layouts should keep instructions readable with controls below" }).toBe(true);
   } finally {
     await browser?.close();
     await rm(output, { recursive: true, force: true });

@@ -2,7 +2,19 @@ import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget, B
 
 /** Edits preserve the recorded timeline and privacy provenance. */
 export function updateCaptureStep(capture: BrowserCapturePackage, id: string, patch: Partial<BrowserCaptureStep>): BrowserCapturePackage {
-  return { ...capture, updatedAt: new Date().toISOString(), steps: capture.steps.map((step) => step.id === id ? { ...step, ...patch, id: step.id } : step) };
+  const steps = capture.steps.map((step) => {
+    if (step.id !== id) return step;
+    const edited = { ...step, ...patch, id: step.id };
+    // Optional controls can be cleared. Never persist undefined in the wire format.
+    for (const key of Object.keys(edited) as (keyof BrowserCaptureStep)[]) if (edited[key] === undefined) delete edited[key];
+    return edited;
+  });
+  const next = { ...capture, updatedAt: new Date().toISOString(), steps };
+  if (patch.disabled && capture.manifest?.entryStepId === id) {
+    next.manifest = { ...capture.manifest };
+    delete next.manifest.entryStepId;
+  }
+  return next;
 }
 
 export function moveCaptureStep(capture: BrowserCapturePackage, id: string, direction: -1 | 1): BrowserCapturePackage {
@@ -16,7 +28,22 @@ export function moveCaptureStep(capture: BrowserCapturePackage, id: string, dire
 
 export function removeCaptureStep(capture: BrowserCapturePackage, id: string): BrowserCapturePackage {
   if (capture.steps.length <= 1) return capture;
-  return { ...capture, updatedAt: new Date().toISOString(), steps: capture.steps.filter((step) => step.id !== id), warnings: capture.warnings.filter((warning) => warning.stepId !== id) };
+  const steps = capture.steps.filter(step => step.id !== id).map(step => {
+    const copy = { ...step };
+    if (copy.nextStepId === id) delete copy.nextStepId;
+    if (copy.condition?.otherwise === id) {
+      copy.condition = { ...copy.condition };
+      delete copy.condition.otherwise;
+    }
+    if (copy.links) copy.links = copy.links.filter(link => link.stepId !== id);
+    return copy;
+  });
+  const next = { ...capture, updatedAt: new Date().toISOString(), steps, warnings: capture.warnings.filter(warning => warning.stepId !== id) };
+  if (capture.manifest?.entryStepId === id) {
+    next.manifest = { ...capture.manifest };
+    delete next.manifest.entryStepId;
+  }
+  return next;
 }
 
 export function captureTargetLabel(target?: BrowserCaptureTarget): string {

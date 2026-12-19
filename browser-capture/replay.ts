@@ -1,3 +1,6 @@
+import { destination, entryStep, fieldValue, renderTemplate } from "./practice";
+import { controlSelector, resolveTarget, targetDetails } from "./targets";
+import { checkpointEvents, checkpointIndex } from "./checkpoint";
 import type { BrowserCaptureAction, BrowserCaptureEvent, BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "./types";
 import { parseBrowserCapture } from "./validation";
 import { BROWSER_CAPTURE_CSP, sanitizeCaptureEventsForReplay } from "./sanitize";
@@ -36,6 +39,8 @@ export interface BrowserCaptureReplayController {
   seekStep(index: number): void;
   next(): void;
   back(): void;
+  retry(): void;
+  canGoBack(): boolean;
   reset(): void;
   getCurrentStep(): BrowserCaptureStep | undefined;
   getCurrentIndex(): number;
@@ -51,7 +56,7 @@ export interface BrowserCaptureReplayController {
   destroy(): void;
 }
 
-type StoredValue = { nodeId: number; documentId: string; value: string; checked?: boolean };
+type StoredValue = { nodeId: number; documentId: string; value: string; checked?: boolean; selected?: number };
 function isElement(node: Node | null | undefined): node is Element { return node?.nodeType === 1; }
 
 export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions): BrowserCaptureReplayController {
@@ -70,14 +75,16 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   root.style.position ||= "relative";
   root.style.overflow = "hidden";
   let replayer: BrowserCaptureReplayer | undefined;
-  let index = capture.steps.findIndex((step) => !step.disabled);
+  let index = entryStep(capture);
+  const history: number[] = [];
+  const variables = new Map<string, string>();
   let destroyed = false;
   let seeking = false;
   let pick: ((target: BrowserCaptureTarget) => void) | undefined;
   let scale = 1;
   let complete = false;
   let autoAdvance = options.autoAdvance !== false;
-  let activeAtMs = 0;
+  let stage: HTMLDivElement | undefined;
   let activeDocumentId: string | undefined;
   let seekGeneration = 0;
   let cleanups: (() => void)[] = [];
@@ -88,12 +95,11 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   // Destroy-before-load is normal in React strict mode; callers may still await ready.
   void ready.catch(() => {});
   const step = () => capture.steps[index];
-  const documentAt = (atMs: number) => {
+  const documentAt = (end: number) => {
     let identity: string | undefined;
     let explicitIdentity = false;
-    const absolute = (capture.events[0]?.timestamp ?? 0) + atMs;
-    for (const event of capture.events) {
-      if (event.timestamp > absolute) break;
+    for (let i = 0; i <= end; i++) {
+      const event = capture.events[i]!;
       const data = event.data && typeof event.data === "object" && !Array.isArray(event.data) ? event.data : undefined;
       if (event.type === 5 && data?.tag === "tourkit-document" && data.payload && typeof data.payload === "object" && !Array.isArray(data.payload) && typeof data.payload.documentId === "string") { identity = data.payload.documentId; explicitIdentity = true; }
       if (!explicitIdentity && event.type === 4 && typeof data?.href === "string") {
@@ -128,7 +134,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
         const describedLabel = (current.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).map((id) => current!.ownerDocument.getElementById(id)?.textContent ?? "").join(" ").trim();
         const fieldLabels = "labels" in current && (current as HTMLInputElement).labels ? Array.from((current as HTMLInputElement).labels!).map((label) => label.textContent ?? "").join(" ").trim() : "";
         const label = (current.getAttribute("aria-label") || describedLabel || fieldLabels || current.getAttribute("title") || current.textContent || current.tagName.toLowerCase()).trim().slice(0, 500);
-        return { nodeId, ...(documentId() === "default" ? {} : { documentId: documentId() }), label };
+        return { ...targetDetails(current, node => mirror.getId(node), getDocument()!), nodeId, ...(documentId() === "default" ? {} : { documentId: documentId() }), label };
       }
       current = current.parentElement;
     }
@@ -136,13 +142,22 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   }
 
   function storeValue(element: Element, target: BrowserCaptureTarget | undefined): string | undefined {
-    if (!target || !["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName)) return undefined;
+    const value = fieldValue(element);
+    if (!target || value === undefined) return;
     const field = element as HTMLInputElement;
-    if (field.type === "password" || field.type === "file") return undefined;
-    const checked = ["checkbox", "radio"].includes(field.type) ? field.checked : undefined;
-    const value = checked === undefined ? field.value : String(checked);
-    values.set(`${documentId()}:${target.nodeId}`, { nodeId: target.nodeId, documentId: documentId(), value, ...(checked === undefined ? {} : { checked }) });
+    const record: StoredValue = { nodeId: target.nodeId, documentId: documentId(), value };
+    if (["checkbox", "radio"].includes(field.type)) record.checked = field.checked;
+    if (element.tagName === "SELECT") record.selected = (element as HTMLSelectElement).selectedIndex;
+    values.set(documentId() + ":" + target.nodeId, record);
+    const name = step()?.variable;
+    if (name && getTargetElement() === element) variables.set(name, value);
     return value;
+  }
+
+  function resolve(target?: BrowserCaptureTarget): Element | null {
+    const doc = getDocument();
+    if (!target || !doc || !replayer || (target.documentId && target.documentId !== documentId())) return null;
+    return resolveTarget(target, doc, replayer.getMirror());
   }
 
   function restoreValues() {
@@ -150,20 +165,22 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     for (const value of values.values()) {
       if (value.documentId !== documentId()) continue;
       const node = replayer.getMirror().getNode(value.nodeId);
-      if (!isElement(node) || !["INPUT", "TEXTAREA", "SELECT"].includes(node.tagName)) continue;
+      if (!isElement(node) || fieldValue(node) === undefined) continue;
       const field = node as HTMLInputElement;
       if (value.checked !== undefined) field.checked = value.checked;
+      else if (value.selected !== undefined) (node as HTMLSelectElement).selectedIndex = value.selected;
       else field.value = value.value;
+    }
+    for (const binding of step()?.bindings ?? []) {
+      const element = resolve(binding.target);
+      if (!element || element.childElementCount || !element.matches("span,div,p,td,th,li,strong,small,h1,h2,h3,h4,button,label,output,em,b,dd,dt")) continue;
+      const names = [...binding.template.matchAll(/\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g)];
+      if (names.every(match => variables.has(match[1]!))) element.textContent = renderTemplate(binding.template, variables);
     }
   }
 
   function getTargetElement(): Element | null {
-    const target = step()?.target;
-    if (complete || !target || !replayer || (target.documentId && target.documentId !== documentId())) return null;
-    const node = replayer.getMirror().getNode(target.nodeId);
-    if (isElement(node)) return node;
-    // Selectors are a repair aid, never silently used to click a different element.
-    return null;
+    return complete ? null : resolve(step()?.target);
   }
 
   function matches(element: Element, action: BrowserCaptureAction, value?: string): boolean {
@@ -178,11 +195,11 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   }
 
   function observe(event: Event) {
-    if (destroyed || seeking) return;
+    if (destroyed || (seeking && event.type === "scroll")) return;
     const original = event.composedPath()[0] ?? event.target;
     const element = isElement(original as Node) ? original as Element : (original as Document)?.documentElement;
     if (!element) return;
-    if (event.type === "click" && element.closest("a")) event.preventDefault();
+    if (event.type === "click" && element.closest('a,input[type=file],button[type=submit]')) event.preventDefault();
     const target = pickTarget(element);
     if (pick && event.type === "click") {
       event.preventDefault(); event.stopImmediatePropagation();
@@ -192,7 +209,20 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     const type = event.type as BrowserCaptureAction;
     const value = ["input", "change"].includes(type) ? storeValue(element, target) : undefined;
     options.onAction?.({ type, target, ...(value === undefined ? {} : { value }) });
-    if (autoAdvance && matches(element, type, value)) next();
+    if (!autoAdvance || complete) return;
+    if (matches(element, type, value)) { next(); return; }
+    if (type === "click") {
+      for (const link of step()?.links ?? []) {
+        if (!resolve(link.target)?.contains(element)) continue;
+        const to = capture.steps.findIndex(candidate => candidate.id === link.stepId && !candidate.disabled);
+        if (to >= 0) return visit(to);
+      }
+      if (element.closest(controlSelector) && !getTargetElement()?.contains(element)) {
+        options.onWarning?.("That control is unavailable on this step. Use the highlighted control or Next.");
+      }
+    } else if (type === "change" && step()?.value !== undefined && getTargetElement() === element) {
+      options.onWarning?.("That answer does not match this step. Try again.");
+    }
   }
 
   function bindDocuments() {
@@ -210,11 +240,20 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
       doc.addEventListener("submit", stopSubmit, true);
       cleanups.push(() => doc.removeEventListener("submit", stopSubmit, true));
       const onEnter = (event: KeyboardEvent) => {
-        if (event.key === "Enter" && step()?.action === "input" && isElement(event.target as Node)) {
+        if (destroyed || complete) return;
+        const source = event.composedPath()[0] as Element;
+        if (autoAdvance && step()?.action === "key" && step()?.key === event.key && isElement(source) && matches(source, "key")) {
           event.preventDefault();
-          const element = event.target as Element;
+          options.onAction?.({ type: "key", target: pickTarget(source) });
+          next();
+          return;
+        }
+        if (event.key === "Enter" && step()?.action === "input" && isElement(source)) {
+          event.preventDefault();
+          const element = source;
           const value = storeValue(element, pickTarget(element));
           if (autoAdvance && matches(element, "change", value)) next();
+          else if (autoAdvance && getTargetElement() === element) options.onWarning?.("That answer does not match this step. Try again.");
         }
       };
       doc.addEventListener("keydown", onEnter, true);
@@ -228,12 +267,25 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   }
 
   function seek(atMs: number) {
-    if (!replayer || destroyed) return;
+    if (!stage || destroyed) return;
     seeking = true;
-    activeAtMs = atMs;
-    activeDocumentId = documentAt(activeAtMs);
     const generation = ++seekGeneration;
-    replayer.pause(atMs);
+    const end = checkpointIndex(events, atMs, complete ? undefined : step());
+    activeDocumentId = documentAt(end);
+    const { timeline, offset } = checkpointEvents(events, end, capture.viewport);
+    // Rebuild independently. rrweb optimizes consecutive seeks by skipping
+    // events it has already played, which otherwise retains learner edits on Reset.
+    for (const cleanup of cleanups) cleanup();
+    cleanups = [];
+    replayer?.destroy();
+    replayer = options.createReplayer(timeline, {
+      root: stage, mouseTail: false, showWarning: false, showDebug: false,
+      skipInactive: false, triggerFocus: false, UNSAFE_replayCanvas: false,
+    });
+    replayer.iframe.setAttribute("sandbox", "allow-same-origin");
+    replayer.iframe.style.border = "0";
+    replayer.iframe.style.display = "block";
+    replayer.pause(offset);
     replayer.iframe.setAttribute("sandbox", "allow-same-origin");
     replayer.enableInteract?.();
     restoreValues();
@@ -241,34 +293,73 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     // Replay may flush mutations in a microtask. Ignore restoration-generated events.
     hostWindow!.requestAnimationFrame(() => hostWindow!.requestAnimationFrame(() => {
       if (destroyed || generation !== seekGeneration) return;
-      restoreValues(); bindDocuments(); seeking = false;
-      if (!complete && step()?.target && !getTargetElement()) options.onWarning?.(`The target for “${step()!.title}” is not present at this checkpoint. Select a new target or adjust the checkpoint.`);
+      restoreValues();
+      bindDocuments();
+      const focusId = step()?.focusNodeId;
+      const focus = focusId === undefined ? null : replayer?.getMirror().getNode(focusId);
+      if (autoAdvance && !complete && isElement(focus) && focus.matches("button,input,textarea,select,a,[tabindex]")) (focus as HTMLElement).focus({ preventScroll: true });
+      seeking = false;
+      if (!complete && step()?.target && !getTargetRect()) options.onWarning?.(`The target for “${step()!.title}” is not present at this checkpoint. Select a new target or adjust the checkpoint.`);
     }));
   }
 
-  function seekStep(nextIndex: number) {
+  function go(nextIndex: number) {
     if (!Number.isInteger(nextIndex) || nextIndex < 0 || nextIndex >= capture.steps.length) throw new Error("Step index is outside the recording.");
     index = nextIndex;
     complete = false;
     seek(step()!.atMs);
     options.onStepChange?.(index, step());
   }
+  function seekStep(nextIndex: number) {
+    history.length = 0;
+    go(nextIndex);
+  }
+  function visit(to: number) {
+    if (to !== index) history.push(index);
+    if (history.length > 2000) history.shift();
+    go(to);
+  }
   function next() {
-    const nextIndex = capture.steps.findIndex((candidate, at) => at > index && !candidate.disabled);
-    if (nextIndex >= 0) seekStep(nextIndex);
-    else if (!complete) {
-      complete = true;
-      if (step()?.afterMs !== undefined) seek(step()!.afterMs!);
-      options.onComplete?.(step());
+    if (complete || index < 0) return;
+    const current = step()!;
+    if (autoAdvance && ["input", "change"].includes(current.action)) {
+      const element = getTargetElement();
+      const value = element ? storeValue(element, current.target) : undefined;
+      if (current.value !== undefined && value !== current.value) {
+        options.onWarning?.("That answer does not match this step. Try again.");
+        return;
+      }
     }
+    const route = destination(capture.steps, index, variables, autoAdvance);
+    if (!route.blocked) {
+      if (route.index >= 0) visit(route.index);
+      else {
+        complete = true;
+        if (step()?.afterMs !== undefined) seek(step()!.afterMs!);
+        options.onComplete?.(step());
+      }
+    }
+    if (route.message) options.onWarning?.(route.message);
   }
   function back() {
-    for (let at = index - 1; at >= 0; at--) if (!capture.steps[at]!.disabled) { seekStep(at); return; }
+    const prior = history.pop();
+    if (prior !== undefined) return go(prior);
+    for (let at = index - 1; at >= 0; at--) if (!capture.steps[at]!.disabled) { go(at); return; }
+  }
+  function retry() {
+    const current = step();
+    if (!current) return;
+    if (current.target) values.delete(documentId() + ":" + current.target.nodeId);
+    if (current.variable) variables.delete(current.variable);
+    go(index);
   }
   function reset() {
+    history.length = 0;
+    variables.clear();
     values.clear();
+    pick = undefined;
     complete = false;
-    const first = capture.steps.findIndex((candidate) => !candidate.disabled);
+    const first = entryStep(capture);
     if (first >= 0) seekStep(first); else seek(0);
   }
 
@@ -276,6 +367,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     const element = getTargetElement();
     if (!element) return null;
     const rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height || element.ownerDocument.defaultView?.getComputedStyle(element).visibility === "hidden") return null;
     let x = rect.left;
     let y = rect.top;
     let measuredWidth = rect.width;
@@ -309,15 +401,8 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     try {
       const doc = frame.contentDocument;
       if (!doc) throw new Error("Cannot access the isolated replay document.");
-      const stage = doc.createElement("div");
+      stage = doc.createElement("div");
       doc.body.appendChild(stage);
-      replayer = options.createReplayer(events, {
-        root: stage, mouseTail: false, showWarning: false, showDebug: false,
-        skipInactive: false, triggerFocus: false, UNSAFE_replayCanvas: false,
-      });
-      replayer.iframe.setAttribute("sandbox", "allow-same-origin");
-      replayer.iframe.style.border = "0";
-      replayer.iframe.style.display = "block";
       seek(step()?.atMs ?? 0);
       hostWindow.clearTimeout(loadTimeout);
       resolveReady();
@@ -335,11 +420,11 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   resize();
 
   return {
-    ready, seekStep, next, back, reset, getCurrentStep: step, getCurrentIndex: () => index, isComplete: () => complete,
+    ready, seekStep, next, back, retry, canGoBack: () => history.length > 0 || index > entryStep(capture), reset, getCurrentStep: step, getCurrentIndex: () => index, isComplete: () => complete,
     setAutoAdvance: (enabled) => { autoAdvance = enabled; },
     getTargetElement, getTargetRect, getDocument, pickTarget,
     beginTargetPicking: (callback) => { pick = callback; }, endTargetPicking: () => { pick = undefined; },
-    getVariables: () => Object.fromEntries([...values].map(([key, entry]) => [key, entry.value])),
+    getVariables: () => ({ ...Object.fromEntries([...values].map(([key, entry]) => [key, entry.value])), ...Object.fromEntries(variables) }),
     destroy() {
       if (destroyed) return;
       destroyed = true; ++seekGeneration;
@@ -348,6 +433,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
       resizeObserver?.disconnect(); hostWindow.removeEventListener("resize", resize);
       replayer?.destroy(); frame.remove();
       Object.assign(root.style, priorStyles);
+      variables.clear();
       values.clear();
     },
   };

@@ -1,7 +1,7 @@
 import type { BrowserCaptureAsset, BrowserCaptureEvent, BrowserCapturePage, BrowserCaptureStep, BrowserCaptureWarning } from "../../browser-capture/types";
 
 export const CHANNEL = "tourkit-recorder-v1";
-export const RRWEB_VERSION = "2.2.0";
+export const RRWEB_VERSION = "2.2.2";
 export const PRIVATE_SELECTOR = "[data-tourkit-private],[data-private],.rr-block,[data-tourkit-capture-blocked]";
 export const MASKED_TEXT_SELECTOR = "[data-tourkit-mask],.rr-mask,[contenteditable]";
 export const MAX_RECORDING_BYTES = 40 * 1024 * 1024;
@@ -28,6 +28,7 @@ export interface RecordingSession {
   status: "recording" | "paused" | "stopped" | "interrupted";
   tabId: number;
   settings: RecorderSettings;
+  demo?: import("./demo").DemoArchive;
   viewport: { width: number; height: number; devicePixelRatio?: number };
   pages: BrowserCapturePage[];
   steps: StoredStep[];

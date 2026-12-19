@@ -5,8 +5,8 @@ import path from "node:path";
 import { buildCaptureStudio } from "./build-capture-studio.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const output = path.join(root, "dist-extension");
-if (process.argv.includes("--advanced")) throw new Error("The debugger-based application archiver is not part of this recorder. Build the standard DOM recorder without --advanced.");
+const advanced = process.argv.includes("--advanced");
+const output = path.join(root, advanced ? "dist-extension-advanced" : "dist-extension");
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 const shared = { absWorkingDir: root, bundle: true, platform: "browser", target: "chrome120", minify: true, legalComments: "eof", sourcemap: false };
@@ -24,11 +24,11 @@ await writeFile(path.join(output, "popup.html"), html("TourKit recorder", 'data-
 await writeFile(path.join(output, "dashboard.html"), html("TourKit recordings", 'data-view="dashboard"', "ui.js", "ui.css"));
 await writeFile(path.join(output, "studio.html"), html("TourKit Capture Studio", 'style="margin:0"', "studio.js", "studio.css"));
 const manifest = {
-  manifest_version: 3, name: "TourKit Recorder", version: "0.2.0", minimum_chrome_version: "120",
+  manifest_version: 3, name: advanced ? "TourKit Recorder · Local demos" : "TourKit Recorder", version: "0.3.0", minimum_chrome_version: "120",
   description: "Record real interface elements and actions, then edit and share a self-contained TourKit walkthrough.",
   action: { default_title: "Record with TourKit", default_popup: "popup.html" },
   background: { service_worker: "background.js", type: "module" },
-  permissions: ["activeTab", "scripting", "storage", "downloads"],
+  permissions: ["activeTab", "scripting", "storage", "downloads", ...(advanced ? ["debugger"] : [])],
   optional_host_permissions: ["https://*/*", "http://*/*"],
   content_security_policy: { extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'" },
 };

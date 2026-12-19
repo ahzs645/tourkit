@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium, expect } from "@playwright/test";
 import { createJiti } from "jiti";
 import { buildTutorialExample } from "./build-example.mjs";
@@ -34,6 +34,10 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
   const requests = [];
   const server = createServer(async (request, response) => {
     requests.push(request.url);
+    if (request.url === "/logo.svg") {
+      response.writeHead(200, { "Content-Type": "image/svg+xml" }).end('<svg xmlns="http://www.w3.org/2000/svg" width="15" height="12"><rect width="15" height="12" fill="blue"/></svg>');
+      return;
+    }
     const name = decodeURIComponent(new URL(request.url, "http://localhost").pathname).replace(/^\/+/, "") || "index.html";
     const file = path.resolve(sourceRoot, name);
     if (!file.startsWith(`${sourceRoot}${path.sep}`)) { response.writeHead(403).end(); return; }
@@ -81,7 +85,11 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
     Object.assign(secret.style, { position: "fixed", left: "12px", top: "130px", width: "220px", height: "35px", zIndex: "50" });
     const image = document.createElement("img"); image.src = privateImage; image.alt = "never-export-private-image";
     privateBlock.append(image);
-    document.body.append(privateBlock, secret);
+    const logo = new Image();
+    logo.src = "/logo.svg";
+    logo.alt = "Demo logo";
+    document.body.append(privateBlock, secret, logo);
+    return logo.decode();
   }, privateImage);
   const tabId = await dashboard.evaluate(async (origin) => (await chrome.tabs.query({ url: `${origin}/*` }))[0].id, origin);
   const started = await command({ type: "start", tabId, title: "Recorded project workflow", screenshots: true, privateSelector: "" });
@@ -158,12 +166,48 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
   const serialized = JSON.stringify(capture);
   assert.equal(capture.title, "Edited extension recording");
   assert.equal(capture.pages.length, 2);
+  assert.ok(capture.assets.some(asset => asset.mime === "image/png"), "SVG artwork must travel as inert PNG data");
+  assert.equal(await replayFrame.getByAltText("Demo logo").evaluate(img => img.naturalWidth), 30);
   for (const secret of ["never-export-private-region", "never-export-password", "never-export-this-token", "private-fragment"]) assert.ok(!serialized.includes(secret), `Capture must omit ${secret}`);
   assert.ok(!serialized.includes(privateImage), "An excluded private image must not remain hidden inside the asset bundle.");
   assert.ok(capture.steps.some((step) => step.screenshot));
   assert.ok(capture.steps.some((step) => step.afterMs >= step.atMs));
   assert.equal(capture.privacy.mode, "masked");
   assert.ok(!serialized.includes('"syntheticDataOnly":true'));
+  assert.ok(capture.steps.some(step => step.snapshotIndex !== undefined));
+  await studio.getByRole("button", { name: "More export options" }).click();
+  const interactive = studio.waitForEvent("download");
+  await studio.getByRole("button", { name: "Interactive HTML", exact: true }).click();
+  const lessonPath = path.join(evidence, "project.html");
+  await (await interactive).saveAs(lessonPath);
+  // Exercise the actual extension's timestamps in a fresh, offline learner.
+  // The hand-built sample starts just after each snapshot and misses exact ties.
+  const viewer = await chromium.launch({ headless: true, channel: "chromium", ...(executablePath ? { executablePath } : {}) });
+  t.after(() => viewer.close());
+  const learner = await viewer.newPage({ offline: true });
+  const remote = [];
+  learner.on("request", req => { if (/^https?:/.test(req.url())) remote.push(req.url()); });
+  await learner.goto(pathToFileURL(lessonPath).href);
+  const screen = learner.frameLocator('iframe[title$=" — captured interface"]').frameLocator(".replayer-wrapper > iframe");
+  const create = screen.getByRole("button", { name: "New project", exact: true });
+  await expect(create).toBeVisible();
+  await learner.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(learner.locator(".tk-capture-target-ring")).toBeVisible();
+  await create.click();
+  const nameField = screen.getByLabel("Project name", { exact: true });
+  await expect(nameField).toBeVisible();
+  await expect(learner.locator(".tk-capture-lesson-card h2")).toHaveText(capture.steps[2].title);
+  await nameField.fill("A different name");
+  await nameField.press("Enter");
+  await expect(learner.locator(".tk-capture-lesson-card h2")).toHaveText(capture.steps[3].title);
+  await expect(nameField).toHaveValue("A different name");
+  await screen.getByRole("button", { name: "Create project", exact: true }).click();
+  await expect(screen.locator(".project-card")).toHaveCount(1);
+  await learner.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(screen.locator(".project-card")).toHaveCount(0);
+  await expect(screen.locator("#project-name")).toHaveCount(0);
+  await expect(learner.locator(".tk-capture-step-number")).toHaveText("1");
+  assert.deepEqual(remote, []);
   await studio.screenshot({ path: path.join(evidence, "extension-studio.png"), fullPage: true });
   await dashboard.screenshot({ path: path.join(evidence, "recording-dashboard.png"), fullPage: true });
 });

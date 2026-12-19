@@ -156,8 +156,18 @@ export async function sessionCapture(id: string): Promise<BrowserCapturePackage>
   let lastAt = events.at(-1)?.timestamp ?? firstAt;
   const latestStepAt = Math.max(firstAt, ...session.steps.map((step) => Math.max(step.at, step.afterAt ?? step.at, step.screenshotAt ?? step.at)));
   if (lastAt < latestStepAt) { lastAt = latestStepAt; events.push({ type: 5, timestamp: lastAt, data: { tag: "tourkit-checkpoint", payload: {} } }); }
+  const snapshots = new Map<string, number>();
+  let snapshotIndex = -1;
+  for (const [index, event] of events.entries()) {
+    if (event.type === 2) snapshotIndex = index;
+    const data = event.data;
+    if (event.type !== 5 || !data || typeof data !== "object" || Array.isArray(data) || data.tag !== "tourkit-before") continue;
+    const payload = data.payload;
+    if (payload && typeof payload === "object" && !Array.isArray(payload) && typeof payload.stepId === "string") snapshots.set(payload.stepId, snapshotIndex);
+  }
   const steps = session.steps.filter((step) => step.at >= firstAt).sort((a, b) => a.at - b.at).map(({ at, afterAt, screenshotAt, ...step }) => ({
     ...step, atMs: at - firstAt,
+    ...(events[snapshots.get(step.id) ?? -1]?.timestamp === at ? { snapshotIndex: snapshots.get(step.id)! } : {}),
     ...(afterAt !== undefined ? { afterMs: Math.max(at, afterAt) - firstAt } : {}),
     ...(screenshotAt !== undefined ? { screenshotAtMs: screenshotAt - firstAt } : {}),
   }));
@@ -168,6 +178,8 @@ export async function sessionCapture(id: string): Promise<BrowserCapturePackage>
     createdAt: session.createdAt, updatedAt: session.updatedAt,
     engine: { name: "rrweb", version: RRWEB_VERSION }, viewport: session.viewport,
     privacy: { mode: "masked", notes: "Inputs, marked private elements and opaque frames were masked. Visible page text and image contents still require review before sharing. No cookies or authorization headers are exported." },
+    manifest: { mode: session.demo ? "interface-with-fixtures" : "interface", requires: ["rrweb", "sandboxed-dom"] },
+    ...(session.demo ? { services: { fixtures: session.demo.fixtures }, privacy: { mode: "unreviewed", notes: "Review all recorded demo JSON, page text and images before sharing." } } : {}),
     pages: session.pages, events, steps,
     assets: assets.filter((asset) => !session.blockedResourceKeys?.includes(asset.url)).map(({ sessionId: _sessionId, bytes: _bytes, ...asset }) => asset), warnings: session.warnings,
   });

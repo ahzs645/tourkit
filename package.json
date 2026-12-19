@@ -111,6 +111,7 @@
     "prepare": "node tooling/build.mjs",
     "build:site": "node tooling/build-site.mjs",
     "build:extension": "node tooling/build-extension.mjs",
+    "package:advanced": "node tooling/build-extension.mjs --advanced && node tooling/package-extension.mjs --advanced",
     "package:extension": "npm run build:extension && node tooling/package-extension.mjs",
     "build:capture-studio": "node tooling/build-capture-studio.mjs",
     "test:capture:browser": "node --test tooling/capture-browser.test.mjs tooling/capture-runtime-browser.test.mjs",
@@ -118,7 +119,9 @@
     "compile:wordpress": "node tooling/compile-wordpress.mjs",
     "export:video": "node tooling/export-capture-video.mjs",
     "build:wordpress": "node tooling/build-wordpress-workshop.mjs",
-    "test:wordpress": "node --test tooling/wordpress-workshop.test.mjs"
+    "test:wordpress": "node --test tooling/wordpress-workshop.test.mjs",
+    "test:advanced:browser": "node --test tooling/advanced-browser.test.mjs",
+    "replay:demo": "node tooling/demo-replay.mjs"
   },
   "peerDependencies": {
     "react": "^19.3.0",

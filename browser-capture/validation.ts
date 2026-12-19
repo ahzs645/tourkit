@@ -1,3 +1,4 @@
+import { createTutorialServiceSimulator } from "../simulation";
 import { z } from "zod";
 import { readingScreenshot, TutorialScreenshotSchema } from "../core/screenshot";
 import {
@@ -9,8 +10,12 @@ import {
 
 const id = z.string().min(1).max(160).regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/);
 const time = z.number().finite().min(0);
+const variable = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,47}$/).refine(value => !["constructor", "prototype"].includes(value));
 const target = z.strictObject({
   nodeId: z.number().int().min(0), documentId: id.optional(),
+  role: z.string().max(100).optional(),
+  path: z.array(z.strictObject({ kind: z.enum(["shadow", "frame"]), nodeId: z.number().int().nonnegative() })).max(32).optional(),
+  rect: z.strictObject({ x: z.number(), y: z.number(), width: time, height: time }).optional(),
   selector: z.string().max(2_000).optional(), label: z.string().max(500).optional(),
 });
 
@@ -63,12 +68,35 @@ function packageSchema(limits: BrowserCaptureLimits) {
       width: z.number().int().min(1).max(16_384), height: z.number().int().min(1).max(16_384),
       devicePixelRatio: z.number().finite().min(0.1).max(10).optional(),
     }),
+    manifest: z.strictObject({
+      mode: z.enum(["interface", "interface-with-fixtures"]), entryStepId: id.optional(), requires: z.array(id).max(32),
+    }).optional(),
+    services: z.strictObject({
+      fixtures: z.array(z.strictObject({
+        id, times: z.number().int().positive().optional(),
+        request: z.strictObject({ method: z.string().max(16), url: z.string().max(4096), body: z.unknown().optional(), graphql: z.strictObject({ operationName: z.string().max(200), variables: z.record(z.string(), z.unknown()) }).optional() }),
+        response: z.strictObject({ status: z.number().int().optional(), body: z.unknown().optional() }),
+      })).max(500).optional(),
+      collections: z.array(z.strictObject({
+        name: id, path: z.string().max(2048), records: z.array(z.record(z.string(), z.unknown())).max(10000),
+        required: z.array(id).optional(), searchFields: z.array(id).optional(), idField: id.optional(),
+      })).max(100).optional(),
+    }).optional(),
     privacy: z.strictObject({ mode: z.enum(["masked", "reviewed", "unreviewed"]), notes: z.string().max(10_000).optional() }),
     pages: z.array(z.strictObject({ id, origin: z.string().max(2_048), path: z.string().max(4_096) })).max(2_000).optional(),
     events: z.array(z.strictObject({ type: z.number().int().min(0).max(6), timestamp: time, data: z.custom<JsonValue>() })).min(1).max(limits.maxEvents),
     steps: z.array(z.strictObject({
-      id, title: z.string().min(1).max(300), instruction: z.string().max(20_000), atMs: time,
-      afterMs: time.optional(), action: z.enum(["click", "input", "change", "scroll", "navigate", "continue"]),
+      id, title: z.string().min(1).max(300), instruction: z.string().max(20_000), atMs: time, snapshotIndex: z.number().int().nonnegative().optional(),
+      afterMs: time.optional(), action: z.enum(["click", "input", "change", "scroll", "navigate", "continue", "key"]),
+      key: z.enum(["Enter", "Escape", "ArrowUp", "ArrowDown", "ArrowRight", "ArrowLeft", "Tab", " "]).optional(),
+      focusNodeId: z.number().int().nonnegative().optional(),
+      variable: variable.optional(), nextStepId: id.optional(),
+      condition: z.strictObject({
+        variable, operator: z.enum(["required", "equals", "contains", "minLength"]),
+        expected: z.string().max(2000).optional(), message: z.string().max(500).optional(), otherwise: id.optional(),
+      }).optional(),
+      bindings: z.array(z.strictObject({ target, template: z.string().max(4000) })).max(100).optional(),
+      links: z.array(z.strictObject({ target, stepId: id })).max(100).optional(),
       target: target.optional(), sourceDocumentId: id.optional(),
       screenshot: TutorialScreenshotSchema.transform(readingScreenshot).optional(), screenshotAtMs: time.optional(),
       value: z.string().max(20_000).optional(), disabled: z.boolean().optional(),
@@ -107,6 +135,8 @@ export function parseBrowserCapture(input: unknown, overrides: Partial<BrowserCa
   assertBoundedCaptureJson(value, limits);
   const capture = packageSchema(limits).parse(value) as BrowserCapturePackage;
   const stepIds = uniqueIds(capture.steps, "step");
+  if (capture.services) createTutorialServiceSimulator({ origin: "https://practice.invalid", ...capture.services });
+  if (capture.manifest?.entryStepId && !capture.steps.some(step => step.id === capture.manifest!.entryStepId && !step.disabled)) throw new Error("The capture entry step must be available.");
   const pageIds = uniqueIds(capture.pages ?? [], "page");
   uniqueIds(capture.assets ?? [], "asset");
   const assetUrls = new Set<string>();
@@ -140,11 +170,22 @@ export function parseBrowserCapture(input: unknown, overrides: Partial<BrowserCa
   if (!hasSnapshot) throw new Error("Capture needs at least one full DOM snapshot.");
   const duration = captureDuration(capture);
   for (const step of capture.steps) {
+    if (step.action === "key" && !step.key) throw new Error("Keyboard actions require a key.");
+    for (const destination of [step.nextStepId, step.condition?.otherwise, ...(step.links ?? []).map(link => link.stepId)]) {
+      if (destination && !stepIds.has(destination)) throw new Error("Unknown branch destination " + destination);
+    }
+    if (step.condition?.operator === "minLength" && !/^\d{1,5}$/.test(step.condition.expected ?? "")) throw new Error("Enter a minimum length from 0 to 99999.");
+    if (step.snapshotIndex !== undefined) {
+      const snapshot = capture.events[step.snapshotIndex];
+      if (snapshot?.type !== 2 || snapshot.timestamp - capture.events[0]!.timestamp !== step.atMs) {
+        throw new Error("Invalid snapshot reference for step " + step.id);
+      }
+    }
     for (const point of [step.atMs, step.afterMs, step.screenshotAtMs]) {
       if (point !== undefined && point > duration + 1) throw new Error(`Step lies outside the recording: ${step.id}.`);
     }
     if (step.afterMs !== undefined && step.afterMs < step.atMs) throw new Error(`Result precedes its action: ${step.id}.`);
-    for (const documentId of [step.sourceDocumentId, step.target?.documentId]) {
+    for (const documentId of [step.sourceDocumentId, step.target?.documentId, ...(step.links ?? []).map(l => l.target.documentId), ...(step.bindings ?? []).map(b => b.target.documentId)]) {
       if (documentId && !pageIds.has(documentId)) throw new Error(`Unknown source document in step: ${step.id}.`);
     }
   }

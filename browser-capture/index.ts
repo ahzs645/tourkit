@@ -4,3 +4,7 @@ export { importBrowserCapture, exportBrowserCaptureZip, createCaptureZip } from 
 export { sanitizeCaptureEventsForReplay, BROWSER_CAPTURE_CSP } from "./sanitize";
 export { createBrowserCaptureReplay } from "./replay";
 export type { BrowserCaptureReplayer, BrowserCaptureReplayOptions, BrowserCaptureReplayController, BrowserCaptureObservedAction, BrowserCaptureRect } from "./replay";
+export { captureControls, captureCoverage } from "./coverage";
+export type { CaptureControl } from "./coverage";
+export { guideCapturedLesson } from "./live";
+export type { LiveCaptureHost } from "./live";

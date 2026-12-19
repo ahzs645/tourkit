@@ -4,7 +4,7 @@ export type SimulationRecord = { [key: string]: SimulationValue };
 
 export interface TutorialResponseFixture {
   id: string;
-  request: { method: string; url: string; body?: SimulationValue };
+  request: { method: string; url: string; body?: SimulationValue; graphql?: { operationName: string; variables: SimulationRecord } };
   response: { status?: number; headers?: Record<string, string>; body?: SimulationValue };
   /** Limit a fixture to this many matches, then try the next fixture for that request. */
   times?: number;
@@ -91,6 +91,11 @@ export function createTutorialServiceSimulator(options: TutorialServiceSimulatio
     if (fixture.times !== undefined && (!Number.isSafeInteger(fixture.times) || fixture.times < 1)) throw new Error("Fixture times must be a positive integer.");
     const status = fixture.response.status ?? 200;
     if (!Number.isSafeInteger(status) || status < 200 || status > 599) throw new Error("Fixture response status is invalid.");
+    const rule = fixture.request.graphql;
+    if (rule) {
+      if (fixture.request.body !== undefined || !/^[_A-Za-z][_A-Za-z0-9]*$/.test(rule.operationName) || !rule.variables || Array.isArray(rule.variables) || typeof rule.variables !== "object") throw new Error("A GraphQL fixture needs one named operation and a variables object instead of a body.");
+      assertValue(rule.variables);
+    }
     if (fixture.request.body !== undefined) assertValue(fixture.request.body);
     if (fixture.response.body !== undefined) assertValue(fixture.response.body);
     return { ...clone(fixture), url: normalizedUrl(fixture.request.url, origin), method: fixture.request.method.toUpperCase() };
@@ -143,7 +148,10 @@ export function createTutorialServiceSimulator(options: TutorialServiceSimulatio
     }
     const fixture = fixtures.find((candidate) => candidate.method === method && candidate.url === url
       && (candidate.times === undefined || (uses.get(candidate.id) ?? 0) < candidate.times)
-      && (candidate.request.body === undefined ? body === undefined : body !== undefined && stable(candidate.request.body) === stable(body)));
+      && (candidate.request.graphql
+        ? body && typeof body === "object" && !Array.isArray(body) && body.operationName === candidate.request.graphql.operationName
+          && stable(body.variables === undefined ? {} : body.variables) === stable(candidate.request.graphql.variables)
+        : candidate.request.body === undefined ? body === undefined : body !== undefined && stable(candidate.request.body) === stable(body)));
     if (fixture) {
       uses.set(fixture.id, (uses.get(fixture.id) ?? 0) + 1);
       return response(fixture.response.body, fixture.response.status, fixture.response.headers);

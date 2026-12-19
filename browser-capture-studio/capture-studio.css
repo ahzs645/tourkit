@@ -17,3 +17,12 @@
 
 /* Keep instructional and status copy readable at the editor's compact scale. */
 .tk-capture{--tk-muted:#68748a}.tk-capture-help,.tk-capture-stage-step-card p,.tk-capture-lesson-copy p,.tk-capture-subtitle,.tk-capture-status,.tk-capture-status-end,.tk-capture-step-tile-copy>span,.tk-capture-screenshot-meta,.tk-capture-checkbox-label,.tk-capture-player-footer,.tk-capture-variable-note{color:#68748a!important}.tk-capture-eyebrow{color:#78658f}.tk-capture-welcome>p{color:#746b87}.tk-capture-drop-hint,.tk-capture-welcome-features{color:#7a6c8f}
+
+.tk-capture-practice details{border-top:1px solid var(--tk-border);padding:11px 0;font-size:12px;overflow-wrap:anywhere}
+.tk-capture-practice summary{font-weight:600;color:#514883;cursor:pointer}
+.tk-capture-practice label,.tk-capture-practice .tk-capture-button{display:block;margin:10px 0 4px;white-space:normal}
+.tk-capture-practice label>input,.tk-capture-practice label>select{margin-top:4px}
+.tk-capture-practice ul{list-style:none;padding:0;line-height:1.8}
+.tk-capture-practice p{color:#52617b;line-height:1.5}
+.tk-capture-player-notice{color:#85430b;font-size:13px}
+.tk-capture-player-notice .tk-capture-text-button{font-weight:600;color:#5240a6;text-decoration:underline}

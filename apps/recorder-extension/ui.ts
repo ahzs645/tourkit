@@ -72,10 +72,18 @@ function sessionCard(session: RecordingSession): HTMLElement {
   const actions = element("div", undefined, "actions");
   if (session.status === "recording") {
     actions.append(button("Pause", () => command({ type: "pause", sessionId: session.id })), button("Stop recording", () => command({ type: "stop", sessionId: session.id }), "primary"));
-  } else if (isPopup) actions.append(button("Resume on this tab", async () => { await command({ type: "resume", sessionId: session.id, tabId: await currentTabId() }); statusText = "Recording resumed. Return to the page to continue."; }, "primary"));
+  } else if (isPopup && !session.demo) actions.append(button("Resume on this tab", async () => { await command({ type: "resume", sessionId: session.id, tabId: await currentTabId() }); statusText = "Recording resumed. Return to the page to continue."; }, "primary"));
   if (session.eventCount) {
     actions.append(button("Open in Studio", async () => { if (session.status === "recording") await command({ type: "pause", sessionId: session.id }); await openStudio(session.id); }, "primary"));
     actions.append(button("Download .tourkit", () => exportSession(session.id)));
+  }
+  if (session.demo && session.status !== "recording") {
+    card.append(element("p", session.demo.files.length + " local files · " + session.demo.fixtures.length + " JSON fixtures. Review these before sharing.", "muted"));
+    actions.append(button("Save trusted demo archive", async () => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(session.demo)], { type: "application/json" }));
+      try { await chrome.downloads.download({ url, filename: "local-demo.json", saveAs: true }); }
+      finally { setTimeout(() => URL.revokeObjectURL(url), 60000); }
+    }));
   }
   if (!isPopup) {
     actions.append(button("Rename", async () => {
@@ -126,9 +134,18 @@ async function render() {
     const selectorLabel = element("label", "Additional private CSS selectors");
     const selector = element("input"); selector.id = "private-selector"; selector.placeholder = ".customer-details, #account-number"; selector.maxLength = 1000; selectorLabel.htmlFor = selector.id;
     advanced.append(selectorLabel, selector, element("p", "All form inputs, editable text, .rr-mask, .rr-block and [data-tourkit-private] regions are masked. Screenshots also cover embedded frames. Review visible page text and images before sharing.", "muted"));
-    form.append(titleLabel, title, checkLabel, advanced, button("Start on this tab", async () => {
+    const demo = element("input");
+    demo.type = "checkbox";
+    form.append(titleLabel, title, checkLabel, advanced);
+    if (chrome.runtime.getManifest().permissions?.includes("debugger")) {
+      const label = element("label", undefined, "check-label");
+      label.append(demo, document.createTextNode("Record my local demo and reload this tab"));
+      form.append(label, element("p", "Synthetic data only. Uses the Chrome debugger on 127.0.0.1. Public demo JSON can contain submitted values. Executable files are saved separately.", "notice"));
+    }
+    form.append(button("Start on this tab", async () => {
       if (selector.value.trim()) { try { document.querySelector(selector.value); } catch { throw new Error("The private selectors are not valid CSS. Use selectors such as .customer-details or #account-number."); } }
-      await command({ type: "start", title: title.value, screenshots: screenshots.checked, privateSelector: selector.value.trim(), tabId: await currentTabId() });
+      if (demo.checked && !await chrome.permissions.request({ origins: ["http://127.0.0.1/*"] })) throw new Error("Local demo access was not granted.");
+      await command({ type: "start", advanced: demo.checked, title: title.value, screenshots: screenshots.checked, privateSelector: selector.value.trim(), tabId: await currentTabId() });
       statusText = "Recording started. Close this popup and walk through the website.";
     }, "primary"));
     app.append(form);

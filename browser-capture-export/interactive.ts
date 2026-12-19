@@ -27,7 +27,9 @@ export function browserCaptureInteractiveHtml(input: BrowserCapturePackage, runt
   }
   // Exports contain only the publishable screenshot. Editor-only original pixels
   // must not escape into a guide just because the rest of the package is portable.
-  const portable = { ...capture, steps: capture.steps.map((step) => {
+  // The DOM player never needs API payloads. Leave them in the editor file.
+  const { services: _services, ...lesson } = capture;
+  const portable = { ...lesson, manifest: { ...lesson.manifest, mode: "interface", requires: ["rrweb", "sandboxed-dom"] }, steps: capture.steps.map((step) => {
     if (!step.screenshot) return step;
     const { sourceDataUrl: _source, sourceWidth: _width, sourceHeight: _height, ...screenshot } = step.screenshot;
     return { ...step, screenshot };

@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, FileDown, FileText, Image as ImageIcon, LayoutTemplate, MousePointer2, PanelLeft, Play, RotateCcw, Scan, SquarePen, Trash2, Upload, X } from "lucide-react";
 import { exportBrowserCaptureZip, importBrowserCapture, parseBrowserCapture } from "../browser-capture";
-import type { BrowserCapturePackage, BrowserCaptureStep } from "../browser-capture/types";
+import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "../browser-capture/types";
 import type { TutorialScreenshot } from "../core/screenshot";
 import { captureFileName, captureTargetLabel, downloadCaptureFile, moveCaptureStep, removeCaptureStep, replaceCaptureTargetText, updateCaptureStep } from "./model";
 import { captureReadingMarkdown, exportCaptureReadingGuide } from "./reading-export";
 import { createCaptureStudioSample } from "./sample";
 import { CaptureReplaySurface, type CaptureReplaySurfaceHandle } from "./replay-surface";
+import { PracticeEditor } from "./practice-editor";
 import { BrowserCapturePlayer } from "./player";
 import { readCaptureStudioDraft, saveCaptureStudioDraft } from "./storage";
 import "./capture-studio.css";
@@ -128,16 +129,19 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
     });
   };
   const selectStep = (index: number) => { if (capture?.steps[index]) setSelectedId(capture.steps[index]!.id); };
-  const pick = () => {
+  const choose = (callback: (target: BrowserCaptureTarget) => void) => {
     if (picking) { replay.current?.cancelPick(); setPicking(false); return; }
     setView("interface"); setPicking(true); setMessage("Select the element this step should point to.");
     replay.current?.pick((target) => {
-      const current = captureRef.current;
-      if (current && selected) change(updateCaptureStep(current, selected.id, { target }));
+      callback(target);
       replay.current?.cancelPick();
       setPicking(false); setMessage(`Target set to ${captureTargetLabel(target)}.`);
     });
   };
+  const pick = () => choose(target => {
+    const current = captureRef.current;
+    if (current && selected) change(updateCaptureStep(current, selected.id, { target }));
+  });
   const editTargetText = () => {
     if (!capture || !selected) return;
     try { change(replaceCaptureTargetText(capture, selected.id, targetText)); setMessage("Captured interface text updated. Review screenshots separately."); setError(""); }
@@ -184,13 +188,14 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
             {Object.keys(variables).length > 0 && <div className="tk-capture-variable-note">{Object.keys(variables).length} practice input{Object.keys(variables).length === 1 ? "" : "s"} kept in this session. Reset clears them.</div>}
           </section>
           {selected && <aside className="tk-capture-inspector"><div className="tk-capture-panel-heading"><span><SquarePen size={14} />Step {selectedIndex + 1}</span><div className="tk-capture-order-buttons"><button aria-label="Move step earlier" disabled={selectedIndex === 0} onClick={() => change(moveCaptureStep(capture, selected.id, -1))}><ArrowUp size={14} /></button><button aria-label="Move step later" disabled={selectedIndex === capture.steps.length - 1} onClick={() => change(moveCaptureStep(capture, selected.id, 1))}><ArrowDown size={14} /></button><button aria-label="Delete step" disabled={capture.steps.length === 1} onClick={() => { const next = removeCaptureStep(capture, selected.id); change(next); setSelectedId(next.steps[Math.min(selectedIndex, next.steps.length - 1)]!.id); }}><Trash2 size={14} /></button></div></div>
-            <div className="tk-capture-inspector-section"><label htmlFor="tk-step-title">Step title</label><input id="tk-step-title" value={selected.title} maxLength={200} onChange={(event) => patch({ title: event.target.value })} /><label htmlFor="tk-step-instruction">What should the learner do?</label><textarea id="tk-step-instruction" rows={5} value={selected.instruction} maxLength={4000} placeholder="Describe the next action in a sentence or two." onChange={(event) => patch({ instruction: event.target.value })} /><label htmlFor="tk-step-action">Advance after</label><select id="tk-step-action" value={selected.action} onChange={(event) => patch({ action: event.target.value as BrowserCaptureStep["action"] })}><option value="click">Clicking the target</option><option value="input">Entering a value</option><option value="change">Changing the target</option><option value="scroll">Scrolling</option><option value="navigate">Recorded navigation</option><option value="continue">Selecting Next</option></select><label className="tk-capture-checkbox-label"><input type="checkbox" checked={!selected.disabled} disabled={!selected.disabled && capture.steps.filter((step) => !step.disabled).length === 1} onChange={(event) => patch({ disabled: !event.target.checked })} />Include in published tutorial</label></div>
+            <div className="tk-capture-inspector-section"><label htmlFor="tk-step-title">Step title</label><input id="tk-step-title" value={selected.title} maxLength={200} onChange={(event) => patch({ title: event.target.value })} /><label htmlFor="tk-step-instruction">What should the learner do?</label><textarea id="tk-step-instruction" rows={5} value={selected.instruction} maxLength={4000} placeholder="Describe the next action in a sentence or two." onChange={(event) => patch({ instruction: event.target.value })} /><label htmlFor="tk-step-action">Advance after</label><select id="tk-step-action" value={selected.action} onChange={(event) => patch({ action: event.target.value as BrowserCaptureStep["action"], key: event.target.value === "key" ? "Enter" : undefined })}><option value="click">Clicking the target</option><option value="input">Entering a value</option><option value="change">Changing the target</option><option value="key">Pressing a key</option><option value="scroll">Scrolling</option><option value="navigate">Recorded navigation</option><option value="continue">Selecting Next</option></select>{selected.action === "key" && <label>Key<select value={selected.key} onChange={event => patch({ key: event.target.value })}>{["Enter","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"," "].map(key => <option key={key} value={key}>{key === " " ? "Space" : key}</option>)}</select></label>}<label className="tk-capture-checkbox-label"><input type="checkbox" checked={!selected.disabled} disabled={!selected.disabled && capture.steps.filter((step) => !step.disabled).length === 1} onChange={(event) => patch({ disabled: !event.target.checked })} />Include in published tutorial</label></div>
             <div className="tk-capture-inspector-section"><div className="tk-capture-section-title">Element target</div><div className="tk-capture-target-label"><MousePointer2 size={14} /><span>{captureTargetLabel(selected.target)}</span></div><button className={`tk-capture-button is-full${picking ? " is-active" : ""}`} onClick={pick}>{picking ? <X size={14} /> : <Scan size={14} />}{picking ? "Cancel selection" : selected.target ? "Change target" : "Choose target"}</button><p className="tk-capture-help">The highlight follows the actual element as the captured page scrolls.</p><details className="tk-capture-detail"><summary>Edit captured text</summary><label htmlFor="tk-target-text">Replacement text</label><textarea id="tk-target-text" value={targetText} rows={2} onChange={(event) => setTargetText(event.target.value)} placeholder="Select a text-only element or input" /><button className="tk-capture-button is-full" disabled={!selected.target} onClick={editTargetText}>Apply to captured interface</button><p className="tk-capture-help">Updates the recorded DOM for this document. Screenshots and other copies of the text need separate review.</p></details></div>
             <div className="tk-capture-inspector-section"><div className="tk-capture-section-title">Screenshot</div>{selected.screenshot ? <><button className="tk-capture-screenshot-thumbnail" onClick={() => setView("screenshot")}><img src={selected.screenshot.dataUrl} alt={selected.screenshot.alt} /></button><div className="tk-capture-screenshot-meta"><span>{selected.screenshot.width} × {selected.screenshot.height}</span><span>{selected.screenshot.provenance?.reviewedAt ? "Reviewed" : "Needs review"}</span></div><label htmlFor="tk-screenshot-alt">Image description</label><input id="tk-screenshot-alt" value={selected.screenshot.alt} maxLength={500} onChange={(event) => patch({ screenshot: { ...selected.screenshot!, alt: event.target.value } })} />
               <label htmlFor="tk-screenshot-caption">Caption (optional)</label>
               <input id="tk-screenshot-caption" value={selected.screenshot.caption ?? ""} maxLength={500}
                 onChange={(event) => patch({ screenshot: { ...selected.screenshot!, caption: event.target.value || undefined } })} />
               <div className="tk-capture-inline-actions"><button className="tk-capture-button" onClick={() => screenshotInput.current?.click()}>Replace</button><button className="tk-capture-button" onClick={() => patch({ screenshot: { ...selected.screenshot!, provenance: { engine: selected.screenshot!.provenance?.engine ?? "import", capturedAt: selected.screenshot!.provenance?.capturedAt ?? capture.createdAt, ...selected.screenshot!.provenance, reviewedAt: new Date().toISOString() } } })}><Check size={13} />Reviewed</button></div></> : <><p className="tk-capture-help">Attach a PNG for the reading guide, or keep this step as an interface-only capture.</p><button className="tk-capture-button is-full" onClick={() => screenshotInput.current?.click()}><Upload size={14} />Attach screenshot</button></>}</div>
+            <PracticeEditor key={capture.id + selected.id} capture={capture} step={selected} patch={patch} change={change} select={choose} surface={() => replay.current} run={run} />
           </aside>}
         </div>
       </>}

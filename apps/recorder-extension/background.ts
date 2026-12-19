@@ -1,3 +1,4 @@
+import { localDemo, startDemo, stopDemo } from "./advanced";
 import { CHANNEL, MAX_ALL_ASSET_BYTES, MAX_ASSET_BYTES, addWarning, type RecordingSession, type ScreenshotPreparation, type StoredStep } from "./protocol";
 import { appendChunk, getSession, listSessions, putAsset, putSession, updateSession } from "./storage";
 import { privateResourceKey, redactionRects, resourceKey, rewriteCss, safeSource } from "./privacy";
@@ -28,6 +29,7 @@ async function inject(session: RecordingSession) {
       value.status = "interrupted";
       addWarning(value, { code: "site-access", message: "Recording paused because this page could not be accessed. Open the extension on the destination site and select Resume. Browser internal pages cannot be recorded." });
     });
+    if (session.demo) await stopDemo(session.id);
     await badge("!");
     throw error;
   }
@@ -56,6 +58,7 @@ async function transition(id: string, status: "paused" | "stopped") {
     }
     catch { await report(id, "capture-disconnected", "The page disconnected before the final flush. Previously acknowledged chunks remain available."); }
   }
+  if (session.demo) await stopDemo(id);
   await updateSession(id, (value) => {
     value.status = status;
     const last = value.steps.at(-1);
@@ -67,7 +70,7 @@ async function transition(id: string, status: "paused" | "stopped") {
   await badge(status === "paused" ? "Ⅱ" : "");
 }
 
-async function start(tabId: number, title: string, screenshots: boolean, privateSelector: string) {
+async function start(tabId: number, title: string, screenshots: boolean, privateSelector: string, advanced: boolean) {
   const prior = await activeSession();
   if (prior?.status === "recording") await transition(prior.id, "paused");
   const tab = await chrome.tabs.get(tabId);
@@ -75,20 +78,31 @@ async function start(tabId: number, title: string, screenshots: boolean, private
   const now = new Date().toISOString();
   const session: RecordingSession = {
     id: crypto.randomUUID(), title: title.trim().slice(0, 120) || "Untitled recording", createdAt: now, updatedAt: now,
-    status: "recording", tabId, settings: { screenshots, privateSelector: privateSelector.slice(0, 1000), advanced: false },
+    status: "recording", tabId, settings: { screenshots, privateSelector: privateSelector.slice(0, 1000), advanced },
+    ...(advanced ? { demo: localDemo(tab.url) } : {}),
     viewport: { width: 1280, height: 720 }, pages: [], steps: [], warnings: [], eventCount: 0, eventBytes: 0,
     assetBytes: 0, screenshotBytes: 0, missingAssetOrigins: [],
   };
   await putSession(session);
   await chrome.storage.local.set({ [activeKey]: session.id });
-  await inject(session);
-  await badge("REC");
+  try {
+    if (advanced) {
+      await startDemo(session);
+      await chrome.tabs.reload(tabId, { bypassCache: true });
+    } else await inject(session);
+    await badge("REC");
+  } catch (error) {
+    await stopDemo(session.id);
+    await updateSession(session.id, draft => { draft.status = "interrupted"; });
+    throw error;
+  }
   return session.id;
 }
 
 async function resume(id: string, tabId: number) {
   const prior = await activeSession();
   if (prior?.status === "recording") await transition(prior.id, "paused");
+  if ((await getSession(id))?.demo) throw new Error("Start a new local demo capture to record another take.");
   const session = await updateSession(id, (value) => {
     value.tabId = tabId; value.status = "recording";
     addWarning(value, { code: "resumed-capture", message: "This recording contains a pause or interruption. Review the transition between recording segments in Studio." });
@@ -193,8 +207,8 @@ async function fetchAsset(sessionId: string, raw: string, depth = 0, deadline = 
       else if (/\.woff$/i.test(url.pathname)) mime = "font/woff";
       else if (/\.ttf$/i.test(url.pathname)) mime = "font/ttf";
     }
-    if (!/^(image\/(png|jpeg|webp|gif)|font\/(woff2?|ttf|otf)|text\/css)$/.test(mime)) {
-      await report(sessionId, "unsupported-asset", `A resource from ${url.origin} has an unsupported type (${mime || "unknown"}). Scripts, HTML and external SVG files are not executed or bundled by this recorder.`); return;
+    if (!/^(image\/(png|jpeg|webp|gif|svg\+xml)|font\/(woff2?|ttf|otf)|text\/css)$/.test(mime)) {
+      await report(sessionId, "unsupported-asset", `A resource from ${url.origin} has an unsupported type (${mime || "unknown"}). Scripts and HTML are not executed or bundled by this recorder.`); return;
     }
     const reader = response.body?.getReader();
     if (!reader) throw new Error("body");
@@ -216,7 +230,14 @@ async function fetchAsset(sessionId: string, raw: string, depth = 0, deadline = 
       if (current.blockedResourceKeys?.includes(privateResourceKey(child))) return false;
       if (/^https?:/.test(child)) children.push(child);
     }));
-    const dataUrl = `data:${mime};base64,${base64(content)}`;
+    let dataUrl = `data:${mime};base64,${base64(content)}`;
+    // Only store the raster. Never insert captured SVG markup into the replay.
+    if (mime === "image/svg+xml") {
+      const result = await contentMessage(session.tabId, { type: "render-svg", sessionId, dataUrl });
+      if (!result?.ok || !/^data:image\/png;base64,/.test(result.dataUrl) || result.dataUrl.length > MAX_ASSET_BYTES) throw new Error("SVG conversion failed");
+      dataUrl = result.dataUrl;
+      mime = "image/png";
+    }
     await putAsset({ id: `${sessionId}:${key.slice(key.lastIndexOf("/") + 1)}`, sessionId, url: key, mime, dataUrl, bytes: dataUrl.length });
     for (const child of children.slice(0, 120)) {
       if (Date.now() >= deadline) { await report(sessionId, "asset-time-limit", "Some resources exceeded the capture time budget. Resume the source page to collect them again, and check offline replay before sharing."); break; }
@@ -245,7 +266,7 @@ function enqueueAssets(sessionId: string, urls: string[]): Promise<unknown> {
 function checkedStep(input: unknown): StoredStep {
   if (!input || typeof input !== "object") throw new Error("Invalid tutorial step.");
   const value = input as StoredStep;
-  if (typeof value.id !== "string" || value.id.length > 120 || !Number.isFinite(value.at) || !["click", "input", "change", "continue", "navigate", "scroll"].includes(value.action)) throw new Error("Invalid tutorial step.");
+  if (typeof value.id !== "string" || value.id.length > 120 || !Number.isFinite(value.at) || !["click", "input", "change", "continue", "navigate", "scroll", "key"].includes(value.action)) throw new Error("Invalid tutorial step.");
   const step: StoredStep = { id: value.id, title: String(value.title || "Step").slice(0, 120), instruction: String(value.instruction || "Continue.").slice(0, 2000), at: value.at, action: value.action };
   if (value.target && Number.isSafeInteger(value.target.nodeId) && value.target.nodeId >= 0) step.target = {
     nodeId: value.target.nodeId,
@@ -253,6 +274,13 @@ function checkedStep(input: unknown): StoredStep {
     ...(value.target.label ? { label: String(value.target.label).slice(0, 200) } : {}),
     ...(value.target.selector ? { selector: String(value.target.selector).slice(0, 500) } : {}),
   };
+  if (step.target && value.target) {
+    if (value.target.role) step.target.role = String(value.target.role).slice(0, 100);
+    if (value.target.rect) step.target.rect = value.target.rect;
+    if (value.target.path) step.target.path = value.target.path;
+  }
+  if (value.action === "key") step.key = value.key;
+  if (value.focusNodeId !== undefined && Number.isSafeInteger(value.focusNodeId)) step.focusNodeId = value.focusNodeId;
   if (value.sourceDocumentId) step.sourceDocumentId = String(value.sourceDocumentId).slice(0, 120);
   return step;
 }
@@ -262,7 +290,7 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   const extensionPage = sender.url?.startsWith(chrome.runtime.getURL("")) === true;
   if (extensionPage) {
     if (message.type === "status") return { ok: true, active: await activeSession(), sessions: await listSessions() };
-    if (message.type === "start" && Number.isSafeInteger(message.tabId)) return { ok: true, sessionId: await start(Number(message.tabId), String(message.title || ""), message.screenshots !== false, String(message.privateSelector || "")) };
+    if (message.type === "start" && Number.isSafeInteger(message.tabId)) return { ok: true, sessionId: await start(Number(message.tabId), String(message.title || ""), message.screenshots !== false, String(message.privateSelector || ""), message.advanced === true) };
     if (message.type === "pause" || message.type === "stop") { await transition(String(message.sessionId), message.type === "pause" ? "paused" : "stopped"); return { ok: true }; }
     if (message.type === "resume" && Number.isSafeInteger(message.tabId)) { await resume(String(message.sessionId), Number(message.tabId)); return { ok: true }; }
     if (message.type === "refresh-assets") {
@@ -277,6 +305,7 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   if (message.type === "hello") {
     if (session.status !== "recording") return { ok: false };
     const source = safeSource(sender.url || "");
+    if (session.demo && session.demo.origin !== source.origin) return { ok: false };
     const viewport = message.viewport as { width?: number; height?: number; devicePixelRatio?: number } | undefined;
     const isFirstPage = session.pages.length === 0;
     await updateSession(session.id, (value) => {
@@ -330,7 +359,13 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 chrome.tabs.onUpdated.addListener((tabId, change) => {
   if (change.status !== "complete") return;
   void activeSession().then(async (session) => {
-    if (session?.status === "recording" && session.tabId === tabId) await inject(session);
+    if (session?.status === "recording" && session.tabId === tabId) {
+      if (session.demo) {
+        const tab = await chrome.tabs.get(tabId);
+        if (!tab.url || new URL(tab.url).origin !== session.demo.origin) { await transition(session.id, "stopped"); return; }
+      }
+      await inject(session);
+    }
   }).catch(() => {});
 });
 chrome.tabs.onRemoved.addListener((tabId) => {

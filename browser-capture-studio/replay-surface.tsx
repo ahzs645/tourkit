@@ -10,6 +10,10 @@ type ReplayController = ReturnType<typeof createBrowserCaptureReplay>;
 export interface CaptureReplaySurfaceHandle {
   next: () => void;
   back: () => void;
+  retry: () => void;
+  canGoBack: () => boolean;
+  getDocument: () => Document | null;
+  describe: (element: Element) => BrowserCaptureTarget | undefined;
   reset: () => void;
   seek: (index: number) => void;
   pick: (callback: (target: BrowserCaptureTarget) => void) => void;
@@ -40,16 +44,32 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
   callbacks.current = { onStepChange, onVariablesChange, onWarning, onReady, onComplete };
   const selectedRef = useRef(stepIndex);
   selectedRef.current = stepIndex;
+  // A tall recording may extend behind the instruction panel. Reveal each
+  // new target once, then leave scrolling under the learner's control.
+  function reveal(controller: ReplayController) {
+    const view = viewportRef.current;
+    const root = rootRef.current;
+    if (!view || !root) return;
+    const box = controller.getTargetRect();
+    setRect(box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null);
+    if (!box) { view.scrollTop = 0; return; }
+    const y = root.getBoundingClientRect().top - view.getBoundingClientRect().top + box.top;
+    if (y < 8 || y + box.height + 8 > view.clientHeight) view.scrollTop += y + (box.height - view.clientHeight) / 2;
+  }
   const [scale, setScale] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [rect, setRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   // Copy edits need not recreate the replay engine; structural edits must.
-  const replayKey = JSON.stringify(capture.steps.map((step) => ({ id: step.id, atMs: step.atMs, afterMs: step.afterMs, action: step.action, target: step.target, value: step.value, disabled: step.disabled })));
+  const replayKey = JSON.stringify([capture.manifest, capture.steps.map(({ title, instruction, screenshot, ...behavior }) => behavior)]);
 
   useImperativeHandle(ref, () => ({
     next: () => { controllerRef.current?.next(); },
     back: () => { controllerRef.current?.back(); },
+    retry: () => controllerRef.current?.retry(),
+    canGoBack: () => controllerRef.current?.canGoBack() ?? false,
+    getDocument: () => controllerRef.current?.getDocument() ?? null,
+    describe: element => controllerRef.current?.pickTarget(element),
     reset: () => { controllerRef.current?.reset(); },
     seek: (index) => { controllerRef.current?.seekStep(index); },
     pick: (callback) => { controllerRef.current?.beginTargetPicking(callback); },
@@ -83,7 +103,7 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
       controller = createBrowserCaptureReplay({
         ...replayOptions(), root,
         createReplayer: (events, options) => new Replayer(events as ConstructorParameters<typeof Replayer>[0], options as ConstructorParameters<typeof Replayer>[1]),
-        onStepChange: (index) => { if (active && readyForChanges) callbacks.current.onStepChange?.(index); },
+        onStepChange: (index) => { if (active && readyForChanges) { reveal(controller); callbacks.current.onStepChange?.(index); } },
         onAction: () => {
           if (active) callbacks.current.onVariablesChange?.(controller.getVariables());
         },
@@ -99,7 +119,8 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     void controller.ready.then(() => {
       if (!active) return;
       readyForChanges = true;
-      controller.seekStep(selectedRef.current);
+      if (controller.getCurrentIndex() !== selectedRef.current) controller.seekStep(selectedRef.current);
+      reveal(controller);
       setLoading(false);
       callbacks.current.onReady?.();
     }).catch((caught: unknown) => {
@@ -127,7 +148,7 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     const controller = controllerRef.current;
     if (!controller) return;
     let active = true;
-    void controller.ready.then(() => { if (active) controller.seekStep(stepIndex); }).catch(() => {});
+    void controller.ready.then(() => { if (active && controller.getCurrentIndex() !== stepIndex) controller.seekStep(stepIndex); }).catch(() => {});
     return () => { active = false; };
   }, [stepIndex]);
 
