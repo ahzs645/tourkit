@@ -51,7 +51,21 @@ export async function openLocalDemo(browser, archive, lesson) {
     return route.fulfill({ status: reply.status, contentType: "application/json", body: await reply.text() });
   });
   const page = await context.newPage();
+  // A full restart must also clear client state used before the first request.
+  await page.exposeFunction("tourkitRestartLocalDemo", () => { void reset().catch(() => {}); });
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    window.addEventListener("keydown", event => {
+      if (event.altKey && event.shiftKey && event.code === "KeyR") {
+        event.preventDefault();
+        window.tourkitRestartLocalDemo();
+      }
+    }, true);
+  });
+  const cdp = await context.newCDPSession(page);
   async function reset() {
+    await page.goto("about:blank");
+    await cdp.send("Storage.clearDataForOrigin", { origin, storageTypes: "all" });
     api.reset();
     await context.clearCookies();
     await page.goto(origin + entry);
@@ -68,7 +82,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const browser = await chromium.launch({ headless: false, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
   try {
     const { page, missing } = await openLocalDemo(browser, archive, lesson);
-    console.log("Local demo running with network access disabled. Close the page to finish.");
+    console.log("Local demo running with network access disabled. Press Alt+Shift+R to reset. Close the page to finish.");
     await page.waitForEvent("close", { timeout: 0 });
     console.log("Unmatched requests:", missing.length);
   } finally { await browser.close(); }

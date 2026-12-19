@@ -55,6 +55,11 @@ export function resolveTarget(target: BrowserCaptureTarget, doc: Document, mirro
   if (node?.nodeType === 1 && node.isConnected && (!target.path || node.getRootNode() === root)) return node as Element;
   // Imported selectors cannot run arbitrary CSS queries or choose among duplicates.
   const selector = target.selector;
+  if (!selector && target.role && target.label) {
+    const candidates = Array.from(root.querySelectorAll(controlSelector)).filter(el => roleOf(el) === target.role &&
+      (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ") === target.label);
+    return candidates.length === 1 ? candidates[0]! : null;
+  }
   if (!selector || !/^\[(?:data-tutorial-id|data-tutorial|data-testid|id)="[A-Za-z0-9_.:-]{1,100}"\]$/.test(selector)) return null;
   const matches = root.querySelectorAll(selector);
   const match = matches.length === 1 ? matches[0] : null;

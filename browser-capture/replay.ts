@@ -173,7 +173,10 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     }
     for (const binding of step()?.bindings ?? []) {
       const element = resolve(binding.target);
-      if (!element || element.childElementCount || !element.matches("span,div,p,td,th,li,strong,small,h1,h2,h3,h4,button,label,output,em,b,dd,dt")) continue;
+      if (!element || element.childElementCount || !element.matches("span,div,p,td,th,li,strong,small,h1,h2,h3,h4,h5,h6,button,label,output,em,b,dd,dt,a")) {
+        options.onWarning?.("A display binding needs a text-only label. Select a new label in Studio.");
+        continue;
+      }
       const names = [...binding.template.matchAll(/\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g)];
       if (names.every(match => variables.has(match[1]!))) element.textContent = renderTemplate(binding.template, variables);
     }

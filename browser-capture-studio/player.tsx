@@ -46,9 +46,16 @@ export function BrowserCapturePlayer({ capture, className = "" }: BrowserCapture
       {complete ? <><span className="tk-capture-complete-icon"><Check size={22} /></span><div className="tk-capture-lesson-copy"><span className="tk-capture-eyebrow">Walkthrough complete</span><h2>You have reached the end.</h2><p>You can reset the tutorial to practice again.</p></div><button className="tk-capture-button is-primary" onClick={reset}>Practice again</button></> : <>
         <div className="tk-capture-step-number">{position + 1}</div>
         <div className="tk-capture-lesson-copy"><span className="tk-capture-eyebrow">Step {position + 1} of {active.length}</span><h2>{step?.title}</h2><p>{step?.instruction}</p>{notice && <span role="status" className="tk-capture-player-notice">{notice} <button className="tk-capture-text-button" onClick={() => replay.current?.retry()}>Retry step</button></span>}</div>
-        <div className="tk-capture-lesson-actions"><button className="tk-capture-button" aria-label={watch ? "Pause demonstration" : "Watch demonstration"} onClick={() => setWatch((value) => !value)}>{watch ? <Pause size={15} /> : <Play size={15} />}{watch ? "Pause" : "Watch"}</button><button className="tk-capture-button is-icon" aria-label="Previous step" disabled={!hasBack} onClick={() => replay.current?.back()}><ArrowLeft size={17} /></button><button className="tk-capture-button is-primary" onClick={next}>{last && (!step?.nextStepId || watch) ? "Finish" : "Next"}<ArrowRight size={16} /></button></div>
+        <div className="tk-capture-lesson-actions"><button className="tk-capture-button" aria-label={watch ? "Pause demonstration" : "Watch demonstration"} onClick={() => setWatch((value) => !value)}>{watch ? <Pause size={15} /> : <Play size={15} />}{watch ? "Pause" : "Watch"}</button><button className="tk-capture-button is-icon" aria-label="Previous step" disabled={!hasBack} onClick={() => replay.current?.back()}><ArrowLeft size={17} /></button><button className="tk-capture-button is-primary" onClick={next}>{(!watch && step?.finishOnSuccess) || (last && (!step?.nextStepId || watch)) ? "Finish" : "Next"}<ArrowRight size={16} /></button></div>
       </>}
     </section>
+    {!complete && step?.screenshot && <details key={step.id} className="tk-capture-reference" onToggle={event => { if (event.currentTarget.open) setWatch(false); }}>
+      <summary>View recorded screenshot</summary>
+      <figure>
+        <img loading="lazy" src={step.screenshot.dataUrl} alt={step.screenshot.alt} />
+        <figcaption>{step.screenshot.caption || "Recorded appearance. This image may show the result after the action."}</figcaption>
+      </figure>
+    </details>}
     <footer className="tk-capture-player-footer">Captured interface · Interactions follow the recorded workflow</footer>
   </div>;
 }

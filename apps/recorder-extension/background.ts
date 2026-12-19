@@ -344,6 +344,7 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   }
   if (message.type === "warning") { await report(session.id, String(message.code).slice(0, 80), String(message.message).slice(0, 1000)); return { ok: true }; }
   if (message.type === "fatal") {
+    if (session.demo) await stopDemo(session.id);
     await updateSession(session.id, (value) => { value.status = "interrupted"; addWarning(value, { code: "persistence-failed", message: String(message.message).slice(0, 1000) }); });
     await badge("!"); return { ok: true };
   }
@@ -371,6 +372,7 @@ chrome.tabs.onUpdated.addListener((tabId, change) => {
 chrome.tabs.onRemoved.addListener((tabId) => {
   void activeSession().then(async (session) => {
     if (session?.tabId === tabId && session.status === "recording") {
+      if (session.demo) await stopDemo(session.id);
       await updateSession(session.id, (value) => { value.status = "interrupted"; addWarning(value, { code: "tab-closed", message: "The source tab closed. Acknowledged data is saved; resume on the source site to continue." }); });
       await badge("!");
     }

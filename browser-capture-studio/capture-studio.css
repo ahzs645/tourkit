@@ -26,3 +26,8 @@
 .tk-capture-practice p{color:#52617b;line-height:1.5}
 .tk-capture-player-notice{color:#85430b;font-size:13px}
 .tk-capture-player-notice .tk-capture-text-button{font-weight:600;color:#5240a6;text-decoration:underline}
+.tk-capture-reference{padding:0 28px 16px;color:#514494;font-size:14px}
+.tk-capture-reference summary{cursor:pointer;font-weight:600}
+.tk-capture-reference figure{margin:14px 0 0}
+.tk-capture-reference img{display:block;max-width:100%;height:auto;border:1px solid var(--tk-border);border-radius:8px}
+.tk-capture-reference figcaption{color:var(--tk-muted);margin-top:8px}

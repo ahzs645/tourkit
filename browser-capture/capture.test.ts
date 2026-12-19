@@ -4,6 +4,9 @@ import { exportBrowserCaptureZip, importBrowserCapture } from "./archive";
 import { BROWSER_CAPTURE_CSP, sanitizeCaptureEventsForReplay } from "./sanitize";
 import { captureDuration, parseBrowserCapture, sanitizeCaptureSourceUrl, serializeBrowserCapture } from "./validation";
 import type { BrowserCapturePackage, JsonValue } from "./types";
+import { checkpointEvents, checkpointIndex } from "./checkpoint";
+import { destination, entryStep, passes, renderTemplate } from "./practice";
+import { captureCoverage } from "./coverage";
 
 const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=";
 function fixture(): BrowserCapturePackage {
@@ -172,5 +175,48 @@ describe("safe DOM replay copy", () => {
     ]);
     expect(result.every((event) => event.type === 5)).toBe(true);
     expect(JSON.stringify(result)).not.toContain("drawImage");
+  });
+});
+
+describe("recorded practice", () => {
+  it("includes an exact snapshot and excludes the effects of the same-millisecond click", () => {
+    const { events, steps, viewport } = fixture();
+    events.splice(2, 0, { ...events[1]! }, { type: 3, timestamp: 1001, data: { source: 0 } });
+    const step = { ...steps[0]!, atMs: 1 };
+    expect(checkpointIndex(events, 1, step)).toBe(2);
+    expect(checkpointIndex(events, 1, { ...step, snapshotIndex: 1 })).toBe(1);
+    expect(checkpointIndex(events, 1)).toBe(3);
+    expect(checkpointIndex(events, 0)).toBe(1);
+    const { timeline, offset } = checkpointEvents(events, 2, viewport);
+    expect(timeline.map(event => event.type)).toEqual([4, 2, 5]);
+    expect(offset).toBe(1);
+    expect(timeline[1]).not.toBe(events[2]);
+  });
+  it("routes success, error, retry and Watch separately and diagnoses inaccessible paths", () => {
+    const capture = fixture();
+    const first = capture.steps[0]!;
+    first.variable = "title";
+    first.nextStepId = "saved";
+    first.condition = { variable: "title", operator: "required", message: "Try again" };
+    capture.steps.push({ ...first, condition: { ...first.condition }, id: "fix" }, {id:"saved",action:"continue",title:"Result",instruction:"Finish",atMs:1000});
+    const values = new Map([["title", "  "]]);
+    expect(destination(capture.steps, 0, values, true)).toMatchObject({index:0,blocked:true,message:"Try again"});
+    expect(captureCoverage(capture).findings.join(" ")).toContain("unreachable");
+    first.condition.otherwise = "fix";
+    expect(destination(capture.steps, 0, values, true)).toMatchObject({index:1,message:"Try again"});
+    values.set("title","City guide");
+    expect(destination(capture.steps, 0, values, true).index).toBe(2);
+    expect(destination(capture.steps, 0, values, false).index).toBe(1);
+    expect(passes({ variable:"title",operator:"contains",expected:"guide" },values)).toBe(true);
+    expect(passes({ variable:"title",operator:"equals",expected:"City" },values)).toBe(false);
+    expect(passes({ variable:"title",operator:"minLength",expected:"11" },values)).toBe(false);
+    expect(renderTemplate("Saved {{title}}",values)).toBe("Saved City guide");
+    capture.manifest = {mode:"interface",requires:["rrweb"],entryStepId:"fix"};
+    expect(entryStep(parseBrowserCapture(capture))).toBe(1);
+    first.snapshotIndex = 3;
+    expect(() => parseBrowserCapture(capture)).toThrow("snapshot reference");
+    delete first.snapshotIndex;
+    first.nextStepId = "missing";
+    expect(() => parseBrowserCapture(capture)).toThrow("branch destination");
   });
 });

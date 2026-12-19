@@ -67,6 +67,7 @@ export interface BrowserCaptureStep {
   variable?: string;
   condition?: CaptureCondition;
   nextStepId?: string;
+  finishOnSuccess?: boolean;
   bindings?: CaptureBinding[];
   links?: CaptureLink[];
 }
@@ -101,13 +102,13 @@ export interface BrowserCapturePackage {
   updatedAt: string;
   engine: { name: "rrweb"; version: string };
   viewport: { width: number; height: number; devicePixelRatio?: number };
-  /** Masked does not mean synthetic, anonymous, or safe to publish. */
   manifest?: {
     mode: "interface" | "interface-with-fixtures";
     entryStepId?: string;
     requires: string[];
   };
   services?: CaptureServices;
+  /** Masked does not mean synthetic, anonymous, or safe to publish. */
   privacy: { mode: "masked" | "reviewed" | "unreviewed"; notes?: string };
   pages?: BrowserCapturePage[];
   events: BrowserCaptureEvent[];

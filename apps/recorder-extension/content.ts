@@ -55,11 +55,17 @@ function installRecorder() {
     } catch { return true; }
     return false;
   }
+  // chrome.dom accepts HTMLElement only. Inline SVG and MathML elements
+  // are common descendants of buttons and must never abort recording.
+  function shadowRootOf(element: Element) {
+    return element instanceof HTMLElement ? chrome.dom?.openOrClosedShadowRoot(element) : null;
+  }
   function inspectOpaqueContent() {
     for (const frame of document.querySelectorAll("iframe,frame")) {
       try {
         const child = (frame as HTMLIFrameElement).contentDocument;
         if (!child || !child.documentElement) throw new Error("opaque");
+        report("nested-frame", "Check the reconstructed frame before sharing. Record important actions inside it separately or link to a recorded outcome. Frame pixels are masked.");
       } catch {
         frame.setAttribute("data-tourkit-capture-blocked", ""); blockedHosts.add(frame);
         report("opaque-frame", "A cross-origin or restricted frame was excluded and covered in screenshots. Record its site separately if this content is part of the tutorial.");
@@ -69,7 +75,7 @@ function installRecorder() {
     // deliberately marks them rather than claiming to reconstruct their contents.
     for (const element of document.querySelectorAll("*")) {
       if (element === indicator || indicator?.contains(element)) continue;
-      if (!element.shadowRoot && chrome.dom?.openOrClosedShadowRoot(element as HTMLElement)) {
+      if (!element.shadowRoot && shadowRootOf(element)) {
         element.setAttribute("data-tourkit-capture-blocked", ""); blockedHosts.add(element);
         report("closed-shadow-root", "A closed Shadow DOM component was replaced with a placeholder. Its pixels are masked in screenshots.");
       }
@@ -130,7 +136,7 @@ function installRecorder() {
         if (parent === indicator) continue;
         privateNodes.add(parent);
         for (const child of parent.querySelectorAll("*")) privateNodes.add(child);
-        const shadow = parent.shadowRoot ?? chrome.dom?.openOrClosedShadowRoot(parent as HTMLElement);
+        const shadow = parent.shadowRoot ?? shadowRootOf(parent);
         if (shadow) for (const child of shadow.querySelectorAll("*")) privateNodes.add(child);
       }
       for (const node of privateNodes) {
@@ -232,7 +238,7 @@ function installRecorder() {
         for (const box of element.getClientRects()) if (box.width && box.height) result.push({ x: box.x + offsetX, y: box.y + offsetY, width: box.width, height: box.height });
         if (descendants) {
           for (const child of element.querySelectorAll("*")) cover(child);
-          const shadow = element.shadowRoot ?? chrome.dom?.openOrClosedShadowRoot(element as HTMLElement);
+          const shadow = element.shadowRoot ?? shadowRootOf(element);
           if (shadow) for (const child of shadow.querySelectorAll("*")) cover(child);
         }
       };
@@ -241,7 +247,7 @@ function installRecorder() {
       }
       for (const element of root.querySelectorAll("*")) {
         if (element.shadowRoot) visit(element.shadowRoot, offsetX, offsetY);
-        else if (chrome.dom?.openOrClosedShadowRoot(element as HTMLElement)) {
+        else if (shadowRootOf(element)) {
           cover(element, true);
         }
         if (element instanceof HTMLIFrameElement) {
@@ -357,6 +363,7 @@ function installRecorder() {
     await flush();
     const initialId = crypto.randomUUID();
     currentStepId = initialId;
+    record.addCustomEvent("tourkit-before", { stepId: initialId });
     await send({ type: "step", step: { id: initialId, title: config.isFirstPage ? "Start here" : "Continue on this page", instruction: "Review this screen, then continue.", action: config.isFirstPage ? "continue" : "navigate", at: lastSnapshotAt, sourceDocumentId: documentId } });
     void collectAssets();
     if (settings.screenshots) void send({ type: "screenshot", stepId: initialId, captureRevision: revision }).catch(() => {});

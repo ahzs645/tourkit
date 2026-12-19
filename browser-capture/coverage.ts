@@ -13,11 +13,11 @@ export function captureControls(doc: Document, step: BrowserCaptureStep, describ
     for (const el of root.querySelectorAll("*")) {
       if (el.shadowRoot) visit(el.shadowRoot);
       if (el.tagName === "IFRAME" && (el as HTMLIFrameElement).contentDocument) visit((el as HTMLIFrameElement).contentDocument!);
-      if (!el.matches(controlSelector) || !el.getClientRects().length) continue;
+      if (!el.matches(controlSelector) || !el.getClientRects().length || el.ownerDocument.defaultView?.getComputedStyle(el).visibility === "hidden") continue;
       const target = describe(el);
       if (!target) continue;
       const matches = (ref?: BrowserCaptureTarget) => ref?.nodeId === target.nodeId && (!ref.documentId || ref.documentId === target.documentId);
-      const status = step.links?.some(link => matches(link.target)) ? "Linked"
+      const status = el.matches(":disabled") ? "Unavailable" : step.links?.some(link => matches(link.target)) ? "Linked"
         : matches(step.target) && (step.condition || step.variable) ? "Simulated"
         : matches(step.target) && step.nextStepId ? "Linked"
         : matches(step.target) && step.action !== "continue" ? "Recorded" : "Unavailable";
@@ -33,6 +33,7 @@ export function captureCoverage(capture: BrowserCapturePackage) {
   const active = new Set(capture.steps.filter(step => !step.disabled).map(step => step.id));
   const defined = new Set(capture.steps.filter(step => !step.disabled).map(step => step.variable).filter(Boolean));
   const findings = capture.warnings.map(item => item.message);
+  const byId = new Map(capture.steps.map((s, index) => [s.id, index]));
   const reachable = new Set<string>();
   const pending = [entryStep(capture)];
   while (pending.length) {
@@ -40,9 +41,9 @@ export function captureCoverage(capture: BrowserCapturePackage) {
     const step = capture.steps[index];
     if (!step || step.disabled || reachable.has(step.id)) continue;
     reachable.add(step.id);
-    if (!step.nextStepId) pending.push(capture.steps.findIndex((item, at) => at > index && !item.disabled));
+    if (!step.nextStepId && !step.finishOnSuccess) pending.push(capture.steps.findIndex((item, at) => at > index && !item.disabled));
     for (const id of [step.nextStepId, step.condition?.otherwise, ...(step.links ?? []).map(link => link.stepId)]) {
-      if (id) pending.push(capture.steps.findIndex(item => item.id === id));
+      if (id) pending.push(byId.get(id) ?? -1);
     }
   }
   for (const step of capture.steps) {

@@ -20,6 +20,7 @@ export function destination(steps: BrowserCaptureStep[], index: number, variable
   const next = steps.findIndex((candidate, at) => at > index && !candidate.disabled);
   if (!practice || !step) return { index: next };
   const invalid = step.condition && !passes(step.condition, variables);
+  if (!invalid && step.finishOnSuccess) return { index: -1 };
   const target = invalid ? step.condition?.otherwise : step.nextStepId;
   const message = invalid ? step.condition?.message || "Check your answer and try again." : "";
   if (invalid && !target) return { index, message, blocked: true };

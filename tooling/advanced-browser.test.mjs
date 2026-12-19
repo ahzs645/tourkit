@@ -103,10 +103,22 @@ test("local demo packages startup resources and public JSON, then runs the front
   await recording.close();
   await stop();
   browser = await chromium.launch(options);
+  demo.sockets = { "/news": [{city:"Accra"}] };
+  demo.eventStreams = { "/events": [{count:2}] };
   const {page,reset,missing} = await openLocalDemo(browser,demo,capture);
   await workflow(page);
+  await page.evaluate(() => localStorage.setItem("demo", "stale"));
   await reset();
+  assert.equal(await page.evaluate(() => localStorage.getItem("demo")), null);
   await workflow(page);
+  const streamed = await page.evaluate(async () => {
+    const first = stream => new Promise((resolve, reject) => {
+      stream.onmessage = event => { stream.close(); resolve(JSON.parse(event.data)); };
+      stream.onerror = () => reject(new Error("Could not replay local event"));
+    });
+    return Promise.all([first(new EventSource("/events")), first(new WebSocket("ws://" + location.host + "/news"))]);
+  });
+  assert.deepEqual(streamed, [{count:2},{city:"Accra"}]);
   assert.equal(await page.evaluate(async()=> (await fetch("/unknown")).status),501);
   assert.ok(missing.some(url=>url.endsWith("/unknown")));
   const bundle = await build({stdin:{contents:"import {guideCapturedLesson} from './browser-capture/live';window.guide=guideCapturedLesson;",resolveDir:root},bundle:true,write:false});

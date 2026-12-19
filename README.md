@@ -203,7 +203,9 @@ no account or server is required. Its dashboard can download a `.tourkit` packag
 The existing application Studio includes **Import captured website**. The
 standalone editor in `dist-capture-studio/` accepts the same file. Both let you
 change step instructions and order, select a different target in the captured
-DOM, change captured text and replace screenshots. **Save package** preserves
+DOM, change captured text and replace screenshots. **Practice behavior**
+adds named inputs, validation, branches, recovery, text bindings and control
+coverage. Open `dist-capture-studio/studio.html` for the single-file editor. **Save package** preserves
 editable data. **Interactive HTML** includes the player, captured states and
 bundled assets in one file.
 
@@ -604,6 +606,7 @@ npm run build          # dist/: ESM, declarations, styles.css, build manifest
 npm run build:examples # the six application examples
 npm run build:capture-studio # standalone captured-website editor
 npm run package:extension   # unpacked Chrome extension and ZIP
+npm run package:advanced    # separate local demo recorder with debugger access
 npm run build:site     # examples plus landing page under site/
 npx playwright install chromium
 npm run test:browser   # Studio, library, review and native-capture acceptance

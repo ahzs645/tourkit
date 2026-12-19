@@ -90,7 +90,7 @@ function packageSchema(limits: BrowserCaptureLimits) {
       afterMs: time.optional(), action: z.enum(["click", "input", "change", "scroll", "navigate", "continue", "key"]),
       key: z.enum(["Enter", "Escape", "ArrowUp", "ArrowDown", "ArrowRight", "ArrowLeft", "Tab", " "]).optional(),
       focusNodeId: z.number().int().nonnegative().optional(),
-      variable: variable.optional(), nextStepId: id.optional(),
+      variable: variable.optional(), nextStepId: id.optional(), finishOnSuccess: z.boolean().optional(),
       condition: z.strictObject({
         variable, operator: z.enum(["required", "equals", "contains", "minLength"]),
         expected: z.string().max(2000).optional(), message: z.string().max(500).optional(), otherwise: id.optional(),
@@ -170,6 +170,7 @@ export function parseBrowserCapture(input: unknown, overrides: Partial<BrowserCa
   if (!hasSnapshot) throw new Error("Capture needs at least one full DOM snapshot.");
   const duration = captureDuration(capture);
   for (const step of capture.steps) {
+    if (step.finishOnSuccess && step.nextStepId) throw new Error("A step cannot both finish and route to another step.");
     if (step.action === "key" && !step.key) throw new Error("Keyboard actions require a key.");
     for (const destination of [step.nextStepId, step.condition?.otherwise, ...(step.links ?? []).map(link => link.stepId)]) {
       if (destination && !stepIds.has(destination)) throw new Error("Unknown branch destination " + destination);

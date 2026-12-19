@@ -49,6 +49,7 @@ function observed(source: chrome.debugger.Debuggee, method: string, data?: objec
   const { requestId, request, response, encodedDataLength } = data as NetworkEvent;
   if (method === "Network.requestWillBeSent" && request) {
     run.requests.delete(requestId);
+    if (!request.url.startsWith(run.origin + "/")) return;
     const path = demoPath(request.url, run.origin);
     if (!path || run.requests.size >= 100 || !/^(GET|POST|PUT|PATCH|DELETE)$/.test(request.method) ||
         header(request.headers, "authorization") || header(request.headers, "cookie") ||

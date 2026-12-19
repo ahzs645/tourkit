@@ -15,7 +15,8 @@ export function checkpointIndex(events: BrowserCaptureEvent[], atMs: number, ste
       if (events[i]!.type === 2) return i;
     }
   }
-  if (!events.slice(0, end + 1).some(event => event.type === 2)) end = events.findIndex(event => event.type === 2);
+  const firstFull = events.findIndex(event => event.type === 2);
+  if (end < firstFull) end = firstFull;
   return end;
 }
 

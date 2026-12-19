@@ -74,6 +74,13 @@ portable handoff. The bundled extension editor reads its own recordings locally.
 | Change target | A selected real DOM node, its document identity and useful fallback metadata |
 | Edit captured text | A leaf text/input edit applied to matching recorded nodes in that document segment |
 | Replace screenshot, description, review | The publishable screenshot and its review state |
+| Inputs and outcomes | A named field, a check, destinations for success and failure, or an explicit finish |
+| Show a learner’s answer | A text-only template on a selected label |
+| Link another control | An alternate route from the current screen |
+| Interaction coverage | A downloadable inventory of visible controls, package warnings and unreachable steps |
+| Join or replace a recording | Append an alternate path or swap in one recorded screen |
+| Simulated API data | Validated JSON fixtures or stateful demo collections |
+| Redact a copy | A separate package with an exact phrase removed, assets and screenshots omitted |
 | Practice / Watch, Back / Next, Reset | Preview of element-triggered progression, timed playback and deterministic restart |
 
 The editor autosaves valid edits in browser IndexedDB. A **Resume saved edits**
@@ -100,9 +107,36 @@ Save the edited `.tourkit` package and run `npm run export:video -- lesson.tourk
 | Markdown guide | Instructions and screenshot references/data | Documentation workflows |
 
 Capture exports do not include editor-only original screenshot backup pixels.
-The capture editor's current document export menu is HTML/Markdown; the existing
-semantic lesson editor retains its PDF/DOCX/PPTX/GIF/SCORM exporters. A capture is
-not silently converted into a semantic lesson to access those formats.
+Capture Studio also exports Word and PDF reading guides. Interactive HTML
+omits the editor's API fixtures. A portable package retains the event history,
+including deleted steps and replaced takes. Treat the entire package as sensitive.
+
+## Author a practice path
+
+1. Open `dist-capture-studio/studio.html` after `npm run build:capture-studio`.
+   This file includes the editor and player and can work offline. Import a capture.
+2. On an input or change step, open **Inputs and outcomes**, enter a variable
+   name such as `title` and apply it. Selects use their visible option text.
+3. On Save, check `title` with **Has a value**. Set **On success** to the result
+   and **On error** to a correction step. Give the correction input the same
+   variable name. A proposed required check only takes effect after acceptance.
+4. Pick a text-only label on the result screen and enter `{{title}} / {{category}}`.
+   Only named variables are substituted. Values are rendered as plain text.
+5. To join a second path, record it at the same viewport size, append it and
+   link a control or outcome to its entry step. Appending preserves the old
+   finish. Replacing a screen preserves its title and outcomes. Re-select any
+   alternate links or bindings that depended on the original nodes.
+6. Inspect **Interaction coverage** on each important screen. It checks visible
+   reconstructed controls and the authored graph. It cannot enumerate routes
+   that never appeared. Practice both outcomes before sharing. **Previous**
+   follows the actual path. **Retry** clears the current answer. **Watch** follows
+   the included steps in sequence. Reset clears all practice values and history.
+
+Exact redaction removes literal text in JSON string values, including repeated
+rendered copies and fixture values. It discards bundled assets and screenshots.
+Review variants, split text, attributes, paths and remaining data separately.
+A redacted package can lose styles and images. Re-record with synthetic data
+when a clean copy cannot be confirmed.
 
 ## How interaction works without the original backend
 
@@ -171,11 +205,63 @@ reads, create, update, delete, required-field checks and declared-field search.
 Snapshots are defensive copies; cookies, redirects and authorization headers
 are not synthesized by the service adapter.
 
-This adapter does not automatically attach to arbitrary captured JavaScript,
-intercept all XHR/workers/WebSockets, derive server logic or create fixture rules
-from intercepted private network traffic. The extension does not request the
-`debugger` permission or export API responses. Original-JavaScript app archiving
-would require a separate capture/runtime design and explicit origin handling.
+An explicit GraphQL fixture can replace `request.body` with
+`"graphql": {"operationName":"Places","variables":{"page":1}}`. This matches
+the name and exact JSON variables. It does not parse or execute a query.
+
+## Advanced capture for a local demo
+
+Use only an application you control with synthetic data in a clean profile.
+Build with `npm run package:advanced` and load `dist-extension-advanced` as an
+unpacked extension. This separate build requests Chrome's debugger permission.
+
+1. Serve the demo on `http://127.0.0.1:PORT/`. Send the response header
+   `X-TourKit-Demo: public` only on approved static files and demo JSON.
+   Do not mark private routes, credentialed services or real records public.
+2. Enable **Record my local demo and reload this tab** before starting.
+   The recorder attaches before reload. It stores supported public resources
+   and JSON exchanges in a separate archive. Small POST, PUT, PATCH and
+   DELETE bodies can include submitted synthetic values. The DOM mask does
+   not remove them from the JSON. Headers and cookies are never fixture fields.
+3. Stop, inspect the capture notes, then choose **Save trusted demo archive**.
+   Save the .tourkit package to edit its JSON fixtures in Studio. The archive
+   includes executable frontend code. Treat it like source code and review
+   it separately. Only open a trusted archive you created yourself.
+4. From this checkout with Playwright Chromium installed, run
+   `npm run replay:demo -- --trust-local-demo local-demo.json`. Optionally add
+   a reviewed `.tourkit` path to supply edited services. Press Alt+Shift+R to
+   reset the client and service state. Close the window to finish.
+
+The local runner intercepts browser requests before navigation, blocks service
+workers and runs with browser networking disabled. It serves the recorded
+files and simulates fetch and XHR. Unhandled API calls return 501. Exact
+fixtures are single-use in capture order. Use collections for new values.
+Optional archive fields `eventStreams` and `sockets` map paths to arrays of
+JSON messages, for example `"sockets":{"/news":[{"city":"Accra"}]}`. These
+replay finite sequences. Timing, real-time protocols and unvisited resources
+require application-specific work. The archive is limited to 500 files and
+500 fixtures with a combined budget of about 12 MB. It is not a security
+sandbox for untrusted programs.
+
+## Use one capture in an owned application
+
+```ts
+import { guideCapturedLesson } from "tourkit/browser-capture";
+const guide = guideCapturedLesson(capture, {
+  document,
+  restore(step, reason) {
+    if (reason === "reset") simulator.reset();
+    demo.showScreen(step.id);
+  },
+});
+// Call guide.destroy() when leaving the application.
+```
+
+The host renders the current state and handles real actions. Use unique
+`data-tutorial-id` values or provide `find(target)` for custom widgets or frames.
+Supply a real restore callback for Back, Retry and Reset. The controller only
+observes actions and displays guidance. Wire the simulator into the demo client
+before startup. Never connect practice submissions to a live service.
 
 ## Embedding Capture Studio or the learner
 
@@ -212,7 +298,7 @@ archive entries, expanded sizes, checksums and nested JSON have bounded limits.
 
 ## Permissions, privacy and practical limits
 
-The shipped manifest requests `activeTab`, `scripting`, `storage` and `downloads`.
+The standard manifest requests `activeTab`, `scripting`, `storage` and `downloads`.
 Installation grants no permanent all-sites access. Optional per-origin access is
 requested when assets need it. CSS/images/fonts are fetched without credentials;
 resources that cannot be bundled produce capture notes. Recorded resource URLs
@@ -233,7 +319,7 @@ synthetic data. There is no upload service in this implementation.
 | Shadow DOM | Open roots depend on rrweb support; closed components become placeholders |
 | Canvas/WebGL/media | No general editable reconstruction; supported visible appearance may be available in screenshots |
 | Screenshots | Visible viewport, after-action timing, bounded rate and size; stale captures can be omitted |
-| Assets | Bounded CSS, PNG/JPEG/GIF/WebP and fonts; external SVG, source scripts and HTML assets are excluded |
+| Assets | CSS, raster images, fonts and external SVG converted to PNG where decoding succeeds. The DOM player excludes original scripts and HTML assets. |
 | Capture budgets | 40 MiB events, 12 MiB assets, 2 MiB per asset, 10 MiB screenshots; additional package limits apply |
 | Learner behavior | Visited/authored states and local field values; no inferred unseen application logic |
 | Persistence | Local browser storage; export before clearing data or uninstalling |
@@ -244,6 +330,8 @@ contains additional operational details. Inspect capture notes and preview the
 offline tutorial before sharing it.
 
 ## Verification
+
+Use `npm run package:advanced && npm run test:advanced:browser` for the local demo build.
 
 ```sh
 npm run check

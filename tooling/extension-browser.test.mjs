@@ -88,7 +88,10 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
     const logo = new Image();
     logo.src = "/logo.svg";
     logo.alt = "Demo logo";
-    document.body.append(privateBlock, secret, logo);
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("width", "18");
+    icon.setAttribute("height", "18");
+    document.body.append(privateBlock, secret, logo, icon);
     return logo.decode();
   }, privateImage);
   const tabId = await dashboard.evaluate(async (origin) => (await chrome.tabs.query({ url: `${origin}/*` }))[0].id, origin);

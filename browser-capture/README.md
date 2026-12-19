@@ -99,7 +99,16 @@ The final expected action seeks to its `afterMs` result before invoking
 `onComplete`. Disabled steps are skipped during next/back, and step order is the
 authored array order; it does not have to be chronological. Explicitly seeking a
 disabled step remains available for editing. Reset clears learner values and
-restores the first enabled checkpoint.
+restores the enabled manifest entry or the first included checkpoint.
+
+An optional `snapshotIndex` selects the precise pre-action full snapshot in
+recordings with millisecond ties. The player rebuilds a bounded timeline from
+that snapshot. Older files use the last exact full snapshot or the latest
+preceding snapshot plus mutations. `variable`, `condition`, `nextStepId`,
+`finishOnSuccess`, `links` and `bindings` describe the practice path. See
+[the authoring guide](../CHROME_RECORDER.md#author-a-practice-path) for an
+example. The optional services record holds JSON fixtures and collections for
+an owned app. Only the separate local archive can contain executable files.
 
 ## Isolation and privacy
 

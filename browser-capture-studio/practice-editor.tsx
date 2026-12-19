@@ -56,7 +56,7 @@ export function PracticeEditor({ capture, step, patch, change, select, surface, 
         <button className="tk-capture-button" disabled={Boolean(name && (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name) || ["constructor","prototype"].includes(name)))} onClick={() => patch({ variable: name || undefined })}>Apply variable</button>
         <label>Required answer (optional)<input value={step.value ?? ""} onChange={event => patch({ value: event.target.value || undefined })} /></label>
       </>}
-      <label>On success<select value={step.nextStepId ?? ""} onChange={event => patch({ nextStepId: event.target.value || undefined })}><option value="">Next included step</option>{options}</select></label>
+      <label>On success<select value={step.finishOnSuccess ? "#finish" : step.nextStepId ?? ""} onChange={event => patch({ nextStepId: event.target.value === "#finish" ? undefined : event.target.value || undefined, finishOnSuccess: event.target.value === "#finish" || undefined })}><option value="">Next included step</option><option value="#finish">Finish this path</option>{options}</select></label>
       <label>Check variable<select value={condition?.variable ?? ""} onChange={event => patch({ condition: event.target.value ? { variable: event.target.value, operator: "required" } : undefined })}><option value="">No validation</option>{variables.map(v => <option key={v}>{v}</option>)}</select></label>
       {!field && !variables.length && <p>Give a previous input or change step a variable name to validate it here.</p>}
       {condition && <>
@@ -70,7 +70,9 @@ export function PracticeEditor({ capture, step, patch, change, select, surface, 
       <p>Pick a text-only label on this screen. Use double braces around a variable name, such as {"{{title}}"}.</p>
       {step.bindings?.map((binding, i) => <div key={i}><label>{binding.target.label || "Text"}<input maxLength={4000} value={binding.template} onChange={event => patch({ bindings: step.bindings!.map((b, index) => index === i ? { ...b, template: event.target.value } : b) })}/></label>
         <button className="tk-capture-text-button" onClick={() => patch({ bindings: step.bindings!.filter((_, index) => index !== i) })}>Remove binding</button></div>)}
-      <button className="tk-capture-button" disabled={!variables.length} onClick={() => select(target => patch({ bindings: [...(step.bindings ?? []), { target, template: "{{" + variables[0] + "}}" }] }))}>Pick display text</button>
+      <button className="tk-capture-button" disabled={!variables.length} onClick={() => select(target => {
+        patch({ bindings: [...(step.bindings ?? []), { target, template: "{{" + variables[0] + "}}" }] });
+      })}>Pick display text</button>
       <p>{variables.length ? "Available inputs · " + variables.join(", ") : "Name an input first."}</p>
     </details>
     <details><summary>Link another control</summary>
@@ -86,7 +88,7 @@ export function PracticeEditor({ capture, step, patch, change, select, surface, 
       <button className="tk-capture-text-button" onClick={() => downloadCaptureFile(new Blob([JSON.stringify({ ...coverage, stepId: step.id, controls }, null, 2)], {type:"application/json"}), "step-coverage.json")}>Save screen report</button>
     </details>
     <details><summary>Join or replace a recording</summary>
-      <p>Record a second take at the same viewport size. Import it here to append a branch or replace this step’s screen. The editable file retains both histories.</p>
+      <p>Link appended steps using On success, On error or Link another control. Record a second take at the same viewport size. Import it here to append a branch or replace this step’s screen. The editable file retains both histories.</p>
       <input type="file" aria-label="Import another take" accept=".tourkit,.json,.zip" onChange={event => { const file = event.target.files?.[0]; if (file) void run(async () => { const loaded = await importBrowserCapture(file); setTake(loaded); setFrom(loaded.steps[0]?.id ?? ""); }); }} />
       {take && <>
         <button className="tk-capture-button" onClick={() => run(async () => change(joinRecording(capture, take)))}>Append all steps</button>

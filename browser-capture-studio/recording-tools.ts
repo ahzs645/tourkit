@@ -43,14 +43,20 @@ export function joinRecording(base: BrowserCapturePackage, take: BrowserCaptureP
     if (duplicate && duplicate.dataUrl !== asset.dataUrl) throw new Error("A resource changed between recordings. Capture both paths with the same assets.");
     if (!duplicate) assets.push({ ...asset, id: prefix + "-asset-" + assets.length });
   }
+  const last = base.steps.findLastIndex(item => !item.disabled);
   const steps = replace ? base.steps.map(original => {
     if (original.id !== replace.id) return original;
     const replacement = imported.find(step => step.id === idMap.get(replace.from));
     if (!replacement) throw new Error("Select a replacement step.");
-    const { links, bindings, condition, nextStepId, variable, disabled, value, ...state } = replacement;
+    const { links, bindings, condition, nextStepId, finishOnSuccess, variable, disabled, value, ...state } = replacement;
     const result = { ...state, id: original.id, title: original.title, instruction: original.instruction };
-    return { ...result, ...Object.fromEntries(["condition", "variable", "value", "nextStepId", "disabled"].filter(key => key in original).map(key => [key, original[key as keyof BrowserCaptureStep]])) };
-  }) : [...base.steps, ...imported];
+    return { ...result, ...Object.fromEntries(["condition", "variable", "value", "nextStepId", "finishOnSuccess", "disabled"].filter(key => key in original).map(key => [key, original[key as keyof BrowserCaptureStep]])) };
+  }) : [...base.steps.map((step, index) => {
+    // An appended take is a separate path until explicitly linked. Preserve
+    // completion of the old path if it used to end by falling off the array.
+    if (index === last && !step.nextStepId) return { ...step, finishOnSuccess: true };
+    return step;
+  }), ...imported];
   const warnings = [...base.warnings, ...take.warnings.map(({ code, message }) => ({ code, message })),
     { code: "joined", message: "Review the joined steps and relink changed controls. Both full recording histories remain in the editable file. Services come from the original lesson." }];
   return parseBrowserCapture({ ...base, events, steps, warnings, assets, pages: [...(base.pages ?? []), ...pages], updatedAt: new Date().toISOString(), privacy: { mode: "unreviewed" } });

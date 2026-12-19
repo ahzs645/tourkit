@@ -5,6 +5,8 @@ import { importBrowserCapture, exportBrowserCaptureZip } from "../browser-captur
 import { createCaptureStudioSample } from "./sample";
 import { moveCaptureStep, removeCaptureStep, replaceCaptureTargetText, updateCaptureStep } from "./model";
 import { captureReadingHtml, captureReadingMarkdown } from "./reading-export";
+import { joinRecording, redactRecording } from "./recording-tools";
+import { resolveTarget, targetDetails } from "../browser-capture/targets";
 
 describe("captured-website authoring", () => {
   it("keeps reordered checkpoints, repaired targets, copy edits and privacy classification through a portable package", async () => {
@@ -69,5 +71,51 @@ describe("captured-website authoring", () => {
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;img src=x');
     expect(captureReadingMarkdown(capture)).toContain('\\<script\\>');
+  });
+});
+
+describe("practice authoring", () => {
+  it("joins with new document IDs, remaps routes and replaces a single screen", async () => {
+    const base = createCaptureStudioSample();
+    const take = createCaptureStudioSample();
+    take.steps[0]!.nextStepId = "save";
+    take.steps[0]!.links = [{ target: { nodeId: 22 }, stepId: "result" }];
+    const joined = joinRecording(base, take);
+    expect(joined.steps[3]!.finishOnSuccess).toBe(true);
+    const added = joined.steps[4]!;
+    expect(added.target?.documentId).not.toBe("sample");
+    expect(added.nextStepId).toBe(joined.steps[6]!.id);
+    expect(added.links![0]!.stepId).toBe(joined.steps.at(-1)!.id);
+    expect(added.atMs).toBeGreaterThan(base.steps.at(-1)!.atMs);
+    const replaced = joinRecording(base, take, { id: "name", from: "save" });
+    expect(replaced.steps).toHaveLength(4);
+    expect(replaced.steps[1]).toMatchObject({ id: "name", title: base.steps[1]!.title, target: { nodeId: 24 } });
+    const deleted = removeCaptureStep(joined, joined.steps[6]!.id);
+    expect(deleted.steps[4]!.nextStepId).toBeUndefined();
+    expect(await importBrowserCapture(new Uint8Array(await (await exportBrowserCaptureZip(deleted)).arrayBuffer()))).toEqual(deleted);
+    take.viewport.width++;
+    expect(() => joinRecording(base,take)).toThrow(/viewport/);
+  });
+  it("removes repeated text, image bytes and API copies without editing the source", () => {
+    const base = createCaptureStudioSample();
+    base.services = {fixtures:[{id:"demo",request:{url:"/api",method:"GET"},response:{body:{name:"Launch plan"}}}]};
+    const clean = redactRecording(base, "Launch plan");
+    expect(JSON.stringify(clean)).not.toContain("Launch plan");
+    expect(clean.services!.fixtures![0]!.response.body).toEqual({name:"[removed]"});
+    expect(clean.assets).toEqual([]);
+    expect(JSON.stringify(base)).toContain("Launch plan");
+  });
+  it("uses only unambiguous stable attributes within the recorded root", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const shadow = host.attachShadow({mode:"open"});
+    shadow.innerHTML = '<button data-tutorial-id="apply">Apply</button>';
+    const button = shadow.querySelector("button")!;
+    const target = { nodeId: 4, ...targetDetails(button, () => 7, document) };
+    const mirror = { getNode: (id: number) => id === 7 ? host : null };
+    expect(resolveTarget(target,document,mirror)).toBe(button);
+    shadow.append(button.cloneNode(true));
+    expect(resolveTarget(target,document,mirror)).toBeNull();
+    host.remove();
   });
 });

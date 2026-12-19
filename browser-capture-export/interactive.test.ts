@@ -16,7 +16,9 @@ describe("portable interactive capture export", () => {
       dataUrl: publishablePng, width: 1, height: 1, alt: "Publishable image",
       sourceDataUrl: originalPng, sourceWidth: 1, sourceHeight: 1,
     };
+    capture.services = { fixtures: [{ id: "fixture",request:{ method: "GET",url: "/api" },response:{ body: "demo-json-editor-only" } }] };
     const html = browserCaptureInteractiveHtml(capture, runtime);
+    expect(html).not.toContain("demo-json-editor-only");
     expect(html).toContain("&lt;/title&gt;&lt;script&gt;");
     expect(html).not.toContain('<script>window.injected=true</script>');
     expect(html).not.toContain('src="https://unwanted.invalid');

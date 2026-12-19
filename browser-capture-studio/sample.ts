@@ -27,7 +27,7 @@ export function createCaptureStudioSample(): BrowserCapturePackage {
     events.push({ type: 2, timestamp: start + state * 1500 + 1, data: { node: serialize(doc, "document"), initialOffset: { left: 0, top: 0 } } });
   }
   return {
-    format: "tourkit-browser-capture", version: 1, id: "tourkit-capture-studio-sample", title: "Create your first project", createdAt: new Date(start).toISOString(), updatedAt: new Date(start).toISOString(), engine: { name: "rrweb", version: "2.2.0" }, viewport: { width: 1024, height: 700 }, privacy: { mode: "reviewed", notes: "Synthetic interface and demonstration content created for TourKit." },
+    format: "tourkit-browser-capture", version: 1, id: "tourkit-capture-studio-sample", title: "Create your first project", createdAt: new Date(start).toISOString(), updatedAt: new Date(start).toISOString(), engine: { name: "rrweb", version: "2.2.2" }, viewport: { width: 1024, height: 700 }, privacy: { mode: "reviewed", notes: "Synthetic interface and demonstration content created for TourKit." },
     pages: [{ id: "sample", origin: "https://example.invalid", path: "/projects" }], events,
     steps: [
       { id: "open", title: "Start a new project", instruction: "Select New project to open the project form.", atMs: 2, action: "click", target: { nodeId: ids.new!, label: "New project" } },

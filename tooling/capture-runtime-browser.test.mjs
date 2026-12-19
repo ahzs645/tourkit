@@ -98,6 +98,51 @@ test("captured DOM stays isolated while picking, input practice, seek and reset 
   assert.equal(await page.evaluate(() => window.controller.getCurrentIndex()), 0, "Picking does not run a step.");
   await page.evaluate(() => window.controller.endTargetPicking());
 
+  // Use a real full-snapshot timestamp, with a later event at the same time.
+  const practice = fixture();
+  practice.steps[0].variable = "project";
+  practice.steps[1].condition = { variable: "project", operator: "required", message: "A name is required", otherwise: "enter" };
+  practice.steps[1].nextStepId = "done";
+  practice.steps.push({ id: "done", title: "Done", instruction: "Review", atMs: 800, snapshotIndex: 4,
+    action: "continue", bindings: [{ target: { nodeId: 10 }, template: "Added {{project}}" }] });
+  await page.evaluate(capture => window.mountCapture(capture), practice);
+  const name = inner.locator("#name");
+  const save = inner.locator("#save");
+  await save.click();
+  assert.match(await page.evaluate(() => window.warnings.at(-1)), /unavailable/);
+  await name.fill("  ");
+  await name.press("Enter");
+  await save.click();
+  assert.equal(await page.evaluate(() => window.controller.getCurrentIndex()), 0);
+  assert.equal(await page.evaluate(() => window.warnings.at(-1)), "A name is required");
+  await page.evaluate(() => window.controller.retry());
+  await name.fill("<b>Madrid</b>");
+  await name.press("Enter");
+  await save.click();
+  assert.equal(await inner.locator("#result").innerText(), "Added <b>Madrid</b>");
+  assert.equal(await inner.locator("#result b").count(), 0);
+  await page.evaluate(() => window.controller.back());
+  assert.equal(await page.evaluate(() => window.controller.getCurrentIndex()), 1);
+  await page.evaluate(() => window.controller.reset());
+  assert.deepEqual(await page.evaluate(() => window.controller.getVariables()), {});
+  assert.equal(await inner.locator("#result").innerText(), "Start state");
+
+  practice.steps[0].links = [{target:{nodeId:6},stepId:"done"}];
+  await page.evaluate(capture => window.mountCapture(capture), practice);
+  await save.click();
+  assert.equal(await page.evaluate(() => window.controller.getCurrentIndex()), 2);
+  await page.evaluate(() => window.controller.back());
+  assert.equal(await page.evaluate(() => window.controller.getCurrentIndex()), 0);
+  practice.steps[0].action = "key";
+  practice.steps[0].key = "ArrowDown";
+  practice.steps[0].focusNodeId = 5;
+  await page.evaluate(capture => window.mountCapture(capture), practice);
+  await page.waitForFunction(() => window.controller.getDocument()?.activeElement?.id === "name");
+  await name.press("ArrowUp");
+  assert.equal(await page.evaluate(() => window.controller.getCurrentIndex()), 0);
+  await name.press("ArrowDown");
+  assert.equal(await page.evaluate(() => window.controller.getCurrentIndex()), 1);
+
   const stale = fixture(); stale.steps[0].target.documentId = "page-two";
   await page.evaluate((capture) => window.mountCapture(capture, false), stale);
   await page.waitForFunction(() => window.controller.getDocument()?.querySelector("#name"));
