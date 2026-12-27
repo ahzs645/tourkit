@@ -117,7 +117,7 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
         ...replayOptions(), root, viewport: fixedViewport ? { width, height } : undefined, editing: !callbacks.current.onComplete,
         onFiles: files => callbacks.current.onFiles?.(files),
         createReplayer: createStudioReplayer,
-        onStepChange: (index) => { if (active && readyForChanges) { reveal(controller); callbacks.current.onStepChange?.(index); } },
+        onStepChange: (index) => { if (active && readyForChanges) { reveal(controller); draw(); callbacks.current.onStepChange?.(index); } },
         onAction: () => {
           if (active) callbacks.current.onVariablesChange?.(controller.getVariables());
         },
@@ -135,6 +135,7 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
       readyForChanges = true;
       if (controller.getCurrentIndex() !== selectedRef.current) controller.seekStep(selectedRef.current);
       reveal(controller);
+      draw();
       setLoading(false);
       callbacks.current.onReady?.();
     }).catch((caught: unknown) => {
@@ -142,6 +143,8 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
       setError(caught instanceof Error ? caught.message : "The captured page did not load.");
       setLoading(false);
     });
+    // Also called on each step change: a card left beside the previous target
+    // could cover the next control and take its click.
     const draw = () => {
       if (!active) return;
       const target = callbacks.current.editorTarget;

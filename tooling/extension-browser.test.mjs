@@ -188,7 +188,8 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
   await studio.getByRole("button", { name: /Select Save changes/ }).click();
   await replayFrame.getByRole("button", { name: "Save changes", exact: true }).waitFor();
   await studio.getByText("Replace recorded checkpoint", { exact: true }).click();
-  await studio.getByLabel("Use the captured screen from", { exact: true }).selectOption({ label: (await studio.getByRole("option", { name: /Captured checkpoint/ }).textContent()).trim() });
+  const checkpointChoice = studio.getByLabel("Use the captured screen from", { exact: true });
+  await checkpointChoice.selectOption({ label: (await checkpointChoice.getByRole("option", { name: /Captured checkpoint/ }).textContent()).trim() });
   await studio.getByRole("button", { name: "Replace checkpoint", exact: true }).click();
   await replayFrame.getByText("Temporary menu shown only at the checkpoint", { exact: true }).waitFor();
   await studio.getByRole("heading", { name: "Select Save changes", exact: true }).waitFor();

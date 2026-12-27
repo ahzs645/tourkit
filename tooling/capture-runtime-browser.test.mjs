@@ -128,7 +128,7 @@ test("captured DOM stays isolated while picking, input practice, seek and reset 
   practice.steps[0].variable = "project";
   practice.steps[1].condition = { variable: "project", operator: "required", message: "A name is required", otherwise: "enter" };
   practice.steps[1].nextStepId = "done";
-  practice.steps.push({ id: "done", title: "Done", instruction: "Review", atMs: 800, snapshotIndex: 4,
+  practice.steps.push({ id: "done", title: "Done", instruction: "Review", atMs: 800, snapshotIndex: practice.events.findLastIndex(event => event.type === 2),
     action: "continue", bindings: [{ target: { nodeId: 10 }, template: "Added {{project}}" }] });
   await page.evaluate(capture => window.mountCapture(capture), practice);
   const name = inner.locator("#name");
