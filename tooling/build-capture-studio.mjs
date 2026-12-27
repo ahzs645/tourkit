@@ -39,5 +39,15 @@ export async function buildCaptureStudio(outputDirectory = path.join(directory, 
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const output = await buildCaptureStudio(process.argv[2]);
+  // A local file cannot fetch player-runtime.json from a sibling file in
+  // Chrome. Ship an additional single-file editor for offline authoring.
+  const [shell, script, styles, runtime, notices] = await Promise.all(
+    ["index.html", "main.js", "main.css", "player-runtime.json", "document-kit-notices.txt"].map(file => readFile(path.join(output, file), "utf8")));
+  const single = shell.replace('<link rel="stylesheet" href="./main.css">', () => "<style>" + styles.replace(/<\/style/gi, "<\\/style") + "</style>")
+    .replace('<script type="module" src="./main.js"></script>', () =>
+      '<script type="application/json" id="tourkit-player-runtime">' + runtime.replace(/</g, "\\u003c") + "</script>" +
+      '<script type="text/plain" id="third-party-notices">' + notices.replace(/<\/script/gi, "<\\/script") + "</script>" +
+      "<script>" + script.replace(/<\/script/gi, "<\\/script") + "</script>");
+  await writeFile(path.join(output, "studio.html"), single);
   console.log(`Built captured-website Studio and offline player in ${output}.`);
 }

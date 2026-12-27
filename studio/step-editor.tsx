@@ -10,6 +10,7 @@ import { Checkbox } from "../ui/checkbox";
 import { Input } from "../ui/input";
 import SuggestInput from "../ui/suggest-input";
 import { Textarea } from "../ui/textarea";
+import { ReferenceEditor } from "./reference-editor";
 import { StepFocusHighlights, type FocusPickRequest } from "./step-focus-highlights";
 import { StepViewContext } from "./step-view-context";
 import type { TutorialViewState } from "../core/view-context";
@@ -196,6 +197,7 @@ export function StepEditor({
         ) : null}
         <StepFocusHighlights highlights={step.highlights} defaultAnchor={step.anchor}
           onChange={(highlights) => onChange({ highlights })} onPick={onPickFocus} picking={pickingFocus} />
+        <ReferenceEditor value={step.reference} onChange={(reference) => onChange({ reference })} />
         <ActionEditor step={step} index={index} onChange={onChange} />
         {step.mode === "practice" && step.completion !== "continue" && (
           <CheckEditor

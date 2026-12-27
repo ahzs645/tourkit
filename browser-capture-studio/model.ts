@@ -1,15 +1,25 @@
 import type { BrowserCaptureElementEdit, BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget, BrowserCaptureTextEdit, BrowserCaptureEvent, JsonValue } from "../browser-capture/types";
 
+function withoutScreenshotGuide({ screenshotGuide: _guide, ...step }: BrowserCaptureStep): BrowserCaptureStep { return step; }
+
 /** Edits preserve the recorded timeline and privacy provenance. */
 export function updateCaptureStep(capture: BrowserCapturePackage, id: string, patch: Partial<BrowserCaptureStep>): BrowserCapturePackage {
   const removedFrame = "screenshot" in patch && !patch.screenshot;
-  return { ...capture, updatedAt: new Date().toISOString(), steps: capture.steps.map((step) => {
-    const updated = step.id === id ? { ...step, ...patch, id: step.id } : step;
-    if (!removedFrame) return updated;
-    const { screenshot, screenshotGuide, screenshotAtMs, ...rest } = updated;
-    return { ...rest, ...(screenshot ? { screenshot } : {}), ...(screenshot && screenshotAtMs !== undefined ? { screenshotAtMs } : {}),
-      ...(screenshotGuide && screenshotGuide.frameStepId !== id ? { screenshotGuide } : {}) };
-  }) };
+  const steps = capture.steps.map((step) => {
+    if (step.id !== id) return removedFrame && step.screenshotGuide?.frameStepId === id ? withoutScreenshotGuide(step) : step;
+    const edited = { ...step, ...patch, id: step.id };
+    // Optional controls can be cleared. Never persist undefined in the wire format.
+    for (const key of Object.keys(edited) as (keyof BrowserCaptureStep)[]) if (edited[key] === undefined) delete edited[key];
+    if (!removedFrame) return edited;
+    delete edited.screenshotAtMs;
+    return edited.screenshotGuide?.frameStepId === id ? withoutScreenshotGuide(edited) : edited;
+  });
+  const next = { ...capture, updatedAt: new Date().toISOString(), steps };
+  if (patch.disabled && capture.manifest?.entryStepId === id) {
+    next.manifest = { ...capture.manifest };
+    delete next.manifest.entryStepId;
+  }
+  return next;
 }
 
 export function replaceCaptureCheckpoint(capture: BrowserCapturePackage, id: string, sourceId: string): BrowserCapturePackage {
@@ -17,10 +27,14 @@ export function replaceCaptureCheckpoint(capture: BrowserCapturePackage, id: str
   if (!source || id === sourceId) return capture;
   const steps = capture.steps.map((step) => {
     if (step.id !== id) return step;
-    const { afterMs: _after, sourceDocumentId: _document, target: _target, value: _value, ...original } = step;
-    const { atMs, afterMs, sourceDocumentId, target, action, value, screenshot, screenshotAtMs } = source;
+    const { afterMs: _after, sourceDocumentId: _document, target: _target, value: _value, snapshotIndex: _snapshot, key: _key, focusNodeId: _focus, ...original } = step;
+    const { atMs, afterMs, sourceDocumentId, target, action, value, snapshotIndex, key, focusNodeId, screenshot, screenshotAtMs } = source;
+    // Practice controls name nodes of the recorded page, so they cannot follow
+    // the step to a different page. Its wording, checks and routes can.
+    if (step.sourceDocumentId !== sourceDocumentId) for (const field of ["links", "bindings", "rules"] as const) delete original[field];
     const replacement: BrowserCaptureStep = { ...original, atMs, action, ...(afterMs === undefined ? {} : { afterMs }),
-      ...(sourceDocumentId ? { sourceDocumentId } : {}), ...(target ? { target } : {}), ...(value === undefined ? {} : { value }) };
+      ...(sourceDocumentId ? { sourceDocumentId } : {}), ...(target ? { target } : {}), ...(value === undefined ? {} : { value }),
+      ...(snapshotIndex === undefined ? {} : { snapshotIndex }), ...(key === undefined ? {} : { key }), ...(focusNodeId === undefined ? {} : { focusNodeId }) };
     if (screenshot) {
       replacement.screenshot = screenshot;
       delete replacement.screenshotAtMs;
@@ -60,22 +74,32 @@ export function moveCaptureStep(capture: BrowserCapturePackage, id: string, dire
 
 export function removeCaptureStep(capture: BrowserCapturePackage, id: string): BrowserCapturePackage {
   if (capture.steps.length <= 1) return capture;
-  return { ...capture, updatedAt: new Date().toISOString(), steps: capture.steps.filter((step) => step.id !== id).map((step) => {
-    const guide = step.screenshotGuide;
-    if (!guide) return step;
-    if (guide.frameStepId === id) {
-      const { screenshotGuide: _guide, ...rest } = step;
-      return rest;
+  const steps = capture.steps.filter(step => step.id !== id).map(step => {
+    const copy = { ...step };
+    if (copy.nextStepId === id) delete copy.nextStepId;
+    if (copy.condition?.otherwise === id) {
+      copy.condition = { ...copy.condition };
+      delete copy.condition.otherwise;
     }
-    if (!guide.hotspots?.some((hotspot) => hotspot.destination === id)) return step;
-    return { ...step, screenshotGuide: { ...guide, hotspots: guide.hotspots.map((hotspot) => {
+    if (copy.rules) copy.rules = copy.rules.filter(rule => rule.kind !== "hotspot" || rule.destination !== id);
+    if (copy.links) copy.links = copy.links.filter(link => link.stepId !== id);
+    const guide = copy.screenshotGuide;
+    if (guide?.frameStepId === id) return withoutScreenshotGuide(copy);
+    if (guide?.hotspots?.some(hotspot => hotspot.destination === id)) copy.screenshotGuide = { ...guide, hotspots: guide.hotspots.map(hotspot => {
       if (hotspot.destination !== id) return hotspot;
       const { destination: _destination, ...choice } = hotspot;
       return choice;
-    }) } };
-  }), ...(capture.elementEdits ? { elementEdits: capture.elementEdits.filter((edit) => edit.stepId !== id) } : {}),
-    ...(capture.textEdits ? { textEdits: capture.textEdits.filter((edit) => edit.stepId !== id) } : {}),
-    warnings: capture.warnings.filter((warning) => warning.stepId !== id) };
+    }) };
+    return copy;
+  });
+  const next = { ...capture, updatedAt: new Date().toISOString(), steps, warnings: capture.warnings.filter(warning => warning.stepId !== id),
+    ...(capture.elementEdits ? { elementEdits: capture.elementEdits.filter(edit => edit.stepId !== id) } : {}),
+    ...(capture.textEdits ? { textEdits: capture.textEdits.filter(edit => edit.stepId !== id) } : {}) };
+  if (capture.manifest?.entryStepId === id) {
+    next.manifest = { ...capture.manifest };
+    delete next.manifest.entryStepId;
+  }
+  return next;
 }
 
 export function captureTargetLabel(target?: BrowserCaptureTarget): string {

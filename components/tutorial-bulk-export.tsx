@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserPreference } from "../ui/use-browser-preference";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "../ui/button";
@@ -12,7 +14,7 @@ import { DEFAULT_TUTORIAL_EXPORT_OPTIONS, readTutorialExportOptions, saveTutoria
 import type { TutorialManifest } from "../core/schema";
 import { useTutorialStudioEnvironment } from "../studio/environment";
 import { TutorialExportSettings } from "./tutorial-export-settings";
-import { runTutorialExport, stepsNeedingScreenshots, type TutorialScreenshotCache } from "./tutorial-export-runner";
+import { runTutorialExport, stepsNeedingScreenshots, tutorialScreenshotCacheKey, type TutorialScreenshotCache } from "./tutorial-export-runner";
 
 export interface TutorialExportGroup { id: string; title: string; tutorials: readonly TutorialManifest[] }
 
@@ -26,7 +28,10 @@ const stepCount = (tutorial: TutorialManifest) => tutorial.chapters.reduce((coun
 export function TutorialBulkExport({ area, groups }: { area: string; groups: readonly TutorialExportGroup[] }) {
   const environment = useTutorialStudioEnvironment();
   const [format, setFormat] = useState<TutorialExportFormat>("pdf");
-  const [options, setOptions] = useState(() => environment.exportPreferences?.defaults ?? DEFAULT_TUTORIAL_EXPORT_OPTIONS);
+  const [options, setOptions] = useBrowserPreference(
+    environment.exportPreferences?.read ?? readTutorialExportOptions,
+    environment.exportPreferences?.defaults ?? DEFAULT_TUTORIAL_EXPORT_OPTIONS,
+  );
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,7 +41,6 @@ export function TutorialBulkExport({ area, groups }: { area: string; groups: rea
   // Mutated by exports; the version re-renders the screenshot counts once a run ends.
   const [cache] = useState<TutorialScreenshotCache>(() => new Map());
   const [, setCacheVersion] = useState(0);
-  useEffect(() => setOptions((environment.exportPreferences?.read ?? readTutorialExportOptions)()), [environment.exportPreferences]);
   useEffect(() => () => controller.current?.abort(), []);
 
   const entry = tutorialExportFormat(format);
@@ -50,7 +54,7 @@ export function TutorialBulkExport({ area, groups }: { area: string; groups: rea
   const chosen = all.filter((tutorial) => selected.has(tutorial.id));
   const unsupported = format === "interactive-html" ? chosen.filter((tutorial) => interactiveTutorialUnavailable({ manifest: tutorial }, environment.exportRuntime)) : [];
   const screenshots = entry.reading && options.includeScreenshots
-    ? chosen.reduce((count, tutorial) => count + stepsNeedingScreenshots({ manifest: tutorial }, cache.get(`${tutorial.id}:${options.screenshotFraming}`)), 0)
+    ? chosen.reduce((count, tutorial) => count + stepsNeedingScreenshots({ manifest: tutorial }, cache.get(tutorialScreenshotCacheKey({ manifest: tutorial }, options.screenshotFraming, options))), 0)
     : 0;
   const minutes = Math.max(1, Math.round((screenshots * 1.3 + chosen.length * 4) / 60));
 

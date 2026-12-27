@@ -59,9 +59,14 @@ export function tutorialChapterCount(tutorial: TutorialLibraryLesson): number {
   return "chapterCount" in tutorial ? tutorial.chapterCount : tutorial.chapters.length;
 }
 
+export function tutorialRoles(tutorial: TutorialLibraryLesson) {
+  return tutorial.setup?.guidance?.roles.map(entry => entry.role) ?? tutorial.setup?.audience ?? [];
+}
+
 export function tutorialMatchesQuery(tutorial: TutorialLibraryLesson, query: string): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const haystack = [tutorial.title, tutorial.description, tutorial.id, tutorial.setup?.goal,
+  const haystack = [tutorial.title, tutorial.description, tutorial.id, tutorial.launch.path, tutorial.track, tutorial.setup?.goal, ...tutorialRoles(tutorial),
+    tutorial.setup?.guidance?.answer, ...(tutorial.setup?.guidance?.route ?? []),
     ...(tutorial.setup?.audience ?? []), ...(tutorial.setup?.sources.flatMap((source) => source.articleIds) ?? [])]
     .filter(Boolean).join(" ").toLowerCase();
   return words.every((word) => haystack.includes(word));
@@ -84,7 +89,10 @@ export function tutorialLibrarySummary<T extends TutorialLibraryLesson>(tutorial
 export function filterTutorialLibrarySections<T extends TutorialLibraryLesson>(
   sections: readonly TutorialLibrarySection<T>[],
   statuses: TutorialLibraryStatuses,
-  { status = "all", query = "", lessonKind = "all" }: {
+  { status = "all", query = "", lessonKind = "all", role = "", system = "", sectionId = "" }: {
+    role?: string;
+    system?: string;
+    sectionId?: string;
     status?: TutorialLibraryStatusFilter;
     query?: string;
     lessonKind?: string;
@@ -95,6 +103,9 @@ export function filterTutorialLibrarySections<T extends TutorialLibraryLesson>(
     shown: section.tutorials.filter((tutorial) =>
       (status === "all" || tutorialStatusKind(statuses[tutorial.id]) === status)
       && (lessonKind === "all" || tutorial.setup?.kind === lessonKind)
+      && (!role || tutorialRoles(tutorial).includes(role))
+      && (!system || tutorial.launch.path === system)
+      && (!sectionId || section.id === sectionId)
       && tutorialMatchesQuery(tutorial, query)),
   })).filter((section) => section.shown.length > 0);
 }

@@ -19,7 +19,7 @@
     },
     {
       "title": "Confirm multiple-team mode",
-      "instruction": "Read the current mode. The starter team now has its own lab, and the admin menu is labeled Research Labs.",
+      "instruction": "Check that Current mode shows Multiple teams and the confirmation names Field Station Lab.",
       "visible": ".wrap > p:has(strong)",
       "contains": "1 team"
     }

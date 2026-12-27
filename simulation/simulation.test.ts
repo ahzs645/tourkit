@@ -62,3 +62,17 @@ describe("local service simulation", () => {
     expect(simulator.snapshot().items[0].name).toBe("Current");
   });
 });
+
+it("matches an explicitly named GraphQL rule by operation and variables with limited uses", async () => {
+  const api = createTutorialServiceSimulator({origin:"https://demo.test", fixtures:[{
+    id:"places", times:1, request:{method:"POST",url:"/graphql",graphql:{operationName:"Places",variables:{page:1}}},
+    response:{body:{data:[]}},
+  }]});
+  const run = async (operationName:string,page:number) => (await api.fetch("/graphql",{method:"POST",body:JSON.stringify({operationName,variables:{page},query:"query Places { places }"})})).status;
+  expect(await run("Other",1)).toBe(501);
+  expect(await run("Places",2)).toBe(501);
+  expect(await run("Places",1)).toBe(200);
+  expect(await run("Places",1)).toBe(501);
+  api.reset();
+  expect(await run("Places",1)).toBe(200);
+});

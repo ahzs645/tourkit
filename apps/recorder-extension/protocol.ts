@@ -1,7 +1,7 @@
 import type { BrowserCaptureAsset, BrowserCaptureEvent, BrowserCapturePage, BrowserCaptureStep, BrowserCaptureWarning } from "../../browser-capture/types";
 
 export const CHANNEL = "tourkit-recorder-v1";
-export const RRWEB_VERSION = "2.2.0";
+export const RRWEB_VERSION = "2.2.2";
 export const PRIVATE_SELECTOR = "[data-tourkit-private],[data-private],.rr-block,[data-tourkit-capture-blocked]";
 export const MASKED_TEXT_SELECTOR = "[data-tourkit-mask],.rr-mask";
 export const FORM_VALUE_SELECTOR = "input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio]),textarea,select";
@@ -13,7 +13,7 @@ export const MAX_ALL_ASSET_BYTES = 12 * 1024 * 1024;
 export interface RecorderSettings {
   screenshots: boolean;
   privateSelector: string;
-  /** Older recordings used full form masking. */
+  /** Form values are hidden unless the person recording chose to show them. */
   maskFormValues?: boolean;
   advanced: boolean;
 }
@@ -34,6 +34,7 @@ export interface RecordingSession {
   status: "recording" | "paused" | "stopped" | "interrupted";
   tabId: number;
   settings: RecorderSettings;
+  demo?: import("./demo").DemoArchive;
   viewport: { width: number; height: number; devicePixelRatio?: number };
   pages: BrowserCapturePage[];
   steps: StoredStep[];

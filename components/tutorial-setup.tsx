@@ -16,6 +16,12 @@ export function TutorialSetupDetails({ setup }: { setup?: TutorialSetup }): Reac
       <summary className="cursor-pointer font-medium text-sky-700 dark:text-sky-300">Lesson setup · {TUTORIAL_SETUP_KINDS[setup.kind]}</summary>
       <dl className="mt-2 space-y-1.5 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
         <div><dt className="font-semibold">Goal</dt><dd>{setup.goal}</dd></div>
+        {setup.guidance && <>
+          <div><dt className="font-semibold">Quick answer</dt><dd>{setup.guidance.answer}</dd></div>
+          <div><dt className="font-semibold">Why it matters</dt><dd>{setup.guidance.why}</dd></div>
+          <div><dt className="font-semibold">Process map</dt><dd>{setup.guidance.route.join(" → ")}</dd></div>
+          {setup.guidance.roles.map(({ role, example }, i) => <div key={i}><dt className="font-semibold">{role}</dt><dd>{example}</dd></div>)}
+        </>}
         {setup.audience.length > 0 ? <div><dt className="font-semibold">For</dt><dd>{setup.audience.join("; ")}</dd></div> : null}
         {setup.access.length > 0 ? <div><dt className="font-semibold">Access and preparation</dt><dd>{setup.access.join("; ")}</dd></div> : null}
         <div><dt className="font-semibold">Starting screen</dt><dd>{setup.startingScreen}{setup.scenarioDate ? ` · training date ${setup.scenarioDate}` : ""}</dd></div>

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useBrowserPreference } from "../ui/use-browser-preference";
+
+import { useRef, useState } from "react";
 import { BuilderSelect } from "../ui/builder-select";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -18,13 +20,12 @@ export function TutorialExportPresets({ options, onChange, disabled }: {
 }) {
   const environment = useTutorialStudioEnvironment();
   const { makeTutorialExportPreset, parseTutorialExportPreset, readTutorialExportPresets, saveTutorialExportPresets, serializeTutorialExportPreset } = environment.exportPresets ?? DEFAULT_TUTORIAL_EXPORT_PRESETS;
-  const [presets, setPresets] = useState<TutorialExportPreset[]>([]);
+  const [presets, setPresets] = useBrowserPreference<TutorialExportPreset[]>(readTutorialExportPresets, []);
   const [selected, setSelected] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const file = useRef<HTMLInputElement>(null);
-  useEffect(() => setPresets(readTutorialExportPresets()), [readTutorialExportPresets]);
   const persist = (next: TutorialExportPreset[]) => { saveTutorialExportPresets(next); setPresets(next); };
   const save = () => {
     setError(""); setMessage("");

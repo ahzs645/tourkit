@@ -71,13 +71,17 @@ snapshot. A tab close or browser restart does not delete existing recordings.
 
 ## Privacy behavior
 
-- Ordinary form values and editable text are visible in new recordings. To
-  hide them, enable **Hide form values and editable text** under **Privacy options**.
-  Password, file, hidden and one-time-code inputs and explicitly private regions
-  still receive protection. Add site-specific private selectors before recording.
-- Native screenshots are processed in memory before storage. Protected inputs and
-  private rectangles are painted over; embedded frames are covered because their
-  internal transforms cannot be reliably mapped to top-level screenshot pixels.
+- Form values and editable text are hidden by default, in the recording and in
+  its screenshots. To include them, turn on **Show form values and editable
+  text** under **Privacy options** before starting. The choice applies to that
+  recording only. Password, file, hidden and one-time-code inputs and explicitly
+  private regions stay hidden either way. Text the page itself displays, such as
+  a saved name in a list, is not a form value and is recorded. Add site-specific
+  private selectors for it before recording.
+- Native screenshots are processed in memory before storage. Form fields (unless
+  shown), protected inputs and private rectangles are painted over; embedded
+  frames are covered because their internal transforms cannot be reliably mapped
+  to top-level screenshot pixels.
 - A screenshot is discarded if the page, viewport, active tab, or measured
   private regions change during capture. Unredacted originals are not stored.
 - Resource references use opaque identifiers. Source page metadata drops query
@@ -99,9 +103,8 @@ listed as capture notes rather than silently treated as portable.
 
 The collector supports PNG, JPEG, GIF, WebP, WOFF/WOFF2, TTF/OTF and CSS. It
 rewrites nested CSS URLs and imports into bundled identifiers with bounded
-recursion. Original JavaScript, HTML and external SVG assets are not bundled or
-executed. Inline SVG remains part of the captured DOM subject to player
-sanitization. Each asset is limited to 2 MiB, the asset bundle to 12 MiB, event
+recursion. The DOM recorder converts supported external SVG images into PNG.
+Inline SVG remains part of the captured DOM subject to player sanitization. Each asset is limited to 2 MiB, the asset bundle to 12 MiB, event
 storage to 40 MiB, and screenshots to 10 MiB per recording.
 
 ## Current boundaries
@@ -118,9 +121,21 @@ storage to 40 MiB, and screenshots to 10 MiB per recording.
 - A recording covers visited and authored states. Original event handlers,
   arbitrary new workflows and application business rules do not reappear merely
   because the DOM was captured.
-- Network interception and original-JavaScript application archives are a
-  separate capability. This build deliberately does not request `debugger` and
-  does not claim to provide a universal backend clone.
+- The standard build has no debugger permission. The separate local demo
+  build uses it only when you opt into recording a synthetic loopback demo.
+
+## Local demo build
+
+Use only your own synthetic demo at `http://127.0.0.1:PORT/`. Only mark
+approved resources and API responses with `X-TourKit-Demo: public`. Select
+the local demo option before starting. The recorder reloads the tab after
+attaching. API fixtures can include form values. Review them in Studio.
+
+**Save trusted demo archive** writes original executable code and JSON to a
+separate file. Review it separately. Only run your own trusted archive using
+`npm run replay:demo -- --trust-local-demo local-demo.json` in a TourKit
+checkout. Alt+Shift+R restarts the demo. The standard learner HTML remains
+script-disabled for captured content and omits service fixtures.
 
 For a functioning frontend against simulated services, use a dedicated app/demo
 integration and explicit mock handlers. The portable capture player can run

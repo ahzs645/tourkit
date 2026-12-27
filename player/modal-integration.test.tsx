@@ -185,6 +185,18 @@ describe("application modal integration", () => {
 });
 
 describe("player focus lifecycle", () => {
+  it("keeps the learner's new paste destination when the overlay leaves", async () => {
+    const first = document.createElement("input");
+    const destination = document.createElement("textarea");
+    document.body.append(first, destination, anchor());
+    first.focus();
+    await mount();
+    expect(document.activeElement).not.toBe(first);
+    destination.focus();
+    await act(async () => { root!.unmount(); root = undefined; });
+    expect(document.activeElement).toBe(destination);
+  });
+
   it("keeps typing focus on a snapshot/callback update and uses the latest Stop callback", async () => {
     const input = document.createElement("input");
     input.dataset.tutorialId = "tasks.1";

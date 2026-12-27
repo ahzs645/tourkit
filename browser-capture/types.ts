@@ -1,3 +1,4 @@
+import type { TutorialResponseFixture, TutorialSimulatedCollection } from "../simulation";
 import type { TutorialScreenshot } from "../core/screenshot";
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
@@ -15,9 +16,32 @@ export interface BrowserCaptureTarget {
   documentId?: string;
   selector?: string;
   label?: string;
+  role?: string;
+  /** Embedding nodes from the top document down to this root. */
+  path?: Array<{ kind: "frame" | "shadow"; nodeId: number }>;
+  rect?: { x: number; y: number; width: number; height: number };
 }
 
-export type BrowserCaptureAction = "click" | "input" | "change" | "scroll" | "navigate" | "continue";
+export type BrowserCaptureAction = "click" | "input" | "change" | "scroll" | "navigate" | "continue" | "key";
+
+export interface CaptureCondition {
+  variable: string;
+  operator: "required" | "equals" | "contains" | "minLength";
+  expected?: string;
+  message?: string;
+  otherwise?: string;
+}
+
+export interface CaptureBinding {
+  target: BrowserCaptureTarget;
+  /** Text only, with {{variable}} substitutions. */
+  template: string;
+}
+export interface CaptureLink { target: BrowserCaptureTarget; stepId: string }
+export interface CaptureServices {
+  fixtures?: TutorialResponseFixture[];
+  collections?: TutorialSimulatedCollection[];
+}
 
 export interface BrowserCaptureImagePoint { x: number; y: number }
 
@@ -44,6 +68,8 @@ export interface BrowserCaptureStep {
   instruction: string;
   /** Milliseconds from the first event, immediately before the expected action. */
   atMs: number;
+  /** Exact pre-action full snapshot when multiple events share a timestamp. */
+  snapshotIndex?: number;
   /** Optional resulting state, useful for the final action in a recording. */
   afterMs?: number;
   action: BrowserCaptureAction;
@@ -56,6 +82,15 @@ export interface BrowserCaptureStep {
   /** Optional authored required answer; observed/masked recorder values are not criteria. */
   value?: string;
   disabled?: boolean;
+  key?: string;
+  focusNodeId?: number;
+  variable?: string;
+  condition?: CaptureCondition;
+  nextStepId?: string;
+  finishOnSuccess?: boolean;
+  bindings?: CaptureBinding[];
+  links?: CaptureLink[];
+  rules?: import("./reconstruction/rules").PracticeRule[];
 }
 
 export interface BrowserCaptureAsset {
@@ -110,6 +145,12 @@ export interface BrowserCapturePackage {
   updatedAt: string;
   engine: { name: "rrweb"; version: string };
   viewport: { width: number; height: number; devicePixelRatio?: number };
+  manifest?: {
+    mode: "interface" | "interface-with-fixtures";
+    entryStepId?: string;
+    requires: string[];
+  };
+  services?: CaptureServices;
   /** Masked does not mean synthetic, anonymous, or safe to publish. */
   privacy: { mode: "masked" | "reviewed" | "unreviewed"; notes?: string };
   pages?: BrowserCapturePage[];

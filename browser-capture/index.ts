@@ -4,3 +4,13 @@ export { importBrowserCapture, exportBrowserCaptureZip, createCaptureZip } from 
 export { sanitizeCaptureEventsForReplay, BROWSER_CAPTURE_CSP } from "./sanitize";
 export { createBrowserCaptureReplay } from "./replay";
 export type { BrowserCaptureReplayer, BrowserCaptureReplayOptions, BrowserCaptureReplayController, BrowserCaptureObservedAction, BrowserCaptureRect } from "./replay";
+export { captureControls, captureCoverage } from "./coverage";
+export type { CaptureControl } from "./coverage";
+export { guideCapturedLesson } from "./live";
+export type { LiveCaptureHost } from "./live";
+export { ruleSchema } from "./reconstruction/rules";
+export type { PracticeRule } from "./reconstruction/rules";
+export { analyzeCapture, applyProposals, inspectScreens, proposalSchema } from "./reconstruction/analysis";
+export type { Analysis, Evidence, Finding, Proposal, Suggestion } from "./reconstruction/analysis";
+export { modelInventory, providerUrl, reviewWithModel } from "./reconstruction/provider";
+export type { ModelSettings } from "./reconstruction/provider";

@@ -7,7 +7,7 @@ import { BuilderSelect } from "../ui/builder-select";
 import { CONTROL_FOCUS } from "../ui/control-styles";
 import { SearchInput } from "../ui/search-input";
 import { TutorialLessonCard, TutorialLessonRow, type TutorialLibraryLaunch, type TutorialLibraryMenu } from "./lesson";
-import { EMPTY_TUTORIAL_LIBRARY_STATUSES, TUTORIAL_LIBRARY_STATUS_FILTERS, filterTutorialLibrarySections, tutorialsInSections, tutorialStatusKind,
+import { EMPTY_TUTORIAL_LIBRARY_STATUSES, TUTORIAL_LIBRARY_STATUS_FILTERS, filterTutorialLibrarySections, tutorialRoles, tutorialsInSections, tutorialStatusKind,
   type TutorialLibraryLesson, type TutorialLibrarySection, type TutorialLibraryStatuses, type TutorialLibraryStatusFilter } from "./model";
 
 /** Sections may list full manifests or lesson summaries (`tutorialLessonSummary`); the callbacks receive the same type. */
@@ -45,7 +45,17 @@ export function TutorialLibrary<T extends TutorialLibraryLesson = TutorialManife
   const [lessonKind, setLessonKind] = useState("all");
   const [notice, setNotice] = useState<string | null>(null);
   const all = tutorialsInSections(sections);
-  const shown = filterTutorialLibrarySections(sections, statuses, { status, query: showSearch ? query : "", lessonKind: showLessonTypeFilter ? lessonKind : "all" });
+  const [facets, setFacets] = useState({ role: "", system: "", sectionId: "" });
+  const filtersFor = (key: keyof typeof facets, label: string, choices: Map<string, string>) =>
+    showSearch && choices.size > 1 ? <BuilderSelect aria-label={"Filter by " + label} value={facets[key] || "*"}
+      options={[{ value: "*", label: "All " + label }, ...Array.from(choices, ([value, title]) => ({ value, label: title }))]}
+      onChange={v => setFacets(previous => ({ ...previous, [key]: v === "*" ? "" : v }))} /> : null;
+  const roles = new Map(all.flatMap(tutorialRoles).map(role => [role, role]));
+  const systems = new Map(all.map(t => [t.launch.path, t.launch.path.split("/").filter(Boolean).pop()?.replaceAll("-", " ") || "Home"]));
+  const shown = filterTutorialLibrarySections(sections, statuses, { status,
+    role: showSearch && roles.size > 1 && roles.has(facets.role) ? facets.role : "",
+    system: showSearch && systems.size > 1 && systems.has(facets.system) ? facets.system : "",
+    sectionId: showSearch && sections.length > 1 && sections.some(s => s.id === facets.sectionId) ? facets.sectionId : "", query: showSearch ? query : "", lessonKind: showLessonTypeFilter ? lessonKind : "all" });
   const titles = new Map(all.map((tutorial) => [tutorial.id, tutorial.title]));
   const positions = new Map(all.map((tutorial, index) => [tutorial.id, index + 1]));
   const reportNotice = (message: string) => { setNotice(message); onNotice?.(message); };
@@ -69,6 +79,9 @@ export function TutorialLibrary<T extends TutorialLibraryLesson = TutorialManife
   const filters = (
     <>
       {showSearch ? <SearchInput aria-label={searchLabel} placeholder="Search tutorials" value={query} onChange={(event) => setQuery(event.target.value)} onClear={() => setQuery("")} /> : null}
+      {filtersFor("role", "roles", roles)}
+      {filtersFor("system", "systems", systems)}
+      {filtersFor("sectionId", "task groups", new Map(sections.map(s => [s.id, s.title])))}
       {showLessonTypeFilter ? <BuilderSelect aria-label="Filter tutorials by lesson type" value={lessonKind} onChange={setLessonKind}
         options={[{ value: "all", label: "All lesson types" }, ...Object.entries(TUTORIAL_SETUP_KINDS).map(([value, label]) => ({ value, label }))]} /> : null}
       <div role="group" aria-label="Filter tutorials by status" className="flex flex-wrap gap-1.5">

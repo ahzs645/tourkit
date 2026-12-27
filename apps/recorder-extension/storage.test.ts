@@ -37,7 +37,10 @@ describe("durable extension recordings", () => {
     const capture = await sessionCapture(source.id);
     expect(capture.steps[0]).toMatchObject({ atMs: 21, afterMs: 51, sourceDocumentId: "doc-a" });
     expect(capture.events.at(-1)?.timestamp).toBe(150);
+    // This session has no form-value setting, so it counts as hidden.
     expect(capture.privacy.mode).toBe("masked");
+    await updateSession(source.id, (draft) => { draft.settings.maskFormValues = false; });
+    expect((await sessionCapture(source.id)).privacy.mode).toBe("unreviewed");
     expect(capture.events.filter((event) => event.type === 2)).toHaveLength(1);
     await deleteSession(source.id);
     expect(await getSession(source.id)).toBeUndefined();

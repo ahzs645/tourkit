@@ -6,7 +6,7 @@ Choose a WordPress release, an installable plugin ZIP and one task. A JSON recip
 
 | Plugin and version | WordPress | Workflow | Observed result |
 | --- | --- | --- | --- |
-| Research Team Manager 1.4.0 | 6.8.3 | Open Team Settings and switch a single-team site into multiple-team mode | The settings screen reports one team and the menu changes to Research Labs. |
+| Research Team Manager 1.4.0 | 6.8.3 | Open Team Settings and switch a single-team site into multiple-team mode | The settings screen shows Multiple teams and confirms creation of Field Station Lab. |
 | Campus Manager 2.4.0 | 6.7.2 | Open Settings & Integrations from Events | The connection checks display the import endpoint. |
 
 Both captures used PHP 8.3.36. An early Playground run requested WordPress 6.8.3 and booted 7.1.5. The compiler now unpacks the exact release archive, reads the running versions after plugin activation and checks them against the recipe before recording. The build manifests let maintainers identify both input archives by SHA-256. [Research Team build](captures/research-team.build.json) · [Campus Manager build](captures/campus-manager.build.json)

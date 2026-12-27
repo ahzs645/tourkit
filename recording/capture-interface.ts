@@ -1,6 +1,7 @@
 import { TutorialScreenshotSchema, type TutorialScreenshot } from "../core/screenshot";
 import { tutorialCaptureBounds, type TutorialCaptureBounds } from "./capture-bounds";
 import { frameTutorialCanvas, type TutorialFrameRect, type TutorialScreenshotFraming } from "./capture-framing";
+import { restoreCapturePopovers } from "./capture-popovers";
 import { normalizeTutorialCaptureGradients } from "./capture-gradients";
 
 export const TUTORIAL_CAPTURE_VIEWPORT = { width: 1920, height: 1080 } as const;
@@ -75,7 +76,7 @@ async function captureStage(frame: HTMLIFrameElement, alt: string, signal: Abort
   let focus: TutorialFrameRect | undefined;
   try {
     const bounds = options.bounds?.(doc) ?? tutorialCaptureBounds(doc);
-    focus = focusRect([...(options.focus?.(doc) ?? []), ...doc.querySelectorAll("[data-tutorial-focus]")], bounds, scale);
+    focus = focusRect([...(options.focus?.(doc) ?? []), ...doc.querySelectorAll("[data-tutorial-focus], [data-tutorial-focus-arrow]")], bounds, scale);
     canvas = await html2canvas(doc.documentElement, {
       width: bounds.width, height: bounds.height,
       x: view.scrollX + bounds.x, y: view.scrollY + bounds.y,
@@ -83,7 +84,11 @@ async function captureStage(frame: HTMLIFrameElement, alt: string, signal: Abort
       scale,
       backgroundColor: "#ffffff", logging: false, useCORS: false, allowTaint: false, imageTimeout: 10_000,
       onclone: (clone) => {
+        // Canvas traversal can paint collapsed rows over their visible siblings.
+        // Keep only the first direct summary in each closed disclosure in the clone.
         normalizeTutorialCaptureGradients(clone);
+        restoreCapturePopovers(doc, clone);
+        hideCollapsedCaptureContent(clone);
         // Its inline-block paint order can cover nested button labels with the button's
         // own background. A local stacking context fixes paint order without reflow.
         clone.querySelectorAll("button").forEach((button) => {
@@ -161,3 +166,12 @@ function focusRect(elements: readonly Element[], bounds: TutorialFrameRect, scal
   return { x: (left - bounds.x) * scale, y: (top - bounds.y) * scale, width: (right - left) * scale, height: (bottom - top) * scale };
 }
 
+
+export function hideCollapsedCaptureContent(clone: Document) {
+  for (const details of clone.querySelectorAll("details:not([open])")) {
+    const summary = details.querySelector(":scope > summary");
+    for (const child of Array.from(details.childNodes)) {
+      if (child !== summary) child.remove();
+    }
+  }
+}

@@ -75,3 +75,23 @@ describe("multi-focus geometry and rendering", () => {
   });
 });
 
+
+it("captures distinct numbered arrows at their real size and keeps badges inside the viewport", () => {
+  const { field } = fixture();
+  field.getBoundingClientRect = () => new DOMRect(4, 160, 30, 22);
+  vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(800);
+  vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(720);
+  const items = highlights().map((h, i) => ({ ...h, number: i + 4, style: "both" as const }));
+  const layer = document.createElement("div");
+  drawFocusHighlights(document, layer, items);
+  const numbers = [...layer.querySelectorAll<HTMLElement>("[data-field-number]")];
+  expect(numbers.map(n => n.textContent)).toEqual(["4", "5"]);
+  expect(parseFloat(numbers[0].style.left)).toBeGreaterThan(34);
+  const arrows = layer.querySelectorAll("svg[data-tutorial-focus-arrow]");
+  expect(arrows).toHaveLength(2);
+  for (const arrow of arrows) {
+    expect(Number(arrow.getAttribute("width"))).toBeGreaterThan(10);
+    expect(Number(arrow.getAttribute("height"))).toBeGreaterThan(10);
+  }
+  expect(TutorialFocusHighlightsSchema.safeParse(items.map(item => ({ ...item, number: 1 }))).success).toBe(false);
+});

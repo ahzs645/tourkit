@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TutorialScreenshotSchema } from "../core/screenshot";
 import {
+  TutorialStepReferenceSchema,
   TutorialFocusHighlightsSchema,
   TutorialCardLayoutOverrideSchema,
   TutorialCardLayoutSchema,
@@ -20,6 +21,7 @@ import { normalizeTutorialRecordingDraft } from "./draft";
 import type { TutorialRecordingDraft, TutorialValue } from "./types";
 
 const recordingStepSchema = z.object({
+  reference: TutorialStepReferenceSchema.optional(),
   highlights: TutorialFocusHighlightsSchema.optional(),
   completion: TutorialStepCompletionSchema.optional(),
   context: TutorialViewContextSchema.optional(),

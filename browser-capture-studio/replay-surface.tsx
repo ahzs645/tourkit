@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { createBrowserCaptureReplay } from "../browser-capture/replay";
 import type { BrowserCapturePackage, BrowserCaptureTarget } from "../browser-capture/types";
 import { AnchoredCaptureCard, type CaptureAnchor } from "./anchored-card";
@@ -11,6 +11,10 @@ type ReplayController = ReturnType<typeof createBrowserCaptureReplay>;
 export interface CaptureReplaySurfaceHandle {
   next: () => void;
   back: () => void;
+  retry: () => void;
+  canGoBack: () => boolean;
+  getDocument: () => Document | null;
+  describe: (element: Element) => BrowserCaptureTarget | undefined;
   reset: () => void;
   seek: (index: number) => void;
   pick: (callback: (target: BrowserCaptureTarget, element: Element) => void) => void;
@@ -31,21 +35,34 @@ export interface CaptureReplaySurfaceProps {
   onVariablesChange?: (variables: Record<string, string>) => void;
   onWarning?: (message: string) => void;
   onReady?: () => void;
+  onFiles?: (files: ReadonlyMap<string,string>) => void;
   onComplete?: () => void;
 }
 
 /** The instructions stay outside rrweb's script-disabled replay document. */
 export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, CaptureReplaySurfaceProps>(function CaptureReplaySurface(
-  { capture, viewport, stepIndex, autoAdvance = false, picking, onPickElement, editor, lesson, onStepChange, onVariablesChange, onWarning, onReady, onComplete }, ref,
+  { capture, viewport, stepIndex, autoAdvance = false, picking, onPickElement, editor, lesson, onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles }, ref,
 ) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<ReplayController | null>(null);
-  const callbacks = useRef({ onStepChange, onVariablesChange, onWarning, onReady, onComplete, onPickElement, editorTarget: editor?.target });
-  callbacks.current = { onStepChange, onVariablesChange, onWarning, onReady, onComplete, onPickElement, editorTarget: editor?.target };
+  const callbacks = useRef({ onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onPickElement, editorTarget: editor?.target });
+  callbacks.current = { onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onPickElement, editorTarget: editor?.target };
   const selectedRef = useRef(stepIndex);
   selectedRef.current = stepIndex;
+  // A tall recording may extend behind the instruction panel. Reveal each
+  // new target once, then leave scrolling under the learner's control.
+  function reveal(controller: ReplayController) {
+    const view = viewportRef.current;
+    const root = rootRef.current;
+    if (!view || !root) return;
+    const box = controller.getTargetRect();
+    setRect(box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null);
+    if (!box) { view.scrollTop = 0; return; }
+    const y = root.getBoundingClientRect().top - view.getBoundingClientRect().top + box.top;
+    if (y < 8 || y + box.height + 8 > view.clientHeight) view.scrollTop += y + (box.height - view.clientHeight) / 2;
+  }
   const [scale, setScale] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -54,11 +71,15 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
   const { width, height } = viewport ?? capture.viewport;
   const fixedViewport = viewport !== undefined;
   // Copy edits need not recreate the replay engine; structural edits must.
-  const replayKey = JSON.stringify(capture.steps.map((step) => ({ id: step.id, atMs: step.atMs, afterMs: step.afterMs, action: step.action, sourceDocumentId: step.sourceDocumentId, target: step.target, value: step.value, disabled: step.disabled })));
+  const replayKey = JSON.stringify([capture.manifest, capture.steps.map(({ title, instruction, screenshot, screenshotGuide, ...behavior }) => behavior)]);
 
   useImperativeHandle(ref, () => ({
     next: () => { controllerRef.current?.next(); },
     back: () => { controllerRef.current?.back(); },
+    retry: () => controllerRef.current?.retry(),
+    canGoBack: () => controllerRef.current?.canGoBack() ?? false,
+    getDocument: () => controllerRef.current?.getDocument() ?? null,
+    describe: element => controllerRef.current?.pickTarget(element),
     reset: () => { controllerRef.current?.reset(); },
     seek: (index) => { controllerRef.current?.seekStep(index); },
     pick: (callback) => { controllerRef.current?.beginTargetPicking(callback); },
@@ -76,6 +97,9 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     return () => observer.disconnect();
   }, [width]);
 
+  // Edits to the narrative leave the replay running. Timing, events and
+  // assets below determine when to rebuild it. Playback mode updates separately.
+  const replayOptions = useEffectEvent(() => ({ capture, autoAdvance }));
   useEffect(() => {
     const root = rootRef.current;
     const surface = surfaceRef.current;
@@ -90,9 +114,10 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     let controller: ReplayController;
     try {
       controller = createBrowserCaptureReplay({
-        capture, root, autoAdvance, viewport: fixedViewport ? { width, height } : undefined,
+        ...replayOptions(), root, viewport: fixedViewport ? { width, height } : undefined, editing: !callbacks.current.onComplete,
+        onFiles: files => callbacks.current.onFiles?.(files),
         createReplayer: createStudioReplayer,
-        onStepChange: (index) => { if (active && readyForChanges) callbacks.current.onStepChange?.(index); },
+        onStepChange: (index) => { if (active && readyForChanges) { reveal(controller); callbacks.current.onStepChange?.(index); } },
         onAction: () => {
           if (active) callbacks.current.onVariablesChange?.(controller.getVariables());
         },
@@ -108,7 +133,8 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     void controller.ready.then(() => {
       if (!active) return;
       readyForChanges = true;
-      controller.seekStep(selectedRef.current);
+      if (controller.getCurrentIndex() !== selectedRef.current) controller.seekStep(selectedRef.current);
+      reveal(controller);
       setLoading(false);
       callbacks.current.onReady?.();
     }).catch((caught: unknown) => {
@@ -155,7 +181,7 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     const controller = controllerRef.current;
     if (!controller) return;
     let active = true;
-    void controller.ready.then(() => { if (active) controller.seekStep(stepIndex); }).catch(() => {});
+    void controller.ready.then(() => { if (active && controller.getCurrentIndex() !== stepIndex) controller.seekStep(stepIndex); }).catch(() => {});
     return () => { active = false; };
   }, [stepIndex]);
 

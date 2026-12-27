@@ -6,9 +6,9 @@ import type { BrowserCapturePackage } from "../browser-capture/types";
 const maxEdits = 50;
 const mergeDelay = 750;
 
-export function useCaptureEditHistory(initial: BrowserCapturePackage | null, onChange?: (capture: BrowserCapturePackage) => void) {
+export function useCaptureEditHistory(initial: () => BrowserCapturePackage | null, onChange?: (capture: BrowserCapturePackage) => void) {
   const [capture, setCapture] = useState(initial);
-  const current = useRef(initial);
+  const current = useRef(capture);
   const past = useRef<BrowserCapturePackage[]>([]);
   const future = useRef<BrowserCapturePackage[]>([]);
   const lastEdit = useRef<{ group?: string; at: number } | null>(null);
@@ -27,11 +27,13 @@ export function useCaptureEditHistory(initial: BrowserCapturePackage | null, onC
     lastEdit.current = { group, at };
     publish(next);
   }
+  /** Open another capture. The caller decides whether that counts as an edit. */
   function reset(next: BrowserCapturePackage) {
     past.current = [];
     future.current = [];
     lastEdit.current = null;
-    publish(next);
+    current.current = next;
+    setCapture(next);
   }
   function travel(direction: "undo" | "redo") {
     const [from, to] = direction === "undo" ? [past, future] : [future, past];

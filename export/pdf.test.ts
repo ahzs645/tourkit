@@ -226,3 +226,43 @@ describe("tutorial PDF layout", () => {
 });
 
 
+
+describe("procedure print styles", () => {
+  it("pairs instructions with images, without moving long paragraphs into unsplittable cells", () => {
+    const doc = guide();
+    doc.pdfTemplate = "illustrated";
+    doc.chapters[0].steps[1].instruction = "Long instructions. ".repeat(50);
+    const section = model(doc).sections[0];
+    expect(section.page?.orientation).toBe("landscape");
+    expect(section.body.filter(b => b.type === "table")).toHaveLength(1);
+    expect(section.body.some(b => b.type === "figure")).toBe(true);
+  });
+
+  it("keeps setup, numbers only actions, and prints review fields only in PDF", () => {
+    const doc = guide();
+    doc.chapters.unshift({ title: "Lesson setup", steps: [{ number: 0, title: "Before starting", instruction: "Check access.", contentKind: "prerequisite" }] });
+    doc.pdfTemplate = "checklist";
+    doc.print = TutorialExportOptionsSchema.parse({ pdfSetup: "appendix", pdfOwner: "Training desk", pdfStatus: "Draft", pdfReviewDate: "2027-02-28" });
+    const output = JSON.stringify(model(doc));
+    expect(output).toContain("[   ]   1. First step");
+    expect(output.indexOf("Lesson setup")).toBeGreaterThan(output.indexOf("Text step"));
+    expect(output).toContain("Training desk");
+    doc.print = TutorialExportOptionsSchema.parse({ pdfSetup: "omit" });
+    const handout = JSON.stringify(model(doc));
+    expect(handout).not.toContain("Check access.");
+    expect(handout).toContain("First step");
+    expect(JSON.stringify(tutorialGuideModel(doc, { format: "html" }))).toContain("Check access.");
+    expect(output).toContain("2027-02-28");
+    expect(JSON.stringify(tutorialGuideModel(doc, { format: "html" }))).not.toContain("Training desk");
+    expect(TutorialExportOptionsSchema.safeParse({ pdfReviewDate: "2027-02-29" }).success).toBe(false);
+  });
+});
+
+it("prints a quick guide with a running header and numbered inline directions", () => {
+  const doc = guide();
+  doc.pdfTemplate = "quick";
+  const page = model(doc).sections[0];
+  expect(JSON.stringify(page.header)).toContain("QUICK STEPS");
+  expect(page.body.some(block => block.type === "paragraph" && JSON.stringify(block).includes("1. First step"))).toBe(true);
+  expect(page.body.some(block => block.type === "figure")).toBe(true);
+});

@@ -271,6 +271,11 @@ export function useTutorialAuthoringBridge(
  */
 export function useTutorialDraftManifest(tutorialId: string | null, runKey: number, integration: TutorialSessionIntegration = DEFAULT_TUTORIAL_SESSION_INTEGRATION): TutorialManifest | null {
   const [draftTutorial, setDraftTutorial] = useState<TutorialManifest | null>(null);
+  const [source, setSource] = useState({ tutorialId, runKey, integration });
+  if (source.tutorialId !== tutorialId || source.runKey !== runKey || source.integration !== integration) {
+    setSource({ tutorialId, runKey, integration });
+    setDraftTutorial(null);
+  }
 
   useEffect(() => {
     if (tutorialId?.startsWith(TUTORIAL_SHARE_PREFIX)) {
@@ -280,13 +285,9 @@ export function useTutorialDraftManifest(tutorialId: string | null, runKey: numb
         .catch((error: unknown) => { if (active) console.error("Unable to open the shared tutorial", error); });
       return () => {
         active = false;
-        setDraftTutorial(null);
       };
     }
-    if (!tutorialId?.startsWith(TUTORIAL_DRAFT_PREFIX)) {
-      setDraftTutorial(null);
-      return;
-    }
+    if (!tutorialId?.startsWith(TUTORIAL_DRAFT_PREFIX)) return;
     let active = true;
     let narrationUrl: string | null = null;
     void (async () => {
@@ -306,7 +307,6 @@ export function useTutorialDraftManifest(tutorialId: string | null, runKey: numb
     return () => {
       active = false;
       if (narrationUrl) URL.revokeObjectURL(narrationUrl);
-      setDraftTutorial(null);
     };
   }, [tutorialId, runKey, integration]);
 

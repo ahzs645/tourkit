@@ -14,6 +14,7 @@ The **Chrome recorder and Capture Studio** also support websites without a
 Tourkit integration. Record rendered DOM, CSS, supported assets, actions and
 native screenshots, edit the captured interface and tutorial steps, then export
 an offline interactive walkthrough. [Build and use the recorder](CHROME_RECORDER.md).
+[Reconstruct a practice lesson](RECONSTRUCTION.md) with local suggestions, optional model review, visual fallbacks and comparisons against a trusted demo.
 
 **Live examples:** <https://ahzs645.github.io/tourkit/> — application integrations,
 a simulated service and Capture Studio. The Pages site reflects the deployed
@@ -203,7 +204,9 @@ no account or server is required. Its dashboard can download a `.tourkit` packag
 The existing application Studio includes **Import captured website**. The
 standalone editor in `dist-capture-studio/` accepts the same file. Both let you
 change step instructions and order, select a different target in the captured
-DOM, change captured text and replace screenshots. **Save package** preserves
+DOM, change captured text and replace screenshots. **Practice behavior**
+adds named inputs, validation, branches, recovery, text bindings and control
+coverage. Open `dist-capture-studio/studio.html` for the single-file editor. **Save package** preserves
 editable data. **Interactive HTML** includes the player, captured states and
 bundled assets in one file.
 
@@ -472,6 +475,10 @@ Interactive HTML requires an explicit `TutorialExportRuntime.interactive`
 provider containing the host application, fixtures and actions.
 SCORM uses Document Kit for its written steps and images. TourKit packages the course and records LMS progress.
 
+In Studio, open **Decision table, help and related tutorials** on a step. Enter the choice, its effect and what to check. Add questions, recovery instructions and links as needed. The player and HTML reading guides use expandable answers. Printed guides, Markdown and slides show the answers in full. Root-relative links open on the serving site. Use absolute HTTPS URLs when sharing outside that site.
+
+Use **Focus highlights** to select multiple controls or areas. **Number all fields with arrows** assigns numbers within the screenshot. Edit each number, label and direction individually. Capture before a click that closes a window. If an expected numbered field is missing, capture reports which field needs attention. Automatic screenshot numbers follow the action sequence and are omitted on pictures with authored field numbers.
+
 Static guides use saved screenshots; if screenshots are requested but absent,
 mark the affected steps text-only, capture them, or disable screenshots. A live
 stage is required only when images need replay/capture. Default PDF output
@@ -600,6 +607,7 @@ npm run build          # dist/: ESM, declarations, styles.css, build manifest
 npm run build:examples # the six application examples
 npm run build:capture-studio # standalone captured-website editor
 npm run package:extension   # unpacked Chrome extension and ZIP
+npm run package:advanced    # separate local demo recorder with debugger access
 npm run build:site     # examples plus landing page under site/
 npx playwright install chromium
 npm run test:browser   # Studio, library, review and native-capture acceptance
