@@ -440,6 +440,11 @@ Practice/Watch, screenshot review/capture, document export, draft import/export
 and shared playback in a fresh browser context. Its launch paths work below a
 nested deployment path.
 
+The [Astra practice example](examples/astra/README.md) uses the same project
+model to teach when a customer agreement changes the priority. Try the offline
+sample, record a new example and export a self-contained practice lesson.
+Run `npm run astra` for the local authoring server.
+
 The `capture` entrypoint supports DOM-based capture in Studio. The separate
 native CLI uses Chromium pixels and the same stage replay handshake:
 
