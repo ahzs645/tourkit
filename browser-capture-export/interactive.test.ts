@@ -44,6 +44,20 @@ describe("portable interactive capture export", () => {
     } finally { fetcher.mockRestore(); }
   });
 
+  it("exports reusable screenshot frames without the captured DOM or original screenshot pixels", () => {
+    const capture = createCaptureStudioSample();
+    const [frame, action] = capture.steps;
+    frame!.screenshot = { dataUrl: publishablePng, sourceDataUrl: originalPng, width: 1, height: 1, sourceWidth: 1, sourceHeight: 1, alt: "Example frame" };
+    action!.screenshotGuide = { frameStepId: frame!.id, hotspot: { x: 0.2, y: 0.4 }, zoom: 2, focus: { x: 0.3, y: 0.5 } };
+    const html = browserCaptureInteractiveHtml(capture, runtime, "screenshot");
+    const payload = JSON.parse(html.match(/<script id="tourkit-screenshot-data" type="application\/json">([\s\S]*?)<\/script>/)![1]!);
+    expect(payload.steps[1]).toMatchObject({ frameId: frame!.id, hotspot: { x: 0.2, y: 0.4 }, zoom: 2 });
+    expect(Object.keys(payload.frames)).toEqual([frame!.id]);
+    expect(payload).not.toHaveProperty("events");
+    expect(payload).not.toHaveProperty("assets");
+    expect(html).not.toContain(originalPng);
+  });
+
   it("requires a valid capture and a trusted bundled runtime", () => {
     expect(() => browserCaptureInteractiveHtml(createCaptureStudioSample(), { ...runtime, javascript: "" })).toThrow("bundled");
     expect(() => browserCaptureInteractiveHtml({ ...createCaptureStudioSample(), version: 2 } as never, runtime)).toThrow();

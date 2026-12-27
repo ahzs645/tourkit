@@ -1,8 +1,52 @@
-import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget, BrowserCaptureEvent, JsonValue } from "../browser-capture/types";
+import type { BrowserCaptureElementEdit, BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget, BrowserCaptureTextEdit, BrowserCaptureEvent, JsonValue } from "../browser-capture/types";
 
 /** Edits preserve the recorded timeline and privacy provenance. */
 export function updateCaptureStep(capture: BrowserCapturePackage, id: string, patch: Partial<BrowserCaptureStep>): BrowserCapturePackage {
-  return { ...capture, updatedAt: new Date().toISOString(), steps: capture.steps.map((step) => step.id === id ? { ...step, ...patch, id: step.id } : step) };
+  const removedFrame = "screenshot" in patch && !patch.screenshot;
+  return { ...capture, updatedAt: new Date().toISOString(), steps: capture.steps.map((step) => {
+    const updated = step.id === id ? { ...step, ...patch, id: step.id } : step;
+    if (!removedFrame) return updated;
+    const { screenshot, screenshotGuide, screenshotAtMs, ...rest } = updated;
+    return { ...rest, ...(screenshot ? { screenshot } : {}), ...(screenshot && screenshotAtMs !== undefined ? { screenshotAtMs } : {}),
+      ...(screenshotGuide && screenshotGuide.frameStepId !== id ? { screenshotGuide } : {}) };
+  }) };
+}
+
+export function replaceCaptureCheckpoint(capture: BrowserCapturePackage, id: string, sourceId: string): BrowserCapturePackage {
+  const source = capture.steps.find((step) => step.id === sourceId);
+  if (!source || id === sourceId) return capture;
+  const steps = capture.steps.map((step) => {
+    if (step.id !== id) return step;
+    const { afterMs: _after, sourceDocumentId: _document, target: _target, value: _value, ...original } = step;
+    const { atMs, afterMs, sourceDocumentId, target, action, value, screenshot, screenshotAtMs } = source;
+    const replacement: BrowserCaptureStep = { ...original, atMs, action, ...(afterMs === undefined ? {} : { afterMs }),
+      ...(sourceDocumentId ? { sourceDocumentId } : {}), ...(target ? { target } : {}), ...(value === undefined ? {} : { value }) };
+    if (screenshot) {
+      replacement.screenshot = screenshot;
+      delete replacement.screenshotAtMs;
+      if (screenshotAtMs !== undefined) replacement.screenshotAtMs = screenshotAtMs;
+      if (step.screenshotGuide) replacement.screenshotGuide = { ...step.screenshotGuide, frameStepId: step.id };
+    }
+    return replacement;
+  });
+  return { ...capture, steps, updatedAt: new Date().toISOString(),
+    ...(capture.textEdits ? { textEdits: capture.textEdits.filter((edit) => edit.stepId !== id) } : {}) };
+}
+
+export function saveCaptureElementEdit(capture: BrowserCapturePackage, id: string, edit?: BrowserCaptureElementEdit): BrowserCapturePackage {
+  const prior = capture.elementEdits?.find((entry) => entry.id === id);
+  const elementEdits = (capture.elementEdits ?? []).filter((entry) => entry.id !== id);
+  if (edit) elementEdits.push(edit);
+  const textEdits = edit?.text === undefined || edit.text === prior?.text ? capture.textEdits : capture.textEdits?.filter((textEdit) =>
+    textEdit.target.nodeId !== edit.target.nodeId || textEdit.target.documentId !== edit.target.documentId || (edit.stepId && textEdit.stepId !== edit.stepId));
+  return { ...capture, elementEdits, ...(textEdits ? { textEdits } : {}), updatedAt: new Date().toISOString(), privacy: { ...capture.privacy, mode: "unreviewed" } };
+}
+
+export function applyCaptureTextBatch(capture: BrowserCapturePackage, edits: BrowserCaptureTextEdit[]): BrowserCapturePackage {
+  const key = (edit: BrowserCaptureTextEdit) => JSON.stringify([edit.stepId, edit.target.documentId, edit.nodeId]);
+  const next = new Map((capture.textEdits ?? []).map((edit) => [key(edit), edit]));
+  for (const edit of edits) next.set(key(edit), edit);
+  return { ...capture, textEdits: [...next.values()], updatedAt: new Date().toISOString(), privacy: { ...capture.privacy, mode: "unreviewed" } };
 }
 
 export function moveCaptureStep(capture: BrowserCapturePackage, id: string, direction: -1 | 1): BrowserCapturePackage {
@@ -16,7 +60,22 @@ export function moveCaptureStep(capture: BrowserCapturePackage, id: string, dire
 
 export function removeCaptureStep(capture: BrowserCapturePackage, id: string): BrowserCapturePackage {
   if (capture.steps.length <= 1) return capture;
-  return { ...capture, updatedAt: new Date().toISOString(), steps: capture.steps.filter((step) => step.id !== id), warnings: capture.warnings.filter((warning) => warning.stepId !== id) };
+  return { ...capture, updatedAt: new Date().toISOString(), steps: capture.steps.filter((step) => step.id !== id).map((step) => {
+    const guide = step.screenshotGuide;
+    if (!guide) return step;
+    if (guide.frameStepId === id) {
+      const { screenshotGuide: _guide, ...rest } = step;
+      return rest;
+    }
+    if (!guide.hotspots?.some((hotspot) => hotspot.destination === id)) return step;
+    return { ...step, screenshotGuide: { ...guide, hotspots: guide.hotspots.map((hotspot) => {
+      if (hotspot.destination !== id) return hotspot;
+      const { destination: _destination, ...choice } = hotspot;
+      return choice;
+    }) } };
+  }), ...(capture.elementEdits ? { elementEdits: capture.elementEdits.filter((edit) => edit.stepId !== id) } : {}),
+    ...(capture.textEdits ? { textEdits: capture.textEdits.filter((edit) => edit.stepId !== id) } : {}),
+    warnings: capture.warnings.filter((warning) => warning.stepId !== id) };
 }
 
 export function captureTargetLabel(target?: BrowserCaptureTarget): string {
@@ -51,7 +110,12 @@ export function replaceCaptureTargetText(capture: BrowserCapturePackage, stepId:
   const textIds = new Set<number>();
   let changed = false;
   let input = false;
-  const changeNode = (node: JsonValue): JsonValue => {
+  const changeTextNode = (node: { [key: string]: JsonValue }, textContent: string): JsonValue => {
+    if (typeof node.id === "number") textIds.add(node.id);
+    changed = true;
+    return { ...node, textContent };
+  };
+  const changeNode = (node: JsonValue, incremental = false): JsonValue => {
     if (!record(node)) return node;
     if (node.id === nodeId && node.type === 2) {
       if (node.tagName === "input") {
@@ -64,20 +128,31 @@ export function replaceCaptureTargetText(capture: BrowserCapturePackage, stepId:
       let written = false;
       const childNodes = children.map((child) => {
         if (!record(child) || child.type !== 3) return child;
-        if (typeof child.id === "number") textIds.add(child.id);
         const textContent = written ? "" : value;
         written = true;
-        return { ...child, textContent };
+        return changeTextNode(child, textContent);
       });
-      if (!written) throw new Error("This element has no captured text node. Select a text label or input.");
-      changed = true;
+      if (!written && !incremental) throw new Error("This element has no captured text node. Select a text label or input.");
       return { ...node, childNodes };
     }
-    return Array.isArray(node.childNodes) ? { ...node, childNodes: node.childNodes.map(changeNode) } : node;
+    return Array.isArray(node.childNodes) ? { ...node, childNodes: node.childNodes.map((child) => changeNode(child, incremental)) } : node;
   };
   const events = capture.events.map<BrowserCaptureEvent>((event) => {
     if (event.timestamp < start || event.timestamp >= end || !record(event.data)) return event;
     if (event.type === 2) return { ...event, data: { ...event.data, node: changeNode(event.data.node) } };
+    if (event.type === 3 && event.data.source === 0 && Array.isArray(event.data.adds)) {
+      let written = false;
+      const adds = event.data.adds.map((addition) => {
+        if (!record(addition) || !record(addition.node)) return addition;
+        if (addition.parentId === nodeId && addition.node.type === 3) {
+          const textContent = written ? "" : value;
+          written = true;
+          return { ...addition, node: changeTextNode(addition.node, textContent) };
+        }
+        return { ...addition, node: changeNode(addition.node, true) };
+      });
+      return { ...event, data: { ...event.data, adds } };
+    }
     return event;
   }).map((event) => {
     if (event.timestamp < start || event.timestamp >= end || event.type !== 3 || !record(event.data)) return event;
@@ -88,7 +163,7 @@ export function replaceCaptureTargetText(capture: BrowserCapturePackage, stepId:
     if (Array.isArray(data.attributes) && input) data.attributes = data.attributes.map((change) => record(change) && change.id === nodeId && record(change.attributes) && "value" in change.attributes ? { ...change, attributes: { ...change.attributes, value } } : change);
     return { ...event, data };
   });
-  if (!changed) throw new Error("This element is introduced by a later mutation. Re-record this screen or choose an element in its starting snapshot.");
+  if (!changed) throw new Error("This element has no captured text node. Select a text label or input.");
   return {
     ...capture, events, updatedAt: new Date().toISOString(), privacy: { ...capture.privacy, mode: "unreviewed" },
     warnings: [...capture.warnings.filter((warning) => !(warning.code === "edited-interface-screenshots" && warning.stepId === step.id)), { code: "edited-interface-screenshots", message: "Interface text was edited. Screenshots and other copies of the original text require separate review.", stepId: step.id }],

@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
-import { appendChunk, deleteSession, getSession, putAsset, putSession, sessionCapture, updateSession } from "./storage";
+import { appendChunk, deleteSession, getSession, putAsset, putSession, RecordingLimitError, sessionCapture, updateSession } from "./storage";
 import { DEFAULT_BROWSER_CAPTURE_LIMITS } from "../../browser-capture/types";
 import { resourceKey } from "./privacy";
 import type { RecordingSession } from "./protocol";
@@ -50,7 +50,7 @@ describe("durable extension recordings", () => {
     await putSession(source);
     await expect(appendChunk({ id: `${source.id}:over-limit`, sessionId: source.id, documentId: "doc-a", events: [
       { type: 5, timestamp: 160, data: { tag: "tourkit-checkpoint", payload: {} } },
-    ] })).rejects.toThrow("event limit");
+    ] })).rejects.toThrow(RecordingLimitError);
     expect((await getSession(source.id))?.eventCount).toBe(DEFAULT_BROWSER_CAPTURE_LIMITS.maxEvents - 1);
     expect((await getSession(source.id))?.eventBytes).toBe(0);
     await deleteSession(source.id);

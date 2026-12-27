@@ -19,6 +19,25 @@ export interface BrowserCaptureTarget {
 
 export type BrowserCaptureAction = "click" | "input" | "change" | "scroll" | "navigate" | "continue";
 
+export interface BrowserCaptureImagePoint { x: number; y: number }
+
+export interface BrowserCaptureHotspot {
+  id: string;
+  point: BrowserCaptureImagePoint;
+  label: string;
+  /** Omit for the next published step, or use null to finish. */
+  destination?: string | null;
+}
+
+export interface BrowserCaptureScreenshotGuide {
+  /** Step that owns the screenshot. Coordinates are fractions of that image. */
+  frameStepId: string;
+  hotspot?: BrowserCaptureImagePoint;
+  hotspots?: BrowserCaptureHotspot[];
+  zoom?: number;
+  focus?: BrowserCaptureImagePoint;
+}
+
 export interface BrowserCaptureStep {
   id: string;
   title: string;
@@ -31,6 +50,7 @@ export interface BrowserCaptureStep {
   target?: BrowserCaptureTarget;
   sourceDocumentId?: string;
   screenshot?: TutorialScreenshot;
+  screenshotGuide?: BrowserCaptureScreenshotGuide;
   /** Makes a screenshot taken after an action distinguishable from its starting state. */
   screenshotAtMs?: number;
   /** Optional authored required answer; observed/masked recorder values are not criteria. */
@@ -50,6 +70,28 @@ export interface BrowserCaptureWarning {
   code: string;
   message: string;
   stepId?: string;
+}
+
+export interface BrowserCaptureElementEdit {
+  id: string;
+  target: BrowserCaptureTarget;
+  /** With no step ID, apply to the same element throughout its captured page. */
+  stepId?: string;
+  text?: string;
+  image?: TutorialScreenshot;
+  color?: string;
+  backgroundColor?: string;
+  borderColor?: string;
+  borderRadius?: number;
+  fontSize?: number;
+}
+
+export interface BrowserCaptureTextEdit {
+  stepId: string;
+  /** The parent identity keeps an authored edit inside its captured document. */
+  target: BrowserCaptureTarget;
+  nodeId: number;
+  text: string;
 }
 
 export interface BrowserCapturePage {
@@ -74,6 +116,8 @@ export interface BrowserCapturePackage {
   events: BrowserCaptureEvent[];
   steps: BrowserCaptureStep[];
   assets?: BrowserCaptureAsset[];
+  elementEdits?: BrowserCaptureElementEdit[];
+  textEdits?: BrowserCaptureTextEdit[];
   warnings: BrowserCaptureWarning[];
 }
 

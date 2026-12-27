@@ -72,6 +72,10 @@ function sessionCard(session: RecordingSession): HTMLElement {
   const actions = element("div", undefined, "actions");
   if (session.status === "recording") {
     actions.append(button("Pause", () => command({ type: "pause", sessionId: session.id })), button("Stop recording", () => command({ type: "stop", sessionId: session.id }), "primary"));
+    if (isPopup) actions.append(button("Capture checkpoint", async () => {
+      await command({ type: "capture-checkpoint", tabId: await currentTabId() });
+      statusText = "Checkpoint saved.";
+    }));
   } else if (isPopup) actions.append(button("Resume on this tab", async () => { await command({ type: "resume", sessionId: session.id, tabId: await currentTabId() }); statusText = "Recording resumed. Return to the page to continue."; }, "primary"));
   if (session.eventCount) {
     actions.append(button("Open in Studio", async () => { if (session.status === "recording") await command({ type: "pause", sessionId: session.id }); await openStudio(session.id); }, "primary"));
@@ -89,6 +93,14 @@ function sessionCard(session: RecordingSession): HTMLElement {
     }, "danger"));
   }
   card.append(actions);
+  if (isPopup && session.status === "recording") {
+    const tip = element("p", "Use the capture shortcut for hover menus.", "muted");
+    void chrome.commands.getAll().then((commands) => {
+      const shortcut = commands.find(({ name }) => name === "capture-checkpoint")?.shortcut;
+      tip.textContent = shortcut ? `Press ${shortcut} on the page to capture a hover menu.` : "Set a capture shortcut in Chrome’s extension shortcuts to record hover menus.";
+    }).catch(() => {});
+    card.append(tip);
+  }
   if (session.missingAssetOrigins.length) {
     const access = button(`Grant asset access (${session.missingAssetOrigins.length} sites)`, () => grantAssets(session));
     card.append(access);
@@ -123,12 +135,15 @@ async function render() {
     const screenshots = element("input"); screenshots.type = "checkbox"; screenshots.checked = true;
     checkLabel.append(screenshots, document.createTextNode("Include screenshot checkpoints"));
     const advanced = element("details"); advanced.append(element("summary", "Privacy options"));
+    const maskLabel = element("label", undefined, "check-label");
+    const maskFormValues = element("input"); maskFormValues.type = "checkbox";
+    maskLabel.append(maskFormValues, document.createTextNode("Hide form values and editable text"));
     const selectorLabel = element("label", "Additional private CSS selectors");
     const selector = element("input"); selector.id = "private-selector"; selector.placeholder = ".customer-details, #account-number"; selector.maxLength = 1000; selectorLabel.htmlFor = selector.id;
-    advanced.append(selectorLabel, selector, element("p", "All form inputs, editable text, .rr-mask, .rr-block and [data-tourkit-private] regions are masked. Screenshots also cover embedded frames. Review visible page text and images before sharing.", "muted"));
+    advanced.append(maskLabel, selectorLabel, selector, element("p", "Passwords, protected inputs and marked private content are always covered. Screenshots also cover embedded frames.", "muted"));
     form.append(titleLabel, title, checkLabel, advanced, button("Start on this tab", async () => {
       if (selector.value.trim()) { try { document.querySelector(selector.value); } catch { throw new Error("The private selectors are not valid CSS. Use selectors such as .customer-details or #account-number."); } }
-      await command({ type: "start", title: title.value, screenshots: screenshots.checked, privateSelector: selector.value.trim(), tabId: await currentTabId() });
+      await command({ type: "start", title: title.value, screenshots: screenshots.checked, privateSelector: selector.value.trim(), maskFormValues: maskFormValues.checked, tabId: await currentTabId() });
       statusText = "Recording started. Close this popup and walk through the website.";
     }, "primary"));
     app.append(form);

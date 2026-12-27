@@ -1,5 +1,5 @@
 import type { BrowserCaptureEvent, JsonValue } from "../../browser-capture/types";
-import type { Rect } from "./protocol";
+import { MASKED_TEXT_SELECTOR, PROTECTED_INPUT_SELECTOR, type Rect } from "./protocol";
 
 /** Stable opaque identifiers prevent signed resource URLs entering the archive. */
 export function resourceKey(raw: string, base?: string): string {
@@ -125,8 +125,16 @@ export function rewriteCss(css: string, base: string, onResource?: (url: string)
   return output.join("");
 }
 
-export interface CapturePrivacyState { styleNodeIds: Set<number>; styleTextNodeIds: Set<number> }
-export const createCapturePrivacyState = (): CapturePrivacyState => ({ styleNodeIds: new Set(), styleTextNodeIds: new Set() });
+export interface CapturePrivacyState {
+  styleNodeIds: Set<number>;
+  styleTextNodeIds: Set<number>;
+  protectedInputIds: Set<number>;
+  maskFormValues: boolean;
+  findElement?: (id: number) => Element | undefined;
+}
+export const createCapturePrivacyState = (maskFormValues = true, findElement?: CapturePrivacyState["findElement"]): CapturePrivacyState => ({
+  styleNodeIds: new Set(), styleTextNodeIds: new Set(), protectedInputIds: new Set(), maskFormValues, findElement,
+});
 
 /** rrweb performs input and marked-text masking; this removes URL secrets before persistence. */
 export function privatizeEvent(event: BrowserCaptureEvent, base: string, onResource?: (url: string) => unknown, state = createCapturePrivacyState()): BrowserCaptureEvent {
@@ -151,35 +159,54 @@ export function privatizeEvent(event: BrowserCaptureEvent, base: string, onResou
     if (value && typeof value === "object") {
       const object = value as Record<string, JsonValue>;
       const tag = typeof object.tagName === "string" ? object.tagName.toLowerCase() : "";
+      const id = typeof object.id === "number" ? object.id : undefined;
+      const currentElement = () => id === undefined ? undefined : state.findElement?.(id);
+      const protectedInput = (attrs?: Record<string, JsonValue>): boolean => {
+        if (id === undefined) return false;
+        if (state.protectedInputIds.has(id)) return true;
+        const protectedType = typeof attrs?.type === "string" && ["password", "file", "hidden"].includes(attrs.type.toLowerCase());
+        const protectedAutocomplete = typeof attrs?.autocomplete === "string" && /(?:^|\s)(?:current-password|new-password|one-time-code)(?:\s|$)/i.test(attrs.autocomplete);
+        if (!(protectedType || protectedAutocomplete || attrs && "data-rr-is-password" in attrs || currentElement()?.closest(`${PROTECTED_INPUT_SELECTOR},${MASKED_TEXT_SELECTOR}`))) return false;
+        state.protectedInputIds.add(id);
+        return true;
+      };
       if (tag === "style" && typeof object.id === "number") state.styleNodeIds.add(object.id);
       if (parentTag === "style" && object.type === 3 && typeof object.id === "number") state.styleTextNodeIds.add(object.id);
       const out: Record<string, JsonValue> = {};
       for (const [key, child] of Object.entries(object)) {
         if (key === "attributes" && child && typeof child === "object" && !Array.isArray(child)) {
           const attributes: Record<string, JsonValue> = {};
+          const linkStylesheet = tag === "link" && typeof child.rel === "string" && child.rel.toLowerCase().split(/\s+/).includes("stylesheet");
+          const displayedImageUrl = tag === "img" && (typeof child.src === "string" || typeof child.srcset === "string")
+            ? (currentElement() as HTMLImageElement | undefined)?.currentSrc : undefined;
           for (const [name, attr] of Object.entries(child)) {
             if (/^on/i.test(name) || /^(nonce|integrity|crossorigin|ping|srcdoc)$/i.test(name)) continue;
+            if (displayedImageUrl && (name === "src" || name === "srcset")) continue;
             if (name === "style" || name === "_cssText") { attributes[name] = styleValue(attr); continue; }
             if (typeof attr !== "string") { attributes[name] = attr; continue; }
-            if (name === "value" || /(?:password|authorization|access.?token|refresh.?token|secret)/i.test(name)) { attributes[name] = ""; continue; }
+            if (name === "value") {
+              attributes[name] = protectedInput(child) || state.maskFormValues && !(tag === "input" && /^(?:button|submit|reset)$/i.test(String(child.type))) ? "" : attr;
+              continue;
+            }
+            if (/(?:password|authorization|access.?token|refresh.?token|secret)/i.test(name)) { attributes[name] = ""; continue; }
             if (name === "srcset") {
               attributes[name] = attr.split(/,\s*/).map((entry) => {
                 const [url, ...size] = entry.trim().split(/\s+/);
                 return `${urlValue(url, true)} ${size.join(" ")}`.trim();
               }).join(", ");
             } else if (["src", "href", "poster", "action", "formaction", "xlink:href"].includes(name)) {
-              const asset = ["img", "image", "link", "source"].includes(tag) || name === "poster";
+              const asset = ["img", "image", "source"].includes(tag) || linkStylesheet || name === "poster";
               attributes[name] = urlValue(attr, asset);
             } else attributes[name] = attr;
           }
+          if (displayedImageUrl) attributes.src = urlValue(displayedImageUrl, true);
           out[key] = attributes;
         } else if (key === "href" && typeof child === "string") out[key] = urlValue(child);
         else if ((key === "rule" || key === "cssText" || key === "style" || key === "textContent" && parentTag === "style"
           || key === "value" && (parentKey === "set" || typeof object.id === "number" && state.styleTextNodeIds.has(object.id))) && typeof child === "string") out[key] = rewriteCss(child, base, onResource);
         else out[key] = walk(child, key, tag || (key === "node" && typeof object.parentId === "number" && state.styleNodeIds.has(object.parentId) ? "style" : parentTag));
       }
-      // Mask input mutation payloads even if the source recorder changes its defaults.
-      if (object.source === 5 && typeof object.text === "string") out.text = object.text ? "••••" : "";
+      if (object.source === 5 && typeof object.text === "string" && (state.maskFormValues || protectedInput())) out.text = object.text ? "••••" : "";
       return out;
     }
     if (typeof value === "string" && parentKey === "_cssText") return rewriteCss(value, base, onResource);

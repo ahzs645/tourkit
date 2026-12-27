@@ -136,10 +136,26 @@ function safeCssTokens(input: string, assets: Map<string, string>, imageStrings 
   return output;
 }
 
+function restorePrimerBorders(css: string): string {
+  // Chrome's CSSOM can serialize the variable border shorthand as eight
+  // empty longhands when the component also declares border-color.
+  return css.replace(/((?:^|[{}])\s*)\.(prc-Button-ButtonBase-[\w-]+|Button|QueryBuilder-StyledInput)(\s*\{)([^{}]*)/g,
+    (rule, boundary: string, component: string, open: string, declarations: string) => {
+      const emptyBorders = [...declarations.matchAll(/(?:^|;)\s*(border-(?:top|right|bottom|left)-(?:width|style))\s*:(?=\s*;|\s*$)/g)];
+      if (new Set(emptyBorders.map(([, property]) => property)).size !== 8) return rule;
+      const primer = component === "Button"
+        ? /\bcolor:\s*var\(--button-default-fgColor-rest\b/.test(declarations) && /\bheight:\s*var\(--control-medium-size\b/.test(declarations)
+        : component === "QueryBuilder-StyledInput"
+          ? /\bborder-color:\s*var\(--control-borderColor-rest\b/.test(declarations)
+          : /\bborder-color:\s*var\(--button-default-borderColor-rest\b/.test(declarations);
+      return primer ? `${boundary}.${component}${open}border-width:var(--borderWidth-thin,1px);border-style:solid;${declarations}` : rule;
+    });
+}
+
 function safeCss(css: string, assets: Map<string, string>, depth = 0, visited = new Set<string>()): string {
   // The CSP remains the security boundary, including escaped CSS tokens and image-set().
   // These rewrites preserve embedded resources and avoid noisy blocked requests.
-  const inlined = css.replace(/@import\s+(?:url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)|"([^"]*)"|'([^']*)')\s*([^;{}]*);/gi,
+  const inlined = restorePrimerBorders(css).replace(/@import\s+(?:url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)|"([^"]*)"|'([^']*)')\s*([^;{}]*);/gi,
     (_match, first: string, second: string, bare: string, fourth: string, fifth: string, media: string) => {
       const url = (first ?? second ?? bare ?? fourth ?? fifth ?? "").trim();
       if (depth >= 8 || visited.has(url)) return "";
@@ -168,6 +184,8 @@ function safeAttributes(attrs: JsonObject, assets: Map<string, string>, tag?: st
     } else if (networkAttributes.has(name)) {
       if (typeof value !== "string") { safe[key] = null; continue; }
       if ((name === "href" || name === "xlink:href") && /^#[A-Za-z0-9_.:-]*$/.test(value)) safe[key] = value;
+      // Retain link semantics and :any-link styling in the isolated document.
+      else if (name === "href" && tag === "a" && value) safe[key] = "#";
       else if ((["src", "poster", "background"].includes(name) && tag !== "iframe") || (["href", "xlink:href"].includes(name) && tag === "image")) safe[key] = allowedResource(value, assets);
       else safe[key] = null;
     } else if (name === "target" || name === "download") continue;
@@ -187,12 +205,14 @@ export function sanitizeCaptureEventsForReplay(events: BrowserCaptureEvent[], as
   const seenMetaIds = new Set<number>();
   const styleTextIds = new Set<number>();
   const styleElementIds = new Set<number>();
+  const anchorIds = new Set<number>();
 
   function sanitizeNode(value: JsonValue, parentTag?: string): JsonValue {
     const node = object(value);
     if (!node) return value;
     const out = { ...node };
     const tag = typeof node.tagName === "string" ? node.tagName.toLowerCase() : undefined;
+    if (tag === "a" && typeof node.id === "number") anchorIds.add(node.id);
     if (tag && ["script", "noscript", "base", "meta", "object", "embed", "animate", "animatemotion", "animatetransform", "set"].includes(tag)) {
       if (typeof node.id === "number") seenMetaIds.add(node.id);
       return { type: 5, id: node.id ?? injectedId--, textContent: "tourkit: inactive captured element" };
@@ -200,15 +220,21 @@ export function sanitizeCaptureEventsForReplay(events: BrowserCaptureEvent[], as
     if (tag === "link") {
       const attrs = object(node.attributes);
       const href = typeof attrs?.href === "string" ? attrs.href : "";
+      const roles = String(attrs?.rel ?? "").toLowerCase().split(/\s+/);
+      const stylesheetLink = roles.includes("stylesheet");
+      const stylePreload = roles.includes("preload") && attrs?.as === "style";
       // rrweb's inlineStylesheet replaces href/rel with _cssText on the original
       // link node. Preserve that embedded CSS as well as separately bundled links.
       const inlineStylesheet = typeof attrs?._cssText === "string" ? attrs._cssText : undefined;
-      const stylesheet = inlineStylesheet ?? decodeStylesheet(resources.get(href));
-      if (stylesheet !== undefined && (inlineStylesheet !== undefined || String(attrs?.rel ?? "").toLowerCase().split(/\s+/).includes("stylesheet"))) {
+      const stylesheet = inlineStylesheet ?? (stylesheetLink ? decodeStylesheet(resources.get(href)) : undefined);
+      if (inlineStylesheet !== undefined || stylesheetLink || stylePreload) {
         if (typeof node.id === "number") styleElementIds.add(node.id);
         return { type: 2, tagName: "style", id: node.id ?? injectedId--,
-          attributes: typeof attrs?.media === "string" ? { media: attrs.media } : {},
-          childNodes: [{ type: 3, id: injectedId--, textContent: safeCss(stylesheet, resources) }] };
+          attributes: { ...(typeof attrs?.media === "string" ? { media: attrs.media } : {}),
+            ...(stylesheet === undefined ? {} : { _cssText: safeCss(stylesheet, resources) }) },
+          // rrweb builds the CSS itself for childless styles, including links
+          // introduced by a DOM mutation before their stylesheet has loaded.
+          childNodes: [] };
       }
       return { type: 5, id: node.id ?? injectedId--, textContent: "tourkit: omitted external link" };
     }
@@ -238,7 +264,7 @@ export function sanitizeCaptureEventsForReplay(events: BrowserCaptureEvent[], as
     if (typeof data.type === "number" && (data.tagName !== undefined || data.childNodes !== undefined || data.textContent !== undefined)) return sanitizeNode(data);
     const out: JsonObject = {};
     for (const [field, child] of Object.entries(data)) {
-      if (field === "attributes" && object(child)) out[field] = safeAttributes(object(child)!, resources);
+      if (field === "attributes" && object(child)) out[field] = safeAttributes(object(child)!, resources, typeof data.id === "number" && anchorIds.has(data.id) ? "a" : undefined);
       else if (field === "node") out[field] = sanitizeNode(child);
       else out[field] = sanitizeData(child, field);
     }
@@ -255,7 +281,7 @@ export function sanitizeCaptureEventsForReplay(events: BrowserCaptureEvent[], as
     if (event.type === 6 || (event.type === 3 && [9, 10].includes(Number(data?.source)))) {
       return { type: 5, timestamp: event.timestamp, data: { tag: "tourkit-omitted-event", payload: null } };
     }
-    if (event.type === 2) { seenMetaIds.clear(); styleTextIds.clear(); styleElementIds.clear(); }
+    if (event.type === 2) { seenMetaIds.clear(); styleTextIds.clear(); styleElementIds.clear(); anchorIds.clear(); }
     const safe = sanitizeData(event.data);
     const safeObject = object(safe);
     if (event.type === 3 && safeObject && Array.isArray(safeObject.attributes)) {

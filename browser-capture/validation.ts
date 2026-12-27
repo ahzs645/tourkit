@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { readingScreenshot, TutorialScreenshotSchema } from "../core/screenshot";
+import { screenshotGuideSchema } from "./screenshot-walkthrough";
 import {
   DEFAULT_BROWSER_CAPTURE_LIMITS,
   type BrowserCaptureLimits,
@@ -13,6 +14,7 @@ const target = z.strictObject({
   nodeId: z.number().int().min(0), documentId: id.optional(),
   selector: z.string().max(2_000).optional(), label: z.string().max(500).optional(),
 });
+const appearanceColor = z.string().regex(/^#[0-9a-f]{6}$/i).optional();
 
 /** Limits are checked before Zod walks the engine payload or allocates clones. */
 export function assertBoundedCaptureJson(value: unknown, limits: BrowserCaptureLimits): asserts value is JsonValue {
@@ -70,10 +72,15 @@ function packageSchema(limits: BrowserCaptureLimits) {
       id, title: z.string().min(1).max(300), instruction: z.string().max(20_000), atMs: time,
       afterMs: time.optional(), action: z.enum(["click", "input", "change", "scroll", "navigate", "continue"]),
       target: target.optional(), sourceDocumentId: id.optional(),
-      screenshot: TutorialScreenshotSchema.transform(readingScreenshot).optional(), screenshotAtMs: time.optional(),
+      screenshot: TutorialScreenshotSchema.transform(readingScreenshot).optional(), screenshotAtMs: time.optional(), screenshotGuide: screenshotGuideSchema.optional(),
       value: z.string().max(20_000).optional(), disabled: z.boolean().optional(),
     })).max(limits.maxSteps),
     assets: z.array(z.strictObject({ id, url: z.string().min(1).max(8_192), mime: z.string().max(100), dataUrl: z.string().max(16_000_000).regex(embeddedAsset) })).max(limits.maxAssets).optional(),
+    elementEdits: z.array(z.strictObject({ id, target, stepId: id.optional(), text: z.string().max(4000).optional(),
+      image: TutorialScreenshotSchema.transform(readingScreenshot).optional(), color: appearanceColor, backgroundColor: appearanceColor,
+      borderColor: appearanceColor, borderRadius: z.number().min(0).max(120).optional(), fontSize: z.number().min(6).max(120).optional(),
+    })).max(limits.maxSteps).optional(),
+    textEdits: z.array(z.strictObject({ stepId: id, target, nodeId: z.number().int().min(0), text: z.string().max(20_000) })).max(10_000).optional(),
     warnings: z.array(z.strictObject({ code: id, message: z.string().min(1).max(4_000), stepId: id.optional() })).max(10_000),
   });
 }
@@ -108,6 +115,20 @@ export function parseBrowserCapture(input: unknown, overrides: Partial<BrowserCa
   const capture = packageSchema(limits).parse(value) as BrowserCapturePackage;
   const stepIds = uniqueIds(capture.steps, "step");
   const pageIds = uniqueIds(capture.pages ?? [], "page");
+  uniqueIds(capture.elementEdits ?? [], "element edit");
+  for (const edit of capture.elementEdits ?? []) {
+    if (edit.stepId && !stepIds.has(edit.stepId)) throw new Error(`Unknown step in element edit: ${edit.id}.`);
+    if (edit.target.documentId && !pageIds.has(edit.target.documentId)) throw new Error(`Unknown page in element edit: ${edit.id}.`);
+    if (!edit.stepId && !edit.target.documentId && pageIds.size > 1) throw new Error(`Choose a captured page for element edit: ${edit.id}.`);
+  }
+  const textKeys = new Set<string>();
+  for (const edit of capture.textEdits ?? []) {
+    const key = JSON.stringify([edit.stepId, edit.target.documentId, edit.nodeId]);
+    if (!stepIds.has(edit.stepId) || edit.target.documentId && !pageIds.has(edit.target.documentId) || textKeys.has(key)) {
+      throw new Error("A captured text edit has an invalid or duplicate target.");
+    }
+    textKeys.add(key);
+  }
   uniqueIds(capture.assets ?? [], "asset");
   const assetUrls = new Set<string>();
   for (const asset of capture.assets ?? []) {
@@ -139,7 +160,14 @@ export function parseBrowserCapture(input: unknown, overrides: Partial<BrowserCa
   }
   if (!hasSnapshot) throw new Error("Capture needs at least one full DOM snapshot.");
   const duration = captureDuration(capture);
+  const screenshotFrames = new Set(capture.steps.filter((step) => step.screenshot).map((step) => step.id));
   for (const step of capture.steps) {
+    if (step.screenshotGuide && !screenshotFrames.has(step.screenshotGuide.frameStepId)) {
+      throw new Error(`Screenshot guide references a missing frame: ${step.id}.`);
+    }
+    if (step.screenshotGuide?.hotspots?.some(({ destination }) => typeof destination === "string" && (destination === step.id || !stepIds.has(destination)))) {
+      throw new Error(`Screenshot hotspot references an invalid destination: ${step.id}.`);
+    }
     for (const point of [step.atMs, step.afterMs, step.screenshotAtMs]) {
       if (point !== undefined && point > duration + 1) throw new Error(`Step lies outside the recording: ${step.id}.`);
     }

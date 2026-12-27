@@ -38,6 +38,22 @@ describe("recorder privacy boundary", () => {
     expect(output).toContain('url("#local")');
   });
 
+  it("keeps ordinary form data when masking is off and strips protected field values", () => {
+    const state = createCapturePrivacyState(false);
+    const snapshot = privatizeEvent({ type: 2, timestamp: 1, data: { node: { type: 0, id: 1, childNodes: [
+      { type: 2, id: 2, tagName: "input", attributes: { value: "Public example" }, childNodes: [] },
+      { type: 2, id: 3, tagName: "input", attributes: { type: "password", value: "Private password" }, childNodes: [] },
+      { type: 2, id: 4, tagName: "input", attributes: { autocomplete: "one-time-code", value: "Private code" }, childNodes: [] },
+    ] } } }, "https://example.com", undefined, state);
+    expect(JSON.stringify(snapshot)).toContain("Public example");
+    expect(JSON.stringify(snapshot)).not.toContain("Private password");
+    expect(JSON.stringify(snapshot)).not.toContain("Private code");
+    const input = (id: number) => privatizeEvent({ type: 3, timestamp: 2, data: { source: 5, id, text: "Edited value" } }, "https://example.com", undefined, state).data;
+    expect(input(2)).toMatchObject({ text: "Edited value" });
+    expect(input(3)).toMatchObject({ text: "••••" });
+    expect(input(4)).toMatchObject({ text: "••••" });
+  });
+
   it("handles escaped URL tokens, image-set and import strings without retaining signed URLs", () => {
     const urls: string[] = [];
     const css = String.raw`/* SECRET in a discarded comment */ @im\70ort "theme.css?token=SECRET";

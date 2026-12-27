@@ -1,9 +1,10 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Replayer } from "@rrweb/replay";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { createBrowserCaptureReplay } from "../browser-capture/replay";
 import type { BrowserCapturePackage, BrowserCaptureTarget } from "../browser-capture/types";
+import { AnchoredCaptureCard, type CaptureAnchor } from "./anchored-card";
+import { createStudioReplayer } from "./capture-engine";
 
 type ReplayController = ReturnType<typeof createBrowserCaptureReplay>;
 
@@ -12,16 +13,20 @@ export interface CaptureReplaySurfaceHandle {
   back: () => void;
   reset: () => void;
   seek: (index: number) => void;
-  pick: (callback: (target: BrowserCaptureTarget) => void) => void;
+  pick: (callback: (target: BrowserCaptureTarget, element: Element) => void) => void;
   cancelPick: () => void;
   getTargetElement: () => Element | null;
 }
 
 export interface CaptureReplaySurfaceProps {
   capture: BrowserCapturePackage;
+  viewport?: Pick<BrowserCapturePackage["viewport"], "width" | "height">;
   stepIndex: number;
   autoAdvance?: boolean;
   picking?: boolean;
+  onPickElement?: (target: BrowserCaptureTarget, element: Element) => void;
+  editor?: { target: BrowserCaptureTarget; content: ReactNode };
+  lesson?: ReactNode;
   onStepChange?: (index: number) => void;
   onVariablesChange?: (variables: Record<string, string>) => void;
   onWarning?: (message: string) => void;
@@ -31,21 +36,25 @@ export interface CaptureReplaySurfaceProps {
 
 /** The instructions stay outside rrweb's script-disabled replay document. */
 export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, CaptureReplaySurfaceProps>(function CaptureReplaySurface(
-  { capture, stepIndex, autoAdvance = false, picking, onStepChange, onVariablesChange, onWarning, onReady, onComplete }, ref,
+  { capture, viewport, stepIndex, autoAdvance = false, picking, onPickElement, editor, lesson, onStepChange, onVariablesChange, onWarning, onReady, onComplete }, ref,
 ) {
+  const surfaceRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<ReplayController | null>(null);
-  const callbacks = useRef({ onStepChange, onVariablesChange, onWarning, onReady, onComplete });
-  callbacks.current = { onStepChange, onVariablesChange, onWarning, onReady, onComplete };
+  const callbacks = useRef({ onStepChange, onVariablesChange, onWarning, onReady, onComplete, onPickElement, editorTarget: editor?.target });
+  callbacks.current = { onStepChange, onVariablesChange, onWarning, onReady, onComplete, onPickElement, editorTarget: editor?.target };
   const selectedRef = useRef(stepIndex);
   selectedRef.current = stepIndex;
   const [scale, setScale] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [rect, setRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const [rect, setRect] = useState<CaptureAnchor | null>(null);
+  const [placement, setPlacement] = useState<{ area: CaptureAnchor; anchor: CaptureAnchor | null }>();
+  const { width, height } = viewport ?? capture.viewport;
+  const fixedViewport = viewport !== undefined;
   // Copy edits need not recreate the replay engine; structural edits must.
-  const replayKey = JSON.stringify(capture.steps.map((step) => ({ id: step.id, atMs: step.atMs, afterMs: step.afterMs, action: step.action, target: step.target, value: step.value, disabled: step.disabled })));
+  const replayKey = JSON.stringify(capture.steps.map((step) => ({ id: step.id, atMs: step.atMs, afterMs: step.afterMs, action: step.action, sourceDocumentId: step.sourceDocumentId, target: step.target, value: step.value, disabled: step.disabled })));
 
   useImperativeHandle(ref, () => ({
     next: () => { controllerRef.current?.next(); },
@@ -60,26 +69,29 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
-    const update = () => setScale(Math.min(1, Math.max(0.15, (viewport.clientWidth - 32) / capture.viewport.width)));
-    update();
-    const observer = new ResizeObserver(update);
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setScale(Math.min(1, entry.contentRect.width / width));
+    });
     observer.observe(viewport);
     return () => observer.disconnect();
-  }, [capture.viewport.width]);
+  }, [width]);
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    const surface = surfaceRef.current;
+    const viewportElement = viewportRef.current;
+    if (!root || !surface || !viewportElement) return;
     let active = true;
     let readyForChanges = false;
     setLoading(true);
     setError(null);
     setRect(null);
+    setPlacement(undefined);
     let controller: ReplayController;
     try {
       controller = createBrowserCaptureReplay({
-        capture, root, autoAdvance,
-        createReplayer: (events, options) => new Replayer(events as ConstructorParameters<typeof Replayer>[0], options as ConstructorParameters<typeof Replayer>[1]),
+        capture, root, autoAdvance, viewport: fixedViewport ? { width, height } : undefined,
+        createReplayer: createStudioReplayer,
         onStepChange: (index) => { if (active && readyForChanges) callbacks.current.onStepChange?.(index); },
         onAction: () => {
           if (active) callbacks.current.onVariablesChange?.(controller.getVariables());
@@ -106,19 +118,38 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     });
     const draw = () => {
       if (!active) return;
-      const box = controller.getTargetRect();
-      setRect(box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null);
+      const target = callbacks.current.editorTarget;
+      const box = target ? controller.getElementRect(target) : controller.getTargetRect();
+      const bounds = root.getBoundingClientRect();
+      const parent = surface.getBoundingClientRect();
+      const viewBox = viewportElement.getBoundingClientRect();
+      const nextRect = box && { left: box.left, top: box.top, width: box.width, height: box.height };
+      const nextPlacement = {
+        area: { left: bounds.left - parent.left, top: Math.max(bounds.top, viewBox.top) - parent.top, width: bounds.width,
+          height: Math.max(0, Math.min(viewBox.bottom, bounds.bottom) - Math.max(bounds.top, viewBox.top)) },
+        anchor: box && { left: bounds.left - parent.left + box.left, top: bounds.top - parent.top + box.top, width: box.width, height: box.height },
+      };
+      setRect((previous) => equalBox(previous, nextRect) ? previous : nextRect);
+      setPlacement((previous) => previous && equalBox(previous.area, nextPlacement.area) && equalBox(previous.anchor, nextPlacement.anchor) ? previous : nextPlacement);
     };
     const timer = setInterval(draw, 160);
+    viewportElement.addEventListener("scroll", draw, { passive: true });
     return () => {
       active = false;
       clearInterval(timer);
+      viewportElement.removeEventListener("scroll", draw);
       controller.destroy();
       if (controllerRef.current === controller) controllerRef.current = null;
     };
-  }, [capture.id, capture.events, capture.assets, capture.viewport.width, capture.viewport.height, replayKey]);
+  }, [capture.id, capture.events, capture.assets, capture.elementEdits, capture.textEdits, width, height, fixedViewport, replayKey]);
 
   useEffect(() => { controllerRef.current?.setAutoAdvance(autoAdvance); }, [autoAdvance]);
+  useEffect(() => {
+    const controller = controllerRef.current;
+    if (!controller || !onPickElement) return;
+    controller.beginTargetPicking((target, element) => callbacks.current.onPickElement?.(target, element));
+    return () => controller.endTargetPicking();
+  }, [Boolean(onPickElement), capture.id, capture.events, capture.assets, capture.elementEdits, capture.textEdits, width, height, fixedViewport, replayKey]);
 
   useEffect(() => {
     const controller = controllerRef.current;
@@ -128,13 +159,21 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     return () => { active = false; };
   }, [stepIndex]);
 
-  return <div className={`tk-capture-replay-viewport${picking ? " is-picking" : ""}`} ref={viewportRef}>
-    <div className="tk-capture-replay-canvas" style={{ width: capture.viewport.width * scale, height: capture.viewport.height * scale }}>
-      <div ref={rootRef} className="tk-capture-replay-root" style={{ width: "100%", height: capture.viewport.height * scale }} />
-      {rect && !loading && !error && <div className="tk-capture-target-ring" aria-hidden="true" style={{ left: rect.left - 4, top: rect.top - 4, width: rect.width + 8, height: rect.height + 8 }} />}
+  return <div className="tk-capture-replay-surface" ref={surfaceRef}>
+    <div className={`tk-capture-replay-viewport${picking ? " is-picking" : ""}`} ref={viewportRef}>
+      <div className="tk-capture-replay-canvas" style={{ width: width * scale, height: height * scale }}>
+        <div ref={rootRef} className="tk-capture-replay-root" style={{ width: "100%", height: height * scale }} />
+        {rect && !loading && !error && <div className="tk-capture-target-ring" aria-hidden="true" style={{ left: rect.left - 4, top: rect.top - 4, width: rect.width + 8, height: rect.height + 8 }} />}
+      </div>
+      {loading && <div className="tk-capture-stage-message" role="status">Reconstructing the captured interface…</div>}
+      {error && <div className="tk-capture-stage-message tk-capture-stage-error" role="alert"><strong>We could not open this screen</strong><p>{error}</p></div>}
+      {picking && !editor && <div className="tk-capture-picking-hint">Select an element on the captured page</div>}
     </div>
-    {loading && <div className="tk-capture-stage-message" role="status">Reconstructing the captured interface…</div>}
-    {error && <div className="tk-capture-stage-message tk-capture-stage-error" role="alert"><strong>We could not open this screen</strong><p>{error}</p></div>}
-    {picking && <div className="tk-capture-picking-hint">Select an element on the captured page</div>}
+    {(editor || lesson) && <AnchoredCaptureCard kind={editor ? "editor" : "lesson"} anchor={loading || error ? null : placement?.anchor}
+      area={placement?.area ?? { left: 0, top: 0, width: 0, height: 0 }}>{editor?.content ?? lesson}</AnchoredCaptureCard>}
   </div>;
 });
+
+function equalBox(left: CaptureAnchor | null, right: CaptureAnchor | null) {
+  return left === right || Boolean(left && right && left.left === right.left && left.top === right.top && left.width === right.width && left.height === right.height);
+}

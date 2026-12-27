@@ -1,8 +1,9 @@
 import { parseBrowserCapture } from "../../browser-capture/index";
 import { DEFAULT_BROWSER_CAPTURE_LIMITS, type BrowserCapturePackage, type BrowserCaptureEvent } from "../../browser-capture/types";
-import { MAX_RECORDING_BYTES, MAX_ALL_ASSET_BYTES, RRWEB_VERSION, addWarning, type EventChunk, type RecordingSession, type StoredAsset } from "./protocol";
+import { MAX_RECORDING_BYTES, MAX_ALL_ASSET_BYTES, RRWEB_VERSION, addWarning, masksFormValues, type EventChunk, type RecordingSession, type StoredAsset } from "./protocol";
 
 export const DATABASE_NAME = "tourkit-browser-recorder-v1";
+export class RecordingLimitError extends Error {}
 let openPromise: Promise<IDBDatabase> | undefined;
 
 function database(): Promise<IDBDatabase> {
@@ -83,10 +84,10 @@ export async function appendChunk(chunk: EventChunk): Promise<void> {
         const bytes = JSON.stringify(chunk.events).length * 2;
         // Reserve one event for the final checkpoint appended at export time.
         if (session.eventCount + chunk.events.length >= DEFAULT_BROWSER_CAPTURE_LIMITS.maxEvents) {
-          transaction.abort(); reject(new Error("Recording reached the portable format's event limit. Stop and export this recording before continuing in a new recording.")); return;
+          transaction.abort(); reject(new RecordingLimitError("This recording reached its event count limit. Export the saved steps and start a new recording to continue.")); return;
         }
         if (session.eventBytes + bytes > MAX_RECORDING_BYTES) {
-          transaction.abort(); reject(new Error("Recording reached the 40 MiB event limit. Stop and export this recording.")); return;
+          transaction.abort(); reject(new RecordingLimitError("This recording reached its 40 MiB event size limit. Export the saved steps and start a new recording to continue.")); return;
         }
         session.eventBytes += bytes;
         session.eventCount += chunk.events.length;
@@ -156,18 +157,26 @@ export async function sessionCapture(id: string): Promise<BrowserCapturePackage>
   let lastAt = events.at(-1)?.timestamp ?? firstAt;
   const latestStepAt = Math.max(firstAt, ...session.steps.map((step) => Math.max(step.at, step.afterAt ?? step.at, step.screenshotAt ?? step.at)));
   if (lastAt < latestStepAt) { lastAt = latestStepAt; events.push({ type: 5, timestamp: lastAt, data: { tag: "tourkit-checkpoint", payload: {} } }); }
-  const steps = session.steps.filter((step) => step.at >= firstAt).sort((a, b) => a.at - b.at).map(({ at, afterAt, screenshotAt, ...step }) => ({
-    ...step, atMs: at - firstAt,
-    ...(afterAt !== undefined ? { afterMs: Math.max(at, afterAt) - firstAt } : {}),
-    ...(screenshotAt !== undefined ? { screenshotAtMs: screenshotAt - firstAt } : {}),
-  }));
+  const savedSteps = session.steps.filter((step) => step.at >= firstAt).sort((a, b) => a.at - b.at);
+  const frames = new Map(savedSteps.filter((step) => step.screenshot && step.screenshotAt !== undefined).map((step) => [step.id, step]));
+  const steps = savedSteps.map(({ at, afterAt, screenshotAt, screenshotGuide, ...step }) => {
+    const frame = screenshotGuide && frames.get(screenshotGuide.frameStepId);
+    return {
+      ...step, atMs: at - firstAt,
+      ...(afterAt !== undefined ? { afterMs: Math.max(at, afterAt) - firstAt } : {}),
+      ...(screenshotAt !== undefined ? { screenshotAtMs: screenshotAt - firstAt } : {}),
+      ...(frame && frame.sourceDocumentId === step.sourceDocumentId && frame.screenshotAt! < at ? { screenshotGuide } : {}),
+    };
+  });
   if (!steps.length) steps.push({ id: crypto.randomUUID(), title: "Explore this screen", instruction: "Review the captured interface, then continue.", action: "continue", atMs: 0 });
   if (session.status === "recording") addWarning(session, { code: "recording-in-progress", message: "This export is a checkpoint of an active recording. Stop before publishing the complete tutorial." });
   return parseBrowserCapture({
     format: "tourkit-browser-capture", version: 1, id: session.id, title: session.title,
     createdAt: session.createdAt, updatedAt: session.updatedAt,
     engine: { name: "rrweb", version: RRWEB_VERSION }, viewport: session.viewport,
-    privacy: { mode: "masked", notes: "Inputs, marked private elements and opaque frames were masked. Visible page text and image contents still require review before sharing. No cookies or authorization headers are exported." },
+    privacy: masksFormValues(session.settings)
+      ? { mode: "masked", notes: "Form values, marked private elements and opaque frames were masked. Review visible page content before sharing." }
+      : { mode: "unreviewed", notes: "Ordinary form values and visible page content are included. Protected inputs, marked private elements and opaque frames were masked." },
     pages: session.pages, events, steps,
     assets: assets.filter((asset) => !session.blockedResourceKeys?.includes(asset.url)).map(({ sessionId: _sessionId, bytes: _bytes, ...asset }) => asset), warnings: session.warnings,
   });

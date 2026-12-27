@@ -38,6 +38,19 @@ describe("captured-website authoring", () => {
     expect(edited.steps.find((step) => step.id === "name")!.value).toBeUndefined();
   });
 
+  it("edits a button and text introduced by separate incremental DOM additions", () => {
+    const capture = createCaptureStudioSample();
+    const start = capture.events[0]!.timestamp;
+    capture.steps[1]!.target = { nodeId: 100, documentId: "sample" };
+    capture.events.splice(2, 0, { type: 3, timestamp: start + 10, data: { source: 0, adds: [
+      { parentId: 3, nextId: null, node: { type: 2, id: 100, tagName: "button", attributes: {}, childNodes: [] } },
+      { parentId: 100, nextId: null, node: { type: 3, id: 101, textContent: "Created in a mutation" } },
+    ] } });
+    const edited = replaceCaptureTargetText(capture, "name", "New button label");
+    expect(edited.events[2]).toMatchObject({ data: { adds: [{ node: { id: 100 } }, { node: { id: 101, textContent: "New button label" } }] } });
+    expect(JSON.stringify(capture.events[2])).toContain("Created in a mutation");
+  });
+
   it("edits repeated checkpoints of one document without changing a reused node ID on another page", () => {
     const capture = createCaptureStudioSample();
     const start = capture.events[0]!.timestamp;

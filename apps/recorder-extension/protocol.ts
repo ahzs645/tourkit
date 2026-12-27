@@ -3,7 +3,9 @@ import type { BrowserCaptureAsset, BrowserCaptureEvent, BrowserCapturePage, Brow
 export const CHANNEL = "tourkit-recorder-v1";
 export const RRWEB_VERSION = "2.2.0";
 export const PRIVATE_SELECTOR = "[data-tourkit-private],[data-private],.rr-block,[data-tourkit-capture-blocked]";
-export const MASKED_TEXT_SELECTOR = "[data-tourkit-mask],.rr-mask,[contenteditable]";
+export const MASKED_TEXT_SELECTOR = "[data-tourkit-mask],.rr-mask";
+export const FORM_VALUE_SELECTOR = "input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio]),textarea,select";
+export const PROTECTED_INPUT_SELECTOR = 'input:is([type=password],[type=file],[type=hidden],[data-rr-is-password],[autocomplete~="current-password" i],[autocomplete~="new-password" i],[autocomplete~="one-time-code" i])';
 export const MAX_RECORDING_BYTES = 40 * 1024 * 1024;
 export const MAX_ASSET_BYTES = 2 * 1024 * 1024;
 export const MAX_ALL_ASSET_BYTES = 12 * 1024 * 1024;
@@ -11,8 +13,12 @@ export const MAX_ALL_ASSET_BYTES = 12 * 1024 * 1024;
 export interface RecorderSettings {
   screenshots: boolean;
   privateSelector: string;
+  /** Older recordings used full form masking. */
+  maskFormValues?: boolean;
   advanced: boolean;
 }
+
+export const masksFormValues = (settings: RecorderSettings): boolean => settings.maskFormValues !== false;
 
 export interface StoredStep extends Omit<BrowserCaptureStep, "atMs" | "afterMs" | "screenshotAtMs"> {
   at: number;

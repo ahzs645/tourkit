@@ -1,5 +1,6 @@
-import type { BrowserCaptureAction, BrowserCaptureEvent, BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "./types";
+import type { BrowserCaptureAction, BrowserCaptureEvent, BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget, BrowserCaptureTextEdit } from "./types";
 import { parseBrowserCapture } from "./validation";
+import { applyCapturedElementEdits } from "./element-edits";
 import { BROWSER_CAPTURE_CSP, sanitizeCaptureEventsForReplay } from "./sanitize";
 
 /** Structural adapter: the core entry point does not import or bundle rrweb. */
@@ -20,6 +21,7 @@ export interface BrowserCaptureObservedAction {
 export interface BrowserCaptureReplayOptions {
   capture: BrowserCapturePackage;
   root: HTMLElement;
+  viewport?: Pick<BrowserCapturePackage["viewport"], "width" | "height">;
   createReplayer: (events: BrowserCaptureEvent[], options: Record<string, unknown>) => BrowserCaptureReplayer;
   autoAdvance?: boolean;
   onReady?: () => void;
@@ -34,6 +36,8 @@ export interface BrowserCaptureRect { x: number; y: number; left: number; top: n
 export interface BrowserCaptureReplayController {
   ready: Promise<void>;
   seekStep(index: number): void;
+  whenSettled(): Promise<void>;
+  findText(query: string, replacement: string, limit: number): (BrowserCaptureTextEdit & { before: string })[];
   next(): void;
   back(): void;
   reset(): void;
@@ -43,9 +47,10 @@ export interface BrowserCaptureReplayController {
   setAutoAdvance(enabled: boolean): void;
   getTargetElement(): Element | null;
   getTargetRect(): BrowserCaptureRect | null;
+  getElementRect(target: BrowserCaptureTarget): BrowserCaptureRect | null;
   getDocument(): Document | null;
   pickTarget(element: Element): BrowserCaptureTarget | undefined;
-  beginTargetPicking(callback: (target: BrowserCaptureTarget) => void): void;
+  beginTargetPicking(callback: (target: BrowserCaptureTarget, element: Element) => void): void;
   endTargetPicking(): void;
   getVariables(): Record<string, string>;
   destroy(): void;
@@ -56,6 +61,7 @@ function isElement(node: Node | null | undefined): node is Element { return node
 
 export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions): BrowserCaptureReplayController {
   const capture = parseBrowserCapture(options.capture);
+  const viewport = options.viewport ?? capture.viewport;
   const events = sanitizeCaptureEventsForReplay(capture.events, capture.assets);
   const root = options.root;
   const owner = root.ownerDocument;
@@ -65,7 +71,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   frame.title = `${capture.title} — captured interface`;
   frame.setAttribute("sandbox", "allow-same-origin");
   frame.setAttribute("referrerpolicy", "no-referrer");
-  frame.style.cssText = `display:block;border:0;width:${capture.viewport.width}px;height:${capture.viewport.height}px;transform-origin:top left;`;
+  frame.style.cssText = `display:block;border:0;width:${viewport.width}px;height:${viewport.height}px;transform-origin:top left;`;
   const priorStyles = { position: root.style.position, height: root.style.height, overflow: root.style.overflow };
   root.style.position ||= "relative";
   root.style.overflow = "hidden";
@@ -73,13 +79,16 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   let index = capture.steps.findIndex((step) => !step.disabled);
   let destroyed = false;
   let seeking = false;
-  let pick: ((target: BrowserCaptureTarget) => void) | undefined;
+  let pick: ((target: BrowserCaptureTarget, element: Element) => void) | undefined;
   let scale = 1;
   let complete = false;
   let autoAdvance = options.autoAdvance !== false;
   let activeAtMs = 0;
   let activeDocumentId: string | undefined;
   let seekGeneration = 0;
+  let undoElementEdits: (() => void) | undefined;
+  let seekSettled = Promise.resolve();
+  let finishSeek: (() => void) | undefined;
   let cleanups: (() => void)[] = [];
   const values = new Map<string, StoredValue>();
   let resolveReady!: () => void;
@@ -110,9 +119,9 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   const getDocument = () => replayer?.iframe.contentDocument ?? null;
 
   function resize() {
-    scale = Math.min(1, (root.clientWidth || capture.viewport.width) / capture.viewport.width);
+    scale = Math.min(1, (root.clientWidth || viewport.width) / viewport.width);
     frame.style.transform = `scale(${scale})`;
-    root.style.height = `${capture.viewport.height * scale}px`;
+    root.style.height = `${viewport.height * scale}px`;
   }
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : undefined;
   resizeObserver?.observe(root);
@@ -186,7 +195,8 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     const target = pickTarget(element);
     if (pick && event.type === "click") {
       event.preventDefault(); event.stopImmediatePropagation();
-      if (target) pick(target);
+      const selectedNode = target && replayer?.getMirror().getNode(target.nodeId);
+      if (target && isElement(selectedNode)) pick(target, selectedNode);
       return;
     }
     const type = event.type as BrowserCaptureAction;
@@ -233,6 +243,10 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     activeAtMs = atMs;
     activeDocumentId = documentAt(activeAtMs);
     const generation = ++seekGeneration;
+    finishSeek?.();
+    seekSettled = new Promise((resolve) => { finishSeek = resolve; });
+    undoElementEdits?.();
+    undoElementEdits = undefined;
     replayer.pause(atMs);
     replayer.iframe.setAttribute("sandbox", "allow-same-origin");
     replayer.enableInteract?.();
@@ -241,7 +255,30 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     // Replay may flush mutations in a microtask. Ignore restoration-generated events.
     hostWindow!.requestAnimationFrame(() => hostWindow!.requestAnimationFrame(() => {
       if (destroyed || generation !== seekGeneration) return;
+      const edits = capture.elementEdits?.filter((edit) =>
+        (!edit.stepId || edit.stepId === step()?.id) && (!edit.target.documentId || edit.target.documentId === documentId()));
+      if (edits?.length && replayer) {
+        edits.sort((left, right) => Number(Boolean(left.stepId)) - Number(Boolean(right.stepId)));
+        const mirror = replayer.getMirror();
+        undoElementEdits = applyCapturedElementEdits(edits, (id) => mirror.getNode(id));
+      }
+      const mirror = replayer?.getMirror();
+      const scopedText = capture.textEdits?.filter((edit) => edit.stepId === step()?.id && (!edit.target.documentId || edit.target.documentId === documentId()));
+      if (mirror && scopedText?.length) {
+        const undo = undoElementEdits;
+        const originals = new Map<Node, string | null>();
+        for (const edit of scopedText) {
+          const text = mirror.getNode(edit.nodeId);
+          if (text?.nodeType === 3 && text.parentNode === mirror.getNode(edit.target.nodeId)) {
+            originals.set(text, text.nodeValue);
+            text.nodeValue = edit.text;
+          }
+        }
+        undoElementEdits = () => { for (const [node, original] of originals) node.nodeValue = original; undo?.(); };
+      }
       restoreValues(); bindDocuments(); seeking = false;
+      finishSeek?.();
+      finishSeek = undefined;
       if (!complete && step()?.target && !getTargetElement()) options.onWarning?.(`The target for “${step()!.title}” is not present at this checkpoint. Select a new target or adjust the checkpoint.`);
     }));
   }
@@ -272,8 +309,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     if (first >= 0) seekStep(first); else seek(0);
   }
 
-  function getTargetRect(): BrowserCaptureRect | null {
-    const element = getTargetElement();
+  function measureElement(element: Element | null): BrowserCaptureRect | null {
     if (!element) return null;
     const rect = element.getBoundingClientRect();
     let x = rect.left;
@@ -303,6 +339,51 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     return { x: left, y: top, left, top, width, height, right: left + width, bottom: top + height };
   }
 
+  function getElementRect(target: BrowserCaptureTarget): BrowserCaptureRect | null {
+    if (target.documentId && target.documentId !== documentId()) return null;
+    const element = replayer?.getMirror().getNode(target.nodeId);
+    return isElement(element) ? measureElement(element) : null;
+  }
+
+  function findText(query: string, replacement: string, limit: number) {
+    const current = step();
+    const mirror = replayer?.getMirror();
+    const body = getDocument()?.body;
+    const matches: (BrowserCaptureTextEdit & { before: string })[] = [];
+    if (!current || !mirror || !body || !query || seeking) return matches;
+    const roots: (HTMLElement | ShadowRoot)[] = [body];
+    for (const root of roots) {
+      const walker = root.ownerDocument.createTreeWalker(root, 5);
+      let node: Node | null;
+      while (matches.length < limit && (node = walker.nextNode())) {
+        if (isElement(node)) {
+          if (node.shadowRoot) roots.push(node.shadowRoot);
+          if (node.tagName === "IFRAME" && node.getClientRects().length) {
+            try {
+              const nested = (node as HTMLIFrameElement).contentDocument?.body;
+              if (nested) roots.push(nested);
+            } catch { /* Opaque frames have no editable content. */ }
+          }
+          continue;
+        }
+        const before = node.nodeValue ?? "";
+        const element = node.parentElement;
+        if (!before.includes(query) || !element || !element.getClientRects().length ||
+          element.closest("script,style,noscript,textarea,option,[contenteditable]:not([contenteditable=false])") ||
+          element.ownerDocument.defaultView?.getComputedStyle(element).visibility !== "visible") continue;
+        const target = pickTarget(element);
+        const nodeId = mirror.getId(node);
+        const text = before.replaceAll(query, () => replacement);
+        if (target?.nodeId === mirror.getId(element) && nodeId >= 0 && text !== before) {
+          const { label: _label, ...identity } = target;
+          matches.push({ stepId: current.id, target: identity, nodeId, before, text });
+        }
+      }
+      if (matches.length >= limit) break;
+    }
+    return matches;
+  }
+
   const loadTimeout = hostWindow.setTimeout(() => rejectReady(new Error("The isolated replay document did not load.")), 15_000);
   frame.addEventListener("load", () => {
     if (destroyed || replayer) return;
@@ -318,6 +399,10 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
       replayer.iframe.setAttribute("sandbox", "allow-same-origin");
       replayer.iframe.style.border = "0";
       replayer.iframe.style.display = "block";
+      if (options.viewport) {
+        replayer.iframe.style.width = `${viewport.width}px`;
+        replayer.iframe.style.height = `${viewport.height}px`;
+      }
       seek(step()?.atMs ?? 0);
       hostWindow.clearTimeout(loadTimeout);
       resolveReady();
@@ -335,14 +420,15 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   resize();
 
   return {
-    ready, seekStep, next, back, reset, getCurrentStep: step, getCurrentIndex: () => index, isComplete: () => complete,
+    ready, seekStep, whenSettled: () => seekSettled, findText, next, back, reset, getCurrentStep: step, getCurrentIndex: () => index, isComplete: () => complete,
     setAutoAdvance: (enabled) => { autoAdvance = enabled; },
-    getTargetElement, getTargetRect, getDocument, pickTarget,
+    getTargetElement, getTargetRect: () => measureElement(getTargetElement()), getElementRect, getDocument, pickTarget,
     beginTargetPicking: (callback) => { pick = callback; }, endTargetPicking: () => { pick = undefined; },
     getVariables: () => Object.fromEntries([...values].map(([key, entry]) => [key, entry.value])),
     destroy() {
       if (destroyed) return;
       destroyed = true; ++seekGeneration;
+      finishSeek?.();
       hostWindow.clearTimeout(loadTimeout); rejectReady(new Error("Replay was closed before loading."));
       for (const cleanup of cleanups) cleanup();
       resizeObserver?.disconnect(); hostWindow.removeEventListener("resize", resize);

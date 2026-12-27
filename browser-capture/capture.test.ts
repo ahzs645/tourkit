@@ -155,6 +155,17 @@ describe("safe DOM replay copy", () => {
     expect(text).not.toContain("not-captured.css");
   });
 
+  it("preserves styled link semantics for snapshots and href mutations without retaining the destination", () => {
+    const capture = fixture();
+    const snapshot = capture.events[1]!.data as { node: { childNodes: { childNodes: { childNodes: JsonValue[] }[] }[] } };
+    snapshot.node.childNodes[0]!.childNodes[1]!.childNodes.push({ type: 2, tagName: "a", id: 20, attributes: { href: "https://example.test/source" }, childNodes: [] });
+    capture.events.push({ type: 3, timestamp: 5000, data: { source: 0, attributes: [{ id: 20, attributes: { href: "https://example.test/updated" } }] } });
+    const replay = sanitizeCaptureEventsForReplay(capture.events);
+    expect(JSON.stringify(replay[1])).toContain('"href":"#"');
+    expect(replay.at(-1)?.data).toMatchObject({ attributes: [{ id: 20, attributes: { href: "#" } }] });
+    expect(JSON.stringify(replay)).not.toContain("https://example.test/updated");
+  });
+
   it("preserves rrweb inlineStylesheet link nodes that have _cssText instead of href/rel", () => {
     const capture = fixture();
     const snapshot = capture.events[1]!.data as { node: { childNodes: { childNodes: { childNodes: JsonValue[] }[] }[] } };

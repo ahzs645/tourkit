@@ -23,6 +23,7 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   assert.deepEqual(manifest.permissions.sort(), ["activeTab", "downloads", "scripting", "storage"]);
   assert.equal(manifest.manifest_version, 3);
+  assert.equal(manifest.commands["capture-checkpoint"].suggested_key.default, "Alt+Shift+Y");
   // Chrome's native screenshot API requires activeTab activation or all_urls.
   // Playwright cannot activate the toolbar grant, so this disposable profile's
   // test-only manifest uses all_urls and visits only the local fixture. Assert
@@ -79,9 +80,23 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
     Object.assign(privateBlock.style, { position: "fixed", left: "12px", top: "90px", width: "220px", height: "35px", background: "red", zIndex: "50" });
     const secret = document.createElement("input"); secret.type = "password"; secret.value = "never-export-password";
     Object.assign(secret.style, { position: "fixed", left: "12px", top: "130px", width: "220px", height: "35px", zIndex: "50" });
+    const sample = document.createElement("input"); sample.value = "Visible tutorial example";
+    Object.assign(sample.style, { position: "fixed", left: "12px", top: "250px", width: "220px", height: "35px", zIndex: "50", background: "#167044" });
     const image = document.createElement("img"); image.src = privateImage; image.alt = "never-export-private-image";
     privateBlock.append(image);
-    document.body.append(privateBlock, secret);
+    document.body.append(privateBlock, secret, sample);
+    const stylesheet = document.createElement("style");
+    // A large captured stylesheet used to be repeated in every step snapshot.
+    stylesheet.textContent = `.tourkit-large-page { --payload: "${"x".repeat(2_600_000)}"; }`;
+    document.head.append(stylesheet);
+    document.body.insertAdjacentHTML("beforeend", `
+      <svg id="public-capture-icon" width="30" height="30" style="position:fixed;left:12px;top:210px">
+        <circle cx="15" cy="15" r="10" fill="blue" />
+      </svg>
+      <svg data-tourkit-private width="220" height="35" style="position:fixed;left:12px;top:170px;z-index:50">
+        <text x="5" y="20">never-export-private-svg</text>
+        <rect width="220" height="35" fill="red" />
+      </svg>`);
   }, privateImage);
   const tabId = await dashboard.evaluate(async (origin) => (await chrome.tabs.query({ url: `${origin}/*` }))[0].id, origin);
   const started = await command({ type: "start", tabId, title: "Recorded project workflow", screenshots: true, privateSelector: "" });
@@ -96,13 +111,14 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
   const initial = await status();
   const firstScreenshot = initial.steps.find((step) => step.screenshot)?.screenshot;
   assert.ok(firstScreenshot, "The real extension should capture a redacted native screenshot.");
-  const pixel = await source.evaluate(async (dataUrl) => {
+  const pixels = await source.evaluate(async (dataUrl) => {
     const image = new Image(); image.src = dataUrl; await image.decode();
     const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
     const drawing = canvas.getContext("2d"); drawing.drawImage(image, 0, 0);
-    return [...drawing.getImageData(50, 105, 1, 1).data];
+    return [105, 145, 185, 275].map((y) => [...drawing.getImageData(185, y, 1, 1).data]);
   }, firstScreenshot.dataUrl);
-  assert.deepEqual(pixel, [23, 39, 56, 255], "Private screenshot pixels must be painted over before they are saved.");
+  for (const pixel of pixels.slice(0, 3)) assert.deepEqual(pixel, [23, 39, 56, 255], "Private HTML, passwords and SVG pixels must be covered.");
+  assert.deepEqual(pixels[3], [22, 112, 68, 255], "Ordinary input fields should be visible by default.");
 
   await source.getByRole("button", { name: "New project", exact: true }).click();
   await source.getByLabel("Project name", { exact: true }).pressSequentially("Autumn launch", { delay: 15 });
@@ -113,6 +129,15 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
   await source.getByRole("button", { name: "Save changes", exact: true }).click();
   await source.getByText("Saved Autumn launch revised.", { exact: true }).waitFor();
   assert.equal(requests.filter((url) => url.startsWith("/api/")).length, 0, "The simulated backend should never reach the HTTP server.");
+  await source.evaluate(() => {
+    const menu = document.createElement("div");
+    menu.id = "transient-checkpoint-menu";
+    menu.textContent = "Temporary menu shown only at the checkpoint";
+    document.body.prepend(menu);
+  });
+  await command({ type: "capture-checkpoint", tabId });
+  await expect.poll(async () => (await status()).steps.find((step) => step.title === "Captured checkpoint")?.screenshot?.width ?? 0).toBeGreaterThan(0);
+  await source.locator("#transient-checkpoint-menu").evaluate((menu) => menu.remove());
   await command({ type: "pause", sessionId: started.sessionId });
   assert.equal((await status()).status, "paused");
   await command({ type: "resume", sessionId: started.sessionId, tabId });
@@ -141,10 +166,23 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
   assert.equal(await studio.getByLabel("Tutorial title", { exact: true }).inputValue(), "Recorded project workflow");
   const replayFrame = studio.frameLocator('iframe[title$=" — captured interface"]').frameLocator(".replayer-wrapper > iframe");
   await replayFrame.getByRole("button", { name: "New project", exact: true }).waitFor();
+  await replayFrame.locator("#public-capture-icon circle").waitFor({ state: "attached" });
   assert.deepEqual(await replayFrame.locator(".simulation-demo").evaluate((element) => ({
     background: getComputedStyle(element).backgroundColor,
     font: getComputedStyle(element).fontFamily,
   })), sourceAppearance, "The captured interface must preserve its real stylesheet, not just its HTML text.");
+  await studio.getByRole("button", { name: /Select Create project/ }).click();
+  await replayFrame.getByRole("button", { name: "Create project", exact: true }).waitFor();
+  await studio.getByRole("button", { name: /Select Save changes/ }).click();
+  await replayFrame.getByRole("button", { name: "Save changes", exact: true }).waitFor();
+  await studio.getByText("Replace recorded checkpoint", { exact: true }).click();
+  await studio.getByLabel("Use the captured screen from", { exact: true }).selectOption({ label: (await studio.getByRole("option", { name: /Captured checkpoint/ }).textContent()).trim() });
+  await studio.getByRole("button", { name: "Replace checkpoint", exact: true }).click();
+  await replayFrame.getByText("Temporary menu shown only at the checkpoint", { exact: true }).waitFor();
+  await studio.getByRole("heading", { name: "Select Save changes", exact: true }).waitFor();
+  await studio.getByRole("button", { name: "Restore points", exact: true }).click();
+  await studio.getByRole("option", { name: /Before replacing a checkpoint/ }).waitFor({ state: "attached" });
+  await studio.getByRole("button", { name: "Close dialog", exact: true }).click();
   await studio.getByLabel("Tutorial title", { exact: true }).fill("Edited extension recording");
   const download = studio.waitForEvent("download");
   await studio.getByRole("button", { name: "Save package", exact: true }).click();
@@ -158,11 +196,15 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
   const serialized = JSON.stringify(capture);
   assert.equal(capture.title, "Edited extension recording");
   assert.equal(capture.pages.length, 2);
-  for (const secret of ["never-export-private-region", "never-export-password", "never-export-this-token", "private-fragment"]) assert.ok(!serialized.includes(secret), `Capture must omit ${secret}`);
+  assert.equal(capture.events.filter((event) => event.type === 2).length, 3, "Only the initial, resumed and navigated segments need a full snapshot.");
+  for (const secret of ["never-export-private-region", "never-export-private-svg", "never-export-password", "never-export-this-token", "private-fragment"]) assert.ok(!serialized.includes(secret), `Capture must omit ${secret}`);
   assert.ok(!serialized.includes(privateImage), "An excluded private image must not remain hidden inside the asset bundle.");
+  assert.ok(serialized.includes("Visible tutorial example"), "New captures should keep ordinary form values by default.");
   assert.ok(capture.steps.some((step) => step.screenshot));
+  const guidedClick = capture.steps.find((step) => step.title === "Select New project");
+  assert.equal(guidedClick?.screenshotGuide?.frameStepId, capture.steps[0].id, "The first click uses the preceding verified screenshot and its click position.");
   assert.ok(capture.steps.some((step) => step.afterMs >= step.atMs));
-  assert.equal(capture.privacy.mode, "masked");
+  assert.equal(capture.privacy.mode, "unreviewed");
   assert.ok(!serialized.includes('"syntheticDataOnly":true'));
   await studio.screenshot({ path: path.join(evidence, "extension-studio.png"), fullPage: true });
   await dashboard.screenshot({ path: path.join(evidence, "recording-dashboard.png"), fullPage: true });

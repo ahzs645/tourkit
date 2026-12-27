@@ -28,6 +28,7 @@ const manifest = {
   description: "Record real interface elements and actions, then edit and share a self-contained TourKit walkthrough.",
   action: { default_title: "Record with TourKit", default_popup: "popup.html" },
   background: { service_worker: "background.js", type: "module" },
+  commands: { "capture-checkpoint": { suggested_key: { default: "Alt+Shift+Y" }, description: "Capture a TourKit checkpoint" } },
   permissions: ["activeTab", "scripting", "storage", "downloads"],
   optional_host_permissions: ["https://*/*", "http://*/*"],
   content_security_policy: { extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'" },

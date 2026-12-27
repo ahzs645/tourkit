@@ -32,11 +32,36 @@ local data, so download recordings you want to keep.
 
 ## Capture and playback
 
-Click steps store the DOM immediately before the recorded action and the later
-result checkpoint. Input steps do not retain entered values. Screenshot
+Click steps refer to the DOM immediately before the recorded action and the later
+result checkpoint. Learners can practice with their own input values. Screenshot
 checkpoints are taken **after** an action; their timestamp is stored separately
 so the editor can distinguish them from the action's starting state. A final
 result step is added when recording stops.
+
+For a hover menu or another transient view, keep the recording tab in focus and
+use the capture shortcut shown in the recorder popup. The default is
+**Alt+Shift+Y** (**Option+Shift+Y** on Mac). The popup also has **Capture
+checkpoint**. In Studio, **Replace recorded checkpoint** can use a newly
+captured step to update an existing one while keeping its instructions.
+
+For a screenshot walkthrough, open **Screenshot** in Capture Studio. Choose the
+frame that shows the control, add one or more hotspots, and set each hotspot's
+destination. Adjust the step's zoom or focus if needed. When a stable screenshot
+already exists before a new recorded click, TourKit can use that frame and the
+click position automatically. The
+**Screenshot walkthrough HTML** export opens offline with touch and keyboard
+controls. **Interactive HTML** exports the interface workflow for practice in
+the captured DOM. Select **Edit elements** above that canvas to edit text,
+replace an image, or adjust styles. The inspector sets the edit scope.
+
+Use **Find and replace** to review matches before applying a text edit across
+steps. Capture Studio saves a local restore point before applying a batch or
+replacing a checkpoint. **Restore points** previews those saved versions.
+
+Select **Annotate screenshot** to add arrows, numbers, a crop, or an opaque
+redaction. You can drag hotspots directly on the screenshot. Cropping keeps
+hotspots aligned and requires them to remain inside the frame. **Preview**
+starts at the step selected in Studio.
 
 Navigation within a permitted site starts a new document segment. If Chrome
 withdraws access after navigation to another origin, the recording is marked
@@ -46,11 +71,12 @@ snapshot. A tab close or browser restart does not delete existing recordings.
 
 ## Privacy behavior
 
-- All input and textarea values, editable text, `.rr-mask`, `.rr-block`,
-  `[data-tourkit-mask]`, `[data-tourkit-private]`, and `[data-private]` regions
-  are masked or excluded. Add site-specific private selectors before recording.
-- Native screenshots are processed in memory before storage. Inputs and private
-  rectangles are painted over; embedded frames are covered because their
+- Ordinary form values and editable text are visible in new recordings. To
+  hide them, enable **Hide form values and editable text** under **Privacy options**.
+  Password, file, hidden and one-time-code inputs and explicitly private regions
+  still receive protection. Add site-specific private selectors before recording.
+- Native screenshots are processed in memory before storage. Protected inputs and
+  private rectangles are painted over; embedded frames are covered because their
   internal transforms cannot be reliably mapped to top-level screenshot pixels.
 - A screenshot is discarded if the page, viewport, active tab, or measured
   private regions change during capture. Unredacted originals are not stored.
@@ -64,8 +90,9 @@ snapshot. A tab close or browser restart does not delete existing recordings.
 ## Assets and permissions
 
 Installation requests `activeTab`, `scripting`, `storage`, and `downloads`.
-Optional per-site host access can be granted when CSS, images or fonts come from
-other origins. The dashboard lists missing resource origins and exposes **Grant
+The recorder can collect displayed public images when their origin permits
+cross-origin reads. Optional per-site host access can be granted for other CSS,
+images or fonts. The dashboard lists missing resource origins and exposes **Grant
 asset access**. Return to the source tab and resume capture after granting access.
 Asset requests omit credentials. Private/CDN assets that cannot be fetched are
 listed as capture notes rather than silently treated as portable.

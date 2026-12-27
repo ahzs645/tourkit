@@ -5,22 +5,35 @@ import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { build } from "esbuild";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const text = (id, textContent) => ({ type: 3, id, textContent });
 const element = (id, tagName, attributes = {}, childNodes = []) => ({ type: 2, id, tagName, attributes, childNodes });
+const missingBorder = ["top", "right", "bottom", "left"].map((side) => `border-${side}-style: ; border-${side}-width: ;`).join(" ");
+const primerStyles = `
+button{background-color:rgb(12,34,56);color:white}
+.prc-Button-ButtonBase-example { appearance: none; ${missingBorder} border-color: var(--button-default-borderColor-rest,#d1d9e0); }
+.Button { height: var(--control-medium-size,32px); color: var(--button-default-fgColor-rest,#222); ${missingBorder} border-color: transparent; }
+.Button--secondary { border-color: var(--button-default-borderColor-rest,#d1d9e0); }
+.QueryBuilder-StyledInput { ${missingBorder} border-color: var(--control-borderColor-rest,#d1d9e0); }
+.QueryBuilder-Input { border: 0; }
+.Button--borderless { border-width: 0; }
+`;
 
 function fixture() {
   const node = (result = false) => ({ type: 0, id: 1, childNodes: [element(2, "html", {}, [
-    element(3, "head", {}, [element(8, "style", {}, [text(9, `@import "https://capture-source.invalid/import";body{font:16px sans-serif;padding:24px}input,button{margin:8px;padding:8px}.leak{background-image:u\\72l(https://capture-source.invalid/escaped)}`)]), element(20, "link", { _cssText: 'button{background-color:rgb(12,34,56);color:white}' })]),
+    element(3, "head", {}, [element(8, "style", {}, [text(9, `@import "https://capture-source.invalid/import";body{font:16px sans-serif;padding:24px}input,button{margin:8px;padding:8px}.leak{background-image:u\\72l(https://capture-source.invalid/escaped)}`)]), element(20, "link", { _cssText: primerStyles })]),
     element(4, "body", { onload: "parent.parent.__sourceExecuted=true" }, [
       element(5, "input", { id: "name", type: "text", value: result ? "Recorded result" : "Recorded", "aria-label": "Project name" }),
-      element(6, "button", { id: "save", onclick: 'fetch("https://capture-source.invalid/click")' }, [text(7, "Save")]),
+      element(6, "button", { id: "save", class: "prc-Button-ButtonBase-example", onclick: 'fetch("https://capture-source.invalid/click")' }, [text(7, "Save")]),
       element(10, "p", { id: "result", class: "leak" }, [text(11, result ? "Saved result" : "Start state")]),
       element(12, "script", {}, [text(13, 'parent.parent.__sourceExecuted=true;fetch("https://capture-source.invalid/script")')]),
       element(14, "img", { src: "https://capture-source.invalid/image", onerror: "parent.parent.__sourceExecuted=true" }),
       element(15, "iframe", { src: "https://capture-source.invalid/frame", srcdoc: '<script>parent.parent.parent.__sourceExecuted=true</script>' }),
+      element(30, "button", { id: "sort", class: "Button Button--secondary" }, [text(31, "Sort by")]),
+      element(32, "button", { id: "borderless", class: "Button Button--borderless" }, [text(33, "Borderless")]),
+      element(34, "div", { class: "QueryBuilder-StyledInput" }, [element(35, "input", { type: "text", class: "QueryBuilder-Input" })]),
     ]),
   ])] });
   return {
@@ -33,6 +46,8 @@ function fixture() {
       { type: 5, timestamp: 1000, data: { tag: "tourkit-document", payload: { documentId: "page-one" } } },
       { type: 2, timestamp: 1001, data: { node: node(), initialOffset: { left: 0, top: 0 } } },
       { type: 3, timestamp: 1300, data: { source: 0, adds: [], removes: [], texts: [{ id: 9, value: 'body{background-image:url("https://capture-source.invalid/mutated-css")}' }], attributes: [{ id: 14, attributes: { src: "https://capture-source.invalid/mutated-image", onerror: "parent.parent.__sourceExecuted=true" } }] } },
+      { type: 3, timestamp: 1350, data: { source: 0, adds: [{ parentId: 3, nextId: null, node: element(21, "link", { rel: "preload", as: "style", href: "https://capture-source.invalid/deferred.css" }) }], removes: [], texts: [], attributes: [] } },
+      { type: 3, timestamp: 1400, data: { source: 0, adds: [], removes: [], texts: [], attributes: [{ id: 21, attributes: { _cssText: '#save{border-radius:19px;background-image:url("https://capture-source.invalid/deferred-image")}' } }] } },
       { type: 2, timestamp: 1800, data: { node: node(true), initialOffset: { left: 0, top: 0 } } },
       { type: 5, timestamp: 2000, data: { tag: "end", payload: null } },
     ],
@@ -74,11 +89,21 @@ test("captured DOM stays isolated while picking, input practice, seek and reset 
   await page.waitForFunction(() => window.controller.getDocument()?.querySelector("#name"));
   const inner = page.frameLocator('iframe[title="Browser fixture — captured interface"]').frameLocator(".replayer-wrapper > iframe");
   assert.equal(await inner.locator("#save").evaluate((button) => getComputedStyle(button).backgroundColor), "rgb(12, 34, 56)", "rrweb inlineStylesheet CSS survives reconstruction.");
+  await expect(inner.locator("#save")).toHaveCSS("border-top-width", "1px");
+  await expect(inner.locator("#save")).toHaveCSS("border-top-style", "solid");
+  await expect(inner.locator("#sort")).toHaveCSS("border-top-width", "1px");
+  await expect(inner.locator("#sort")).toHaveCSS("border-top-style", "solid");
+  await expect(inner.locator("#sort")).toHaveCSS("border-top-color", "rgb(209, 217, 224)");
+  await expect(inner.locator(".QueryBuilder-StyledInput")).toHaveCSS("border-top-width", "1px");
+  await expect(inner.locator(".QueryBuilder-StyledInput")).toHaveCSS("border-top-style", "solid");
+  await expect(inner.locator(".QueryBuilder-Input")).toHaveCSS("border-top-width", "0px");
+  await expect(inner.locator("#borderless")).toHaveCSS("border-top-width", "0px");
   await inner.getByLabel("Project name").fill("Learner name");
   assert.equal(await page.evaluate(() => window.controller.getCurrentIndex()), 0, "Typing must not advance after the first character.");
   await inner.getByLabel("Project name").press("Enter");
   await page.waitForFunction(() => window.controller.getCurrentIndex() === 1);
   assert.equal(await inner.getByLabel("Project name").inputValue(), "Learner name", "Learner input survives a checkpoint rebuild.");
+  assert.equal(await inner.locator("#save").evaluate((button) => getComputedStyle(button).borderRadius), "19px", "A late stylesheet applies on a seek into incremental DOM.");
   const rect = await page.evaluate(() => window.controller.getTargetRect());
   assert.ok(rect && rect.width > 0 && rect.left >= 0 && rect.right <= 800, "Target geometry is measured in the scaled root.");
   await inner.getByRole("button", { name: "Save", exact: true }).click();
@@ -102,6 +127,23 @@ test("captured DOM stays isolated while picking, input practice, seek and reset 
   await page.evaluate((capture) => window.mountCapture(capture, false), stale);
   await page.waitForFunction(() => window.controller.getDocument()?.querySelector("#name"));
   assert.equal(await page.evaluate(() => window.controller.getTargetElement()), null, "Reused rrweb node IDs cannot resolve across documents.");
+
+  const edited = fixture();
+  const dataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  edited.elementEdits = [
+    { id: "step-color", stepId: "enter", target: { nodeId: 6, documentId: "page-one" }, color: "#123456", text: "Review" },
+    { id: "page-color", target: { nodeId: 6, documentId: "page-one" }, color: "#456789" },
+    { id: "wrong-page", target: { nodeId: 6, documentId: "page-two" }, text: "Other page" },
+    { id: "image", stepId: "enter", target: { nodeId: 14, documentId: "page-one" }, image: { dataUrl, width: 1, height: 1, alt: "Replacement icon" } },
+  ];
+  await page.evaluate((capture) => window.mountCapture(capture, false), edited);
+  await expect(inner.getByRole("button", { name: "Review", exact: true })).toHaveCSS("color", "rgb(18, 52, 86)");
+  await expect(inner.getByAltText("Replacement icon")).toHaveAttribute("src", dataUrl);
+  await page.evaluate(() => window.controller.seekStep(1));
+  await expect(inner.getByRole("button", { name: "Save", exact: true })).toHaveCSS("color", "rgb(69, 103, 137)");
+  await expect(inner.getByAltText("Replacement icon")).toHaveCount(0);
+  await page.evaluate(() => window.controller.seekStep(0));
+  await expect(inner.getByRole("button", { name: "Review", exact: true })).toHaveCSS("color", "rgb(18, 52, 86)");
   assert.equal(await page.evaluate(() => Boolean(window.__sourceExecuted)), false, "Source scripts and handlers never execute.");
   assert.deepEqual(sourceRequests, [], "Source origins receive no replay requests, including CSS mutations.");
   assert.deepEqual(errors, []);

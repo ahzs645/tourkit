@@ -1,7 +1,8 @@
-import { CHANNEL, MAX_ALL_ASSET_BYTES, MAX_ASSET_BYTES, addWarning, type RecordingSession, type ScreenshotPreparation, type StoredStep } from "./protocol";
-import { appendChunk, getSession, listSessions, putAsset, putSession, updateSession } from "./storage";
+import { CHANNEL, MAX_ALL_ASSET_BYTES, MAX_ASSET_BYTES, addWarning, masksFormValues, type RecordingSession, type ScreenshotPreparation, type StoredStep } from "./protocol";
+import { appendChunk, getSession, listSessions, putAsset, putSession, RecordingLimitError, updateSession } from "./storage";
 import { privateResourceKey, redactionRects, resourceKey, rewriteCss, safeSource } from "./privacy";
 import type { BrowserCaptureEvent } from "../../browser-capture/types";
+import { screenshotGuideSchema } from "../../browser-capture/screenshot-walkthrough";
 
 const activeKey = "tourkitActiveRecording";
 let screenshotQueue: Promise<unknown> = Promise.resolve();
@@ -67,7 +68,7 @@ async function transition(id: string, status: "paused" | "stopped") {
   await badge(status === "paused" ? "Ⅱ" : "");
 }
 
-async function start(tabId: number, title: string, screenshots: boolean, privateSelector: string) {
+async function start(tabId: number, title: string, screenshots: boolean, privateSelector: string, maskFormValues: boolean) {
   const prior = await activeSession();
   if (prior?.status === "recording") await transition(prior.id, "paused");
   const tab = await chrome.tabs.get(tabId);
@@ -75,7 +76,7 @@ async function start(tabId: number, title: string, screenshots: boolean, private
   const now = new Date().toISOString();
   const session: RecordingSession = {
     id: crypto.randomUUID(), title: title.trim().slice(0, 120) || "Untitled recording", createdAt: now, updatedAt: now,
-    status: "recording", tabId, settings: { screenshots, privateSelector: privateSelector.slice(0, 1000), advanced: false },
+    status: "recording", tabId, settings: { screenshots, privateSelector: privateSelector.slice(0, 1000), maskFormValues, advanced: false },
     viewport: { width: 1280, height: 720 }, pages: [], steps: [], warnings: [], eventCount: 0, eventBytes: 0,
     assetBytes: 0, screenshotBytes: 0, missingAssetOrigins: [],
   };
@@ -95,6 +96,13 @@ async function resume(id: string, tabId: number) {
   });
   await chrome.storage.local.set({ [activeKey]: id });
   await inject(session); await badge("REC");
+}
+
+async function captureCheckpoint(tabId: number | undefined) {
+  const session = await activeSession();
+  if (!session || session.status !== "recording" || session.tabId !== tabId) throw new Error("Start or resume a recording on this tab first.");
+  const result = await contentMessage(session.tabId, { type: "capture-checkpoint" });
+  if (!result?.ok) throw new Error(result?.error || "The checkpoint could not be saved.");
 }
 
 function base64(bytes: Uint8Array): string {
@@ -118,10 +126,12 @@ async function screenshot(sessionId: string, stepId: string, documentId: string,
   const prepared = response.preparation as ScreenshotPreparation;
   if (!prepared || !Array.isArray(prepared.masks) || prepared.masks.length > 25000 || !(prepared.width > 0 && prepared.height > 0)) throw new Error("Screenshot redaction information was invalid.");
   let dataUrl: string;
+  let capturedAt = 0;
   let stillStable = false;
   try {
     lastScreenshotAt = Date.now();
     dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
+    capturedAt = Date.now();
   } finally {
     const checked = await contentMessage(session.tabId, { type: "validate-screenshot", token: prepared.token }).catch(() => undefined);
     stillStable = checked?.valid === true;
@@ -147,8 +157,8 @@ async function screenshot(sessionId: string, stepId: string, documentId: string,
     const step = value.steps.find((item) => item.id === stepId);
     if (!step) return;
     value.screenshotBytes -= step.screenshot?.dataUrl.length ?? 0;
-    step.screenshot = { dataUrl: safeDataUrl, width, height, alt: `Captured result: ${step.title}`.slice(0, 500), caption: "Visible viewport after the recorded action; input values and private regions are covered.", provenance: { engine: "native", capturedAt: new Date().toISOString() } };
-    step.screenshotAt = Date.now();
+    step.screenshot = { dataUrl: safeDataUrl, width, height, alt: `Captured result: ${step.title}`.slice(0, 500), caption: masksFormValues(value.settings) ? "Form values and private regions are covered." : "Protected inputs and private regions are covered.", provenance: { engine: "native", capturedAt: new Date(capturedAt).toISOString() } };
+    step.screenshotAt = capturedAt;
     value.screenshotBytes += safeDataUrl.length;
   });
 }
@@ -159,7 +169,14 @@ function enqueueScreenshot(id: string, stepId: string, documentId: string, captu
   });
 }
 
-async function fetchAsset(sessionId: string, raw: string, depth = 0, deadline = Date.now() + 100_000): Promise<void> {
+async function requestAssetAccess(sessionId: string, origin: string) {
+  await updateSession(sessionId, (value) => {
+    if (!value.missingAssetOrigins.includes(origin)) value.missingAssetOrigins.push(origin);
+    addWarning(value, { code: "asset-permission", message: `Assets from ${origin} need site access. Use Grant asset access in the recording dashboard, then resume the source page to collect them.` });
+  });
+}
+
+async function fetchAsset(sessionId: string, raw: string, depth = 0, deadline = Date.now() + 100_000, displayedImage = false): Promise<void> {
   let url: URL;
   try { url = new URL(raw); } catch { return; }
   if (!/^https?:$/.test(url.protocol) || url.username || url.password || depth > 4 || Date.now() >= deadline) return;
@@ -172,17 +189,16 @@ async function fetchAsset(sessionId: string, raw: string, depth = 0, deadline = 
     if (session) await report(sessionId, "asset-limit", "The asset bundle reached 12 MiB. Some resources are omitted; check offline replay before publishing.");
     return;
   }
-  const currentOrigin = session.pages.at(-1)?.origin;
-  if (url.origin !== currentOrigin && !(await chrome.permissions.contains({ origins: [`${url.origin}/*`] }))) {
-    await updateSession(sessionId, (value) => {
-      if (!value.missingAssetOrigins.includes(url.origin)) value.missingAssetOrigins.push(url.origin);
-      addWarning(value, { code: "asset-permission", message: `Assets from ${url.origin} need site access. Use Grant asset access in the recording dashboard, then resume the source page to collect them.` });
-    });
+  const hasAccess = url.origin === session.pages.at(-1)?.origin || await chrome.permissions.contains({ origins: [`${url.origin}/*`] });
+  if (!hasAccess && !displayedImage) {
+    await requestAssetAccess(sessionId, url.origin);
     return;
   }
   attemptedAssets.add(attemptKey);
   try {
-    const response = await fetch(url.href, { credentials: "omit", signal: AbortSignal.timeout(Math.max(1, Math.min(10000, deadline - Date.now()))), referrerPolicy: "no-referrer" });
+    // A loaded public raster image can be read under the server's CORS policy
+    // without adding optional host permissions to the recorder.
+    const response = await fetch(url.href, { credentials: "omit", redirect: hasAccess ? "follow" : "error", signal: AbortSignal.timeout(Math.max(1, Math.min(10000, deadline - Date.now()))), referrerPolicy: "no-referrer" });
     if (!response.ok) throw new Error("response");
     const headerSize = Number(response.headers.get("content-length") || 0);
     if (headerSize > MAX_ASSET_BYTES) throw new Error("size");
@@ -193,6 +209,7 @@ async function fetchAsset(sessionId: string, raw: string, depth = 0, deadline = 
       else if (/\.woff$/i.test(url.pathname)) mime = "font/woff";
       else if (/\.ttf$/i.test(url.pathname)) mime = "font/ttf";
     }
+    if (!hasAccess && !/^image\/(png|jpeg|webp|gif)$/.test(mime)) return;
     if (!/^(image\/(png|jpeg|webp|gif)|font\/(woff2?|ttf|otf)|text\/css)$/.test(mime)) {
       await report(sessionId, "unsupported-asset", `A resource from ${url.origin} has an unsupported type (${mime || "unknown"}). Scripts, HTML and external SVG files are not executed or bundled by this recorder.`); return;
     }
@@ -223,17 +240,18 @@ async function fetchAsset(sessionId: string, raw: string, depth = 0, deadline = 
       await fetchAsset(sessionId, child, depth + 1, deadline);
     }
   } catch {
-    await report(sessionId, "asset-unavailable", `A resource from ${url.origin} could not be bundled without credentials or exceeded 2 MiB. Check the replay for missing images, fonts or styles.`);
+    if (!hasAccess) await requestAssetAccess(sessionId, url.origin);
+    else await report(sessionId, "asset-unavailable", `A resource from ${url.origin} could not be bundled without credentials or exceeded 2 MiB. Check the replay for missing images, fonts or styles.`);
   }
 }
 
-function enqueueAssets(sessionId: string, urls: string[]): Promise<unknown> {
+function enqueueAssets(sessionId: string, urls: string[], displayedImages: Set<string>): Promise<unknown> {
   assetQueue = assetQueue.then(async () => {
     const pending = urls.slice(0, 300);
     const deadline = Date.now() + 100_000;
     const workers = Array.from({ length: 4 }, async () => {
       while (pending.length && Date.now() < deadline) {
-        const url = pending.shift(); if (url) await fetchAsset(sessionId, url, 0, deadline);
+        const url = pending.shift(); if (url) await fetchAsset(sessionId, url, 0, deadline, displayedImages.has(url));
       }
     });
     await Promise.all(workers);
@@ -254,6 +272,8 @@ function checkedStep(input: unknown): StoredStep {
     ...(value.target.selector ? { selector: String(value.target.selector).slice(0, 500) } : {}),
   };
   if (value.sourceDocumentId) step.sourceDocumentId = String(value.sourceDocumentId).slice(0, 120);
+  const screenshotGuide = screenshotGuideSchema.safeParse(value.screenshotGuide);
+  if (screenshotGuide.success) step.screenshotGuide = screenshotGuide.data;
   return step;
 }
 
@@ -262,9 +282,10 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   const extensionPage = sender.url?.startsWith(chrome.runtime.getURL("")) === true;
   if (extensionPage) {
     if (message.type === "status") return { ok: true, active: await activeSession(), sessions: await listSessions() };
-    if (message.type === "start" && Number.isSafeInteger(message.tabId)) return { ok: true, sessionId: await start(Number(message.tabId), String(message.title || ""), message.screenshots !== false, String(message.privateSelector || "")) };
+    if (message.type === "start" && Number.isSafeInteger(message.tabId)) return { ok: true, sessionId: await start(Number(message.tabId), String(message.title || ""), message.screenshots !== false, String(message.privateSelector || ""), message.maskFormValues === true) };
     if (message.type === "pause" || message.type === "stop") { await transition(String(message.sessionId), message.type === "pause" ? "paused" : "stopped"); return { ok: true }; }
     if (message.type === "resume" && Number.isSafeInteger(message.tabId)) { await resume(String(message.sessionId), Number(message.tabId)); return { ok: true }; }
+    if (message.type === "capture-checkpoint" && Number.isSafeInteger(message.tabId)) { await captureCheckpoint(Number(message.tabId)); return { ok: true }; }
     if (message.type === "refresh-assets") {
       const session = await getSession(String(message.sessionId));
       if (session) { attemptedAssets.clear(); await contentMessage(session.tabId, { type: "collect-assets" }).catch(() => {}); }
@@ -311,11 +332,13 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   if (message.type === "assets" && Array.isArray(message.urls)) {
     const blocked = Array.isArray(message.blockedResourceKeys) ? message.blockedResourceKeys.filter((key): key is string => typeof key === "string" && /^https:\/\/capture\.invalid\/assets\/[0-9a-f]{16}$/.test(key)).slice(0, 5000) : [];
     await updateSession(session.id, (value) => { value.blockedResourceKeys = [...new Set([...(value.blockedResourceKeys ?? []), ...blocked])].slice(0, 5000); });
-    await enqueueAssets(session.id, message.urls.filter((url): url is string => typeof url === "string" && url.length < 8192)); return { ok: true };
+    const displayedImages = new Set(Array.isArray(message.displayedImages) ? message.displayedImages.slice(0, 300).filter((url): url is string => typeof url === "string" && url.length < 8192) : []);
+    await enqueueAssets(session.id, message.urls.filter((url): url is string => typeof url === "string" && url.length < 8192), displayedImages); return { ok: true };
   }
   if (message.type === "warning") { await report(session.id, String(message.code).slice(0, 80), String(message.message).slice(0, 1000)); return { ok: true }; }
   if (message.type === "fatal") {
-    await updateSession(session.id, (value) => { value.status = "interrupted"; addWarning(value, { code: "persistence-failed", message: String(message.message).slice(0, 1000) }); });
+    const code = message.code === "recording-limit" ? message.code : "persistence-failed";
+    await updateSession(session.id, (value) => { value.status = "interrupted"; addWarning(value, { code, message: String(message.message).slice(0, 1000) }); });
     await badge("!"); return { ok: true };
   }
   return { ok: false, error: "Unknown page recorder message." };
@@ -323,8 +346,15 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message?.channel !== CHANNEL) return;
-  void handle(message, sender).then(respond).catch((error) => respond({ ok: false, error: error instanceof Error ? error.message : "The recorder could not complete this action." }));
+  void handle(message, sender).then(respond).catch((error) => respond({
+    ok: false, error: error instanceof Error ? error.message : "The recorder could not complete this action.",
+    ...(error instanceof RecordingLimitError ? { code: "recording-limit" } : {}),
+  }));
   return true;
+});
+
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === "capture-checkpoint") void captureCheckpoint(tab?.id).catch(() => {});
 });
 
 chrome.tabs.onUpdated.addListener((tabId, change) => {
