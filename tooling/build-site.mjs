@@ -1,5 +1,6 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { buildAstra } from "./build-astra.mjs";
 import { buildTutorialExample } from "./build-example.mjs";
 import { buildWordPressWorkshop } from "./build-wordpress-workshop.mjs";
 import { buildCaptureStudio } from "./build-capture-studio.mjs";
@@ -8,6 +9,7 @@ import { buildCaptureStudio } from "./build-capture-studio.mjs";
 // landing page. Example pages use relative URLs, so the site works from any
 // base path (https://<owner>.github.io/tourkit/ included).
 const EXAMPLES = [
+  { id: "astra", title: "Tourkit · Show it once. Teach everyone.", text: "Watch a trainer choose a project priority, try a different customer and get coaching when you miss the exception." },
   { id: "wordpress", title: "WordPress tutorial workshop", text: "Practice two plugin workflows, build a versioned recipe, try local REST queries and export narrated videos." },
   { id: "capture-studio", title: "Capture Studio", text: "Import a recorded website, edit instructions and real element targets, then export an offline interactive walkthrough. Includes a sample to try." },
   { id: "simulated-backend", title: "Simulated backend", text: "Create, save, reopen and edit projects through a stateful local service. Use it to try the recorder without a server or account." },
@@ -22,7 +24,8 @@ const output = path.resolve(process.argv[2] ?? "site");
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 for (const example of EXAMPLES) {
-  if (example.id === "capture-studio") await buildCaptureStudio(path.join(output, example.id));
+  if (example.id === "astra") await buildAstra(path.join(output, example.id));
+  else if (example.id === "capture-studio") await buildCaptureStudio(path.join(output, example.id));
   else if (example.id === "wordpress") await buildWordPressWorkshop(path.join(output, example.id));
   else await buildTutorialExample(example.id, path.join(output, example.id));
 }
