@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, CircleCheck, CircleHelp, Lightbulb, Pause, Play, Quote, RotateCcw, Volume2 } from "lucide-react";
 import { applyProjectAction, type ProjectPriority } from "../studio/project-model";
 import { Board, Priorities } from "./board";
@@ -26,29 +26,32 @@ function Watch({ lesson, practice, audio }: { lesson: Lesson; practice: () => vo
   const preview = Math.max(demo.namedAt, demo.selectedAt);
   const [ms, seek] = useState(preview);
   const [previewing, setPreviewing] = useState(true);
-  const [playing, play] = useState(false);
-  const [player] = useState(() => audio ? new Audio(audio) : undefined);
+  const [playFrom, setPlayFrom] = useState<number | null>(null);
+  const playing = playFrom !== null;
+  const audioRef = useRef<HTMLAudioElement>(null);
   const end = demo.savedAt + 700;
   useEffect(() => {
-    if (!playing) return;
-    const start = performance.now() - ms;
+    if (playFrom === null) return;
+    const player = audioRef.current;
+    const start = performance.now() - playFrom;
     const timer = setInterval(() => {
       const tick = performance.now() - start;
       seek(Math.min(end, tick));
-      if (tick >= end) play(false);
+      if (tick >= end) setPlayFrom(null);
     }, 40);
     return () => { clearInterval(timer); player?.pause(); };
-  }, [playing, end, player]);
+  }, [playFrom, end]);
   function toggle() {
-    if (playing) { play(false); return; }
+    if (playing) { setPlayFrom(null); return; }
     const position = ms >= end || previewing ? 0 : ms;
     setPreviewing(false);
     seek(position);
+    const player = audioRef.current;
     if (player) {
       player.currentTime = position / 1000;
       void player.play().catch(() => {});
     }
-    play(true);
+    setPlayFrom(position);
   }
   const state = replay(demo, ms);
   const cursor = ms >= demo.savedAt ? undefined
@@ -63,9 +66,9 @@ function Watch({ lesson, practice, audio }: { lesson: Lesson; practice: () => vo
         </button>
         <input aria-label="Demonstration time" type="range" min={0} max={end} value={Math.floor(ms)}
           style={{ "--progress": (ms / end * 100) + "%" } as React.CSSProperties}
-          onChange={e => { play(false); setPreviewing(false); seek(e.target.valueAsNumber); }}/>
+          onChange={e => { setPlayFrom(null); setPreviewing(false); seek(e.target.valueAsNumber); }}/>
         <span>{time(ms)} / {time(end)}</span>
-        {audio && <Volume2 size={17}/>}
+        {audio && <><audio ref={audioRef} src={audio}/><Volume2 size={17}/></>}
       </div>
     </Board>
     <aside>

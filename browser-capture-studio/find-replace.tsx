@@ -52,15 +52,15 @@ export function FindReplace({ capture, currentStepId, onClose, onApply }: {
   const [query, setQuery] = useState("");
   const [replacement, setReplacement] = useState("");
   const [scope, setScope] = useState("all");
-  const [matches, setMatches] = useState<Match[]>();
+  const [result, setResult] = useState<{ source: BrowserCapturePackage; matches: Match[] }>();
+  const matches = result?.matches;
   const [excluded, setExcluded] = useState(() => new Set<number>());
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [applying, setApplying] = useState(false);
-  const scanned = useRef<BrowserCapturePackage>(null);
   useEffect(() => () => scan.current?.abort(), []);
-  const clear = () => { setMatches(undefined); setExcluded(new Set()); setError(""); };
+  const clear = () => { setResult(undefined); setExcluded(new Set()); setError(""); };
   const search = async () => {
     clear();
     setBusy(true);
@@ -69,8 +69,7 @@ export function FindReplace({ capture, currentStepId, onClose, onApply }: {
     scan.current = controller;
     try {
       const found = await searchScreens(capture, scope === "step" ? currentStepId : undefined, query, replacement, controller.signal, setStatus);
-      scanned.current = capture;
-      setMatches(found);
+      setResult({ source: capture, matches: found });
     } catch (caught) {
       if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : "Could not search the recording.");
     } finally {
@@ -79,7 +78,7 @@ export function FindReplace({ capture, currentStepId, onClose, onApply }: {
   };
   const chosen = matches?.filter((_, index) => !excluded.has(index)) ?? [];
   const titles = new Map(capture.steps.map((step, index) => [step.id, `${index + 1}. ${step.title}`]));
-  const stale = !!matches && scanned.current !== capture;
+  const stale = !!result && result.source !== capture;
   return <CaptureDialog title="Find and replace" onClose={() => { if (!applying) onClose(); }}>
     <form className="tk-capture-find" onSubmit={(event) => { event.preventDefault(); void search(); }}>
       <label className="tk-capture-dialog-field">Find text<input value={query} required maxLength={4000} disabled={busy || applying}
@@ -110,10 +109,10 @@ export function FindReplace({ capture, currentStepId, onClose, onApply }: {
         <dl><div><dt>Before</dt><dd>{match.before}</dd></div><div><dt>After</dt><dd>{match.text || "(empty)"}</dd></div></dl>
       </li>)}</ul>
       <button type="button" className="tk-capture-button is-primary" disabled={!chosen.length || stale || applying} onClick={() => {
-        if (!scanned.current) return;
+        if (!result || stale) return;
         setApplying(true); setError("");
         const edits = chosen.map(({ before: _before, ...edit }) => edit);
-        void onApply(scanned.current, edits).catch((caught: unknown) => { setApplying(false); setError(caught instanceof Error ? caught.message : "The batch could not be saved."); });
+        void onApply(result.source, edits).catch((caught: unknown) => { setApplying(false); setError(caught instanceof Error ? caught.message : "The batch could not be saved."); });
       }}>{applying ? "Applying…" : "Apply selected matches"}</button>
     </>}
     {error && <p role="alert">{error}</p>}

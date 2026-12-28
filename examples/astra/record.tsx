@@ -105,6 +105,30 @@ function Review({ recording, connected, reset, accept }: {
   </>;
 }
 
+function createRecordingSession() {
+  let emit: ((action: TutorialRecorderAction) => void) | undefined;
+  let hasAudio = false;
+  const recorder = new TutorialRecorder({
+    // A requested voice lesson needs an explanation even when the kit
+    // falls back to capturing only actions after a permission denial.
+    createMediaRecorder: stream => {
+      const media = new MediaRecorder(stream);
+      hasAudio = true;
+      return media;
+    },
+    subscribeToActions(listener) { emit = listener; return () => { emit = undefined; }; },
+  });
+  return {
+    recorder,
+    send(action: TutorialRecorderAction) { emit?.(action); },
+    async begin(microphone: boolean) {
+      hasAudio = false;
+      await recorder.start({ microphone });
+      if (microphone && !hasAudio) throw new Error("Microphone unavailable");
+    },
+  };
+}
+
 export function RecordLesson({ connected, finish }: { connected: boolean; finish: (lesson: Lesson, audio?: string) => void }) {
   const [mic, setMic] = useState(false);
   const [notes, write] = useState(sample.rule.evidence);
@@ -115,18 +139,7 @@ export function RecordLesson({ connected, finish }: { connected: boolean; finish
   const [error, warn] = useState("");
   const [seconds, tick] = useState(0);
   const capture = useRef<HTMLDivElement>(null);
-  const send = useRef<((action: TutorialRecorderAction) => void) | undefined>(undefined);
-  const hasAudio = useRef(false);
-  const [recorder] = useState(() => new TutorialRecorder({
-    // The kit normally falls back to actions on permission denial. A voice
-    // lesson needs an explanation, so fail early and offer notes instead.
-    createMediaRecorder: stream => {
-      const media = new MediaRecorder(stream);
-      hasAudio.current = true;
-      return media;
-    },
-    subscribeToActions(listener) { send.current = listener; return () => { send.current = undefined; }; },
-  }));
+  const [{ recorder, send, begin }] = useState(createRecordingSession);
   const active = mode === "recording";
   useEffect(() => () => recorder.clear(), [recorder]);
   useEffect(() => {
@@ -151,23 +164,21 @@ export function RecordLesson({ connected, finish }: { connected: boolean; finish
     reset();
     change("starting");
     try {
-      hasAudio.current = false;
-      await recorder.start({ microphone: mic });
-      if (mic && !hasAudio.current) throw new Error("Microphone unavailable");
-      send.current?.({ id: "projects.open-create" });
+      await begin(mic);
+      send({ id: "projects.open-create" });
       change("recording");
       window.scrollTo({top: 0});
     } catch { reset(); warn("Couldn’t start recording. Allow microphone access or use written notes."); }
   }
   function edit(id: string, args: Record<string, string>) {
     update(applyProjectAction(project, id, args).state);
-    send.current?.({id, args});
+    send({id, args});
   }
   async function stop() {
     if (!capture.current || !active) return;
     const { result } = applyProjectAction(project, "projects.save");
     if (!result) return;
-    send.current?.({id: "projects.save"});
+    send({id: "projects.save"});
     change("stopping");
     try {
       const [data, canvas] = await Promise.all([
