@@ -162,6 +162,13 @@
 - `npm run export:video` works on captured lessons with edits, branches or a
   chosen entry step.
 
+### Layers are ranked the way the browser paints them
+
+- The player finds the dialog or window in front by comparing `z-index` within
+  each stacking context. It compared the highest number anywhere above each
+  layer, so a menu at 1000 on the page counted as behind a window at 10000
+  inside an isolated stage, and the lesson paused as if the window covered it.
+
 ### Every public subpath has one source entry
 
 - Added the `components` subpath: `TutorialHubNav`, `TutorialCardMenu`,

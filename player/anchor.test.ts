@@ -171,6 +171,21 @@ describe("the application dialog an anchorless step lights", () => {
     expect(findTutorialAnchor(document, "host.mois.lookup.chart", FLOATING_WINDOWS)).toBeNull();
   });
 
+  it("ranks layers within their own stacking context, as the browser paints them", () => {
+    document.body.innerHTML = `
+      <div data-floating-window id="menu" style="position:fixed;z-index:1000"></div>
+      <div style="isolation:isolate"><div role="dialog" aria-modal="true" id="window" style="position:fixed;z-index:10000"></div></div>
+    `;
+    for (const layer of document.querySelectorAll<HTMLElement>("#menu, #window")) {
+      layer.getClientRects = () => [{ width: 10, height: 10 }] as unknown as DOMRectList;
+    }
+    const policy = { ...NEUTRAL_TUTORIAL_DOM_POLICY, floatingWindowSelector: "[data-floating-window]" };
+    expect(topmostApplicationDialog(document, { domPolicy: policy })?.id).toBe("menu");
+    // Without the isolated stage both are ranked on one scale.
+    document.querySelector<HTMLElement>("#window")!.parentElement!.style.isolation = "";
+    expect(topmostApplicationDialog(document, { domPolicy: policy })?.id).toBe("window");
+  });
+
   it("is the topmost open modal, never the tutorial's own card", () => {
     document.body.innerHTML = `
       <div role="dialog" aria-modal="true" id="under">Settings</div>

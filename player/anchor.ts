@@ -246,6 +246,41 @@ export function observeTutorialAnchor(
 /** Compatibility export for the semantic selector used by both built-in policies. */
 export const APPLICATION_DIALOG_SELECTOR = SEMANTIC_APPLICATION_DIALOG_SELECTOR;
 
+type StackingPath = readonly { element: HTMLElement; level: number }[];
+
+/** The stacking contexts an element is painted in, outermost first, ending with the element itself. */
+function stackingPath(element: HTMLElement): StackingPath {
+  const view = element.ownerDocument.defaultView;
+  const path: { element: HTMLElement; level: number }[] = [];
+  const set = (value: string | undefined) => Boolean(value) && value !== "none";
+  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+    const style = view?.getComputedStyle(node);
+    const level = Number.parseInt(style?.zIndex ?? "", 10);
+    if (node === element || Number.isFinite(level) || (style && (
+      style.position === "fixed" || style.position === "sticky" || style.isolation === "isolate"
+      || set(style.transform) || set(style.filter) || set(style.perspective)
+      || (style.opacity !== "" && Number(style.opacity) < 1)
+      || /paint|layout|strict|content/.test(style.contain ?? "")
+    ))) path.unshift({ element: node, level: Number.isFinite(level) ? level : 0 });
+  }
+  return path;
+}
+
+/**
+ * Which of two elements is painted in front. A z-index only ranks an element
+ * within its own stacking context, so a menu at 1000 on the page is in front
+ * of a window at 10000 inside an isolated stage.
+ */
+function compareStacking(left: StackingPath, right: StackingPath): number {
+  let depth = 0;
+  while (depth < left.length && depth < right.length && left[depth].element === right[depth].element) depth += 1;
+  // One holds the other: the inner one is painted over it.
+  if (depth === left.length || depth === right.length) return left.length - right.length;
+  // Equal levels are painted in document order.
+  return left[depth].level - right[depth].level
+    || (left[depth].element.compareDocumentPosition(right[depth].element) & 4 /* following */ ? -1 : 1);
+}
+
 /**
  * The visible application dialog on top of the page, if one is open. Floating
  * host windows participate in anchor resolution, but only semantic dialogs
@@ -265,14 +300,7 @@ export function topmostApplicationDialog(
       && dialog.getClientRects().length > 0
       && document.defaultView?.getComputedStyle(dialog).visibility !== "hidden");
   // Host window layers can be portalled in a different DOM order from their stacking order.
-  const stackingLevel = (dialog: HTMLElement) => {
-    let level = 0;
-    for (let node: HTMLElement | null = dialog; node; node = node.parentElement) {
-      const value = Number.parseInt(document.defaultView?.getComputedStyle(node).zIndex ?? "", 10);
-      if (Number.isFinite(value)) level = Math.max(level, value);
-    }
-    return level;
-  };
-  dialogs.sort((left, right) => stackingLevel(left) - stackingLevel(right));
+  const paths = new Map(dialogs.map((dialog) => [dialog, stackingPath(dialog)]));
+  dialogs.sort((left, right) => compareStacking(paths.get(left)!, paths.get(right)!));
   return dialogs.at(-1) ?? null;
 }
