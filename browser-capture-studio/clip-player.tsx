@@ -43,18 +43,19 @@ export function ClipPlayer({ media, url, startMs, endMs, say, takeFocus, onDone,
   const [failed, setFailed] = useState(false);
   useEffect(() => { if (takeFocus) button.current?.focus({ preventScroll: true }); }, []);
 
-  const follow = useEffectEvent(() => {
+  const follow = () => {
     const element = video.current;
     if (!element) return;
     const now = element.currentTime * 1_000;
     if (now >= endMs - 20 && !element.seeking) { element.pause(); onDone(); return; }
     setAt(Math.max(startMs, now));
-  });
+  };
+  const frame = useEffectEvent(follow);
   // Time updates come four times a second, which would let the next scene show before the pause.
   useEffect(() => {
     if (!playing) return;
-    let frame = requestAnimationFrame(function next() { follow(); frame = requestAnimationFrame(next); });
-    return () => cancelAnimationFrame(frame);
+    let request = requestAnimationFrame(function next() { frame(); request = requestAnimationFrame(next); });
+    return () => cancelAnimationFrame(request);
   }, [playing]);
 
   const toggle = () => { const element = video.current!; if (element.paused) void element.play().catch(() => {}); else element.pause(); };
@@ -68,7 +69,7 @@ export function ClipPlayer({ media, url, startMs, endMs, say, takeFocus, onDone,
           // Browsers may hold back sound until the page is used; Play is there for that.
           void event.currentTarget.play().catch(() => {});
         }}
-        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={() => follow()} onEnded={onDone} onError={() => { if (url) setFailed(true); }} />
+        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={follow} onEnded={onDone} onError={() => { if (url) setFailed(true); }} />
       {!playing && !failed && <span className="tk-clip-play" aria-hidden="true"><Play size={30} fill="currentColor" /></span>}
       {cue && <p className="tk-clip-caption">{cue.text}</p>}
     </div>

@@ -6,7 +6,7 @@ import { createTutorialStepSetStore, type TutorialStepSet, type TutorialStepSetS
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Modal } from "../ui/modal";
-import { Select } from "../ui/select";
+import { BuilderSelect } from "../ui/builder-select";
 import { Textarea } from "../ui/textarea";
 
 const EXAMPLE = `1. Open Users
@@ -57,13 +57,13 @@ export function OutlineDialog({ title, action, questions = false, currentText, s
     <Modal.Body className="space-y-3">
       {(sets.length > 0 || currentText) && <div className="flex flex-wrap items-end gap-2">
         {sets.length > 0 && <>
-          <label className={`${FIELD} min-w-48 flex-1`}>Saved steps
-            <Select size="sm" value={selected} onChange={(event) => {
-              setSelected(event.target.value);
-              const set = sets.find((item) => item.id === event.target.value);
+          <div className={`${FIELD} min-w-48 flex-1`}><span aria-hidden="true">Saved steps</span>
+            <BuilderSelect aria-label="Saved steps" value={selected} placeholder="Choose a saved set" options={sets.map((set) => ({ value: set.id, label: set.name }))} onChange={(id) => {
+              setSelected(id);
+              const set = sets.find((item) => item.id === id);
               if (set) { setText(set.text); setStatus(""); }
-            }}><option value="">Choose a saved set</option>{sets.map((set) => <option key={set.id} value={set.id}>{set.name}</option>)}</Select>
-          </label>
+            }} />
+          </div>
           <Button size="sm" variant="ghost" disabled={!chosen} onClick={() => { if (save(sets.filter((set) => set !== chosen), `Deleted “${chosen!.name}”.`)) setSelected(""); }}>Delete set</Button>
         </>}
         {currentText && <Button size="sm" onClick={() => { setText(currentText); setSelected(""); setStatus(""); }}>Copy this lesson’s written steps</Button>}

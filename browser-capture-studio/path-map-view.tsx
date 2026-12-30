@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, memo, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import {
   Background, BaseEdge, Controls, EdgeLabelRenderer, getBezierPath, Handle, MiniMap, Position, ReactFlow, ReactFlowProvider, useConnection, useReactFlow,
   type Edge, type EdgeProps, type Node, type NodeProps,
@@ -187,7 +187,7 @@ function Map({ capture, selectedId, onSelect, onConnect, onInsert, onPreview, re
 
   // The host makes new functions as someone types. The steps on the map should not all be drawn again for that.
   const act = useRef({ onInsert, onPreview });
-  act.current = { onInsert, onPreview };
+  useLayoutEffect(() => { act.current = { onInsert, onPreview }; });
   const shown = useMemo((): Shown => ({
     byId: new globalThis.Map(map.nodes.map((node) => [node.step.id, node])),
     broken: new Set(map.issues.map((issue) => issue.stepId)),

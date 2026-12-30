@@ -36,7 +36,7 @@ const WATCH_STEP_MS = 3_500;
 
 /** A standalone learner view. No authoring controls or application scripts. */
 export function BrowserCapturePlayer({ capture: source, viewport, className = "", initialStepId, language: openIn, labels: labelOverrides, ...progress }: BrowserCapturePlayerProps): ReactElement {
-  const languages = captureLanguages(source);
+  const languages = useMemo(() => captureLanguages(source), [source]);
   const [chosen, setChosen] = useState(openIn);
   const language = chosen !== undefined && languages.includes(chosen) ? chosen : languages[0]!;
   const capture = useMemo(() => translateBrowserCapture(source, language), [source, language]);
@@ -68,8 +68,8 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
   const video = stepClip(capture, step);
   const url = useMediaUrl(video?.media);
   const playing = Boolean(video && !complete && !seen.has(step!.id));
-  const moved = useRef(false);
-  const clipDone = (id: string) => { focusHeading.current = true; moved.current = true; setSeen((ids) => new Set(ids).add(id)); };
+  const [moved, setMoved] = useState(false);
+  const clipDone = (id: string) => { focusHeading.current = true; setMoved(true); setSeen((ids) => new Set(ids).add(id)); };
   useEffect(() => { if (focusHeading.current && !playing) { focusHeading.current = false; heading.current?.focus({ preventScroll: true }); } }, [complete, playing]);
   // Feedback belongs to its question, so it has no number of its own.
   const counted = active.filter((index) => capture.steps[index]!.scene?.kind !== "feedback");
@@ -106,7 +106,7 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
     setChosen(next); setNotice("");
   };
   const changed = (index: number) => {
-    moved.current = true;
+    setMoved(true);
     // A feedback clip explains this answer, so it plays each time someone comes for it.
     const next = capture.steps[index];
     if (next?.scene?.kind === "feedback") setSeen((ids) => new Set([...ids].filter((id) => id !== next.id)));
@@ -127,7 +127,7 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
     title={step?.title ?? ""} titleRef={heading} body={onPage ? unaided ? labels.chooseAnswer : "" : step?.instruction ?? ""}
     notice={<>
       {notice && <div role="status" className="tk-capture-player-notice">{say(notice)} <button type="button" style={STEP_BUTTON_STYLE} onClick={() => replay.current?.retry()}>{labels.retry}</button></div>}
-      {video && <div className="tk-clip-again"><button type="button" style={STEP_BUTTON_STYLE} onClick={() => { moved.current = true; setSeen((ids) => new Set([...ids].filter((id) => id !== step!.id))); }}><RotateCcw size={14} /> {say(CAPTURE_PLAYER_TEXT.again)}</button></div>}
+      {video && <div className="tk-clip-again"><button type="button" style={STEP_BUTTON_STYLE} onClick={() => { setMoved(true); setSeen((ids) => new Set([...ids].filter((id) => id !== step!.id))); }}><RotateCcw size={14} /> {say(CAPTURE_PLAYER_TEXT.again)}</button></div>}
       {watch && <><StepCardStatus>{labels.watchPacing}</StepCardStatus><StepReadingTime key={stepIndex} durationMs={WATCH_STEP_MS} labels={labels} /></>}
     </>}
     controls={{
@@ -143,7 +143,7 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
           {languages.map((item) => <option key={item} value={item} lang={item}>{languageName(item)}</option>)}</select>}
         <button className="tk-capture-button" onClick={reset}><RotateCcw size={15} /> {say(CAPTURE_PLAYER_TEXT.reset)}</button>
       </div></header>
-    <div className="tk-capture-clip-stage">{playing && <ClipPlayer key={step!.id} {...video!} {...video!.clip} url={url} say={say} takeFocus={moved.current} onDone={() => clipDone(step!.id)} />}
+    <div className="tk-capture-clip-stage">{playing && <ClipPlayer key={step!.id} {...video!} {...video!.clip} url={url} say={say} takeFocus={moved} onDone={() => clipDone(step!.id)} />}
     {step && <div className={playing ? "tk-capture-behind-clip" : undefined} inert={playing}><CaptureReplaySurface ref={replay} capture={capture} viewport={viewport ?? wrapped} stepIndex={stepIndex} autoAdvance={!watch && !complete && !playing} targetHidden={Boolean(unaided)}
       lesson={complete || playing ? undefined : lesson} onStepChange={changed} onWarning={setNotice} onReady={() => setHasBack(replay.current?.canGoBack() ?? false)} onFiles={setFiles}
       onAttempt={(tried, right) => run.tried(tried.id, right)} onMove={run.moved} onComplete={() => { focusHeading.current = true; setComplete(true); setWatch(false); setScore(run.completed()); }} /></div>}</div>

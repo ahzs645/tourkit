@@ -59,10 +59,11 @@ export function useCaptureProgress({ capture, stepIndex, watching, mode = "pract
   const [store] = useState(() => progressStore);
   const lesson = useMemo(() => browserCaptureLesson(capture), [capture]);
   // As in TutorialPlayer, a run opened in Watch leaves an interrupted Practice run alone.
-  const run = useRef({ stepIndex, watched: false, stored: mode !== "autoplay", whole: capture.steps[stepIndex]?.id === lesson.startStepId, tries: new Map<string, boolean>() });
+  const [whole] = useState(capture.steps[stepIndex]?.id === lesson.startStepId);
+  const run = useRef({ stepIndex, watched: false, stored: mode !== "autoplay", whole, tries: new Map<string, boolean>() });
 
   // Someone who comes back goes on with the run they began. Without its start a run would mislead, so it is left out.
-  const [opened] = useState(() => run.current.whole ? startCaptureRun(source, lesson.startStepId!) : readCaptureRun(store?.read(capture.id, "practice", lesson)?.aliases.run));
+  const [opened] = useState(() => whole ? startCaptureRun(source, lesson.startStepId!) : readCaptureRun(store?.read(capture.id, "practice", lesson)?.aliases.run));
   const results = useRef(opened);
   const report = (next: CaptureRun) => { results.current = next; onRun?.(next); };
 

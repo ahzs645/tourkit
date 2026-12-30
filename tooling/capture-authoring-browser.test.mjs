@@ -117,7 +117,8 @@ test("Capture Studio writes, branches, scores and reuses a lesson", { timeout: 9
   await button("Add step").click();
   await page.getByRole("menuitem", { name: "From text or a saved set…", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "Add steps from text" });
-  await dialog.getByRole("combobox", { name: /^Saved steps/ }).selectOption({ label: "Add a teammate" });
+  await dialog.getByRole("button", { name: "Saved steps", exact: true }).click();
+  await page.getByRole("option", { name: "Add a teammate" }).click();
   await dialog.getByRole("textbox", { name: "product", exact: true }).fill("the test site");
   await button("Add 3 steps", dialog).click();
   await expect(page.locator(".tk-capture-step-tile")).toHaveCount(9);

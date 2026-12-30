@@ -1,7 +1,7 @@
 "use client";
 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactElement } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, Copy, FileDown, FileText, Film, History, Image as ImageIcon, Languages, LayoutTemplate, MessageCircle, MousePointer2, PanelLeft, Play, Plus, Redo2, RotateCcw, Scan, Search, SquarePen, Trash2, Undo2, Upload, Waypoints, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, Copy, FileDown, FileText, Film, History, Image as ImageIcon, Languages, LayoutTemplate, MousePointer2, PanelLeft, Play, Plus, Redo2, RotateCcw, Scan, Search, SquarePen, Trash2, Undo2, Upload, Waypoints, X } from "lucide-react";
 import { exportBrowserCaptureZip, importBrowserCapture, parseBrowserCapture } from "../browser-capture";
 import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "../browser-capture/types";
 import { createScreenshotWalkthrough, screenshotFrameForStep } from "../browser-capture/screenshot-walkthrough";
@@ -13,12 +13,13 @@ import { canResumeCaptureAt } from "../browser-capture/resume";
 import { entryStep } from "../browser-capture/practice";
 import type { TutorialScreenshot } from "../core/screenshot";
 import { languageName } from "../core/translation";
-import type { Outline, OutlineStep } from "../shared/outline";
+import type { OutlineStep } from "../shared/outline";
 import type { TutorialStepSetStore } from "../shared/step-sets";
 import { OutlineDialog } from "../studio/outline-dialog";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { ContextMenu } from "../ui/context-menu";
+import { AddStepMenu } from "./add-step-menu";
 import { CHECKBOX_ROW } from "../ui/control-styles";
 import { IconButton } from "../ui/icon-button";
 import { Input } from "../ui/input";
@@ -245,14 +246,8 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
     const right = { ...newAnswer([], "Right answer"), right: true };
     patch({ action: "click", scored: true, ...answerFields([right, newAnswer([right], "Another answer")], { ...scene, kind }, selected.sourceDocumentId) });
   };
-  const placeSteps = (place: RoutePlace | undefined) => [
-    { id: "text", label: "Text step", icon: <FileText size={14} />, onSelect: () => addSteps({ steps: [{ title: "New step", instruction: "" }] }, "Text step added.", place) },
-    { id: "question", label: "Question", icon: <CircleHelp size={14} />, onSelect: () => addSteps({ steps: [{ title: "New question", instruction: "", answers: [{ label: "Right answer", right: true }, { label: "Another answer", right: false }] }] }, "Question added.", place) },
-    // Feedback follows an answer, so it is offered only where it would be seen.
-    ...(place && !place.main && capture?.steps.find((step) => step.id === place.from)?.scene?.kind === "question"
-      ? [{ id: "feedback", label: "Feedback on this answer", icon: <MessageCircle size={14} />, onSelect: () => addSteps({ steps: [{ title: "Not quite", instruction: `Explain why, then let the learner ${place.to === place.from ? "try again" : "go on"}.` }] }, "Feedback step added.", place, "feedback") }] : []),
-    { id: "outline", label: "From text or a saved set…", icon: <Upload size={14} />, onSelect: () => { setOutlinePlace(place); setDialog("outline"); } },
-  ];
+  const writeSteps = (place?: RoutePlace) => { setOutlinePlace(place); setDialog("outline"); };
+  const answered = placeMenu?.place && !placeMenu.place.main && capture?.steps.find((step) => step.id === placeMenu.place.from)?.scene?.kind === "question";
   /** Send one way out of a step to another step, or to a new one. */
   const follow = (from: string, connection: StepConnection, to: string | undefined, at: { x: number; y: number }) => {
     const current = captureRef.current, step = current?.steps.find((item) => item.id === from);
@@ -393,7 +388,8 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
       onAdd={(outline) => { setDialog(undefined); addSteps(outline, `${outline.steps.length} ${outline.steps.length === 1 ? "step" : "steps"} added.`, outlinePlace); }} />}
     <ContextMenu open={Boolean(connectMenu)} x={connectMenu?.x ?? 0} y={connectMenu?.y ?? 0} ariaLabel="Which route goes here?" onClose={() => setConnectMenu(undefined)}
       items={(connectMenu?.connections ?? []).map((connection) => ({ id: connection.key, label: connection.label, onSelect: () => { if (selected) follow(selected.id, connection, connectMenu!.to, connectMenu!); } }))} />
-    <ContextMenu open={Boolean(placeMenu)} x={placeMenu?.x ?? 0} y={placeMenu?.y ?? 0} ariaLabel="Add a step here" onClose={() => setPlaceMenu(undefined)} items={placeMenu ? placeSteps(placeMenu.place) : []} />
+    <AddStepMenu at={placeMenu} label="Add a step here" feedback={answered ? placeMenu.place.to === placeMenu.place.from ? "try again" : "go on" : undefined} onClose={() => setPlaceMenu(undefined)}
+      onAdd={(outline, notice, kind) => addSteps(outline, notice, placeMenu?.place, kind)} onOutline={() => writeSteps(placeMenu?.place)} />
     <input ref={fileInput} type="file" accept=".tourkit,.zip,.json,application/zip,application/json" className="tk-capture-visually-hidden" aria-label="Import capture package" onChange={(event) => { openFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
     <input ref={screenshotInput} type="file" accept="image/png" className="tk-capture-visually-hidden" aria-label="Replace screenshot" onChange={snapshotUpload} />
     <header className="tk-capture-header">
@@ -426,10 +422,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
       <Button size="sm" disabled={busy} onClick={() => setDialog("versions")} leftIcon={<History size={14} />}>Restore points</Button>
       <Button size="sm" disabled={busy} aria-haspopup="menu" aria-expanded={Boolean(addMenu)} leftIcon={<Plus size={14} />} rightIcon={<ChevronDown size={14} />}
         onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); setAddMenu({ x: box.left, y: box.bottom + 4 }); }}>Add step</Button>
-      <ContextMenu open={Boolean(addMenu)} x={addMenu?.x ?? 0} y={addMenu?.y ?? 0} ariaLabel="Add step" onClose={() => setAddMenu(undefined)} items={[
-        ...placeSteps(undefined),
-        { id: "video", label: "From a video…", icon: <Film size={14} />, onSelect: () => setDialog("video") },
-      ]} />
+      <AddStepMenu at={addMenu} label="Add step" onClose={() => setAddMenu(undefined)} onAdd={(outline, notice) => addSteps(outline, notice)} onOutline={() => writeSteps()} onVideo={() => setDialog("video")} />
       {selected && <Button size="sm" disabled={busy} onClick={() => setDialog("find")} leftIcon={<Search size={14} />}>Find and replace</Button>}
       <Button size="sm" disabled={busy} onClick={() => setDialog("translations")} leftIcon={<Languages size={14} />}>Translations</Button>
       {languages.length > 1 && <label className="tk-capture-language">Preview and export in<Select size="sm" value={language} onChange={(event) => setLanguage(event.target.value)}>
