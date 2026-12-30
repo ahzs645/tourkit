@@ -300,6 +300,11 @@ editor does not fetch executable code from a CDN. The existing workspace accepts
 the same exporter as `exportCapturedInteractive`, and its capture entry can be
 hidden with `browserCapture={false}`.
 
+`CaptureStudio` is built from the shared `ui` controls, so it needs
+`tourkit/styles.css` with its Tailwind utilities, and turns dark under a `.dark`
+ancestor. Put that class on the root element: dialogs and menus open under
+`<body>`. An exported learner page contains only the player's own rules.
+
 Lower-level callers can use `createBrowserCaptureReplay` with a bundled rrweb
 Replayer factory. See [browser-capture/README.md](browser-capture/README.md) for
 controller methods and capture limits. All imported packages are validated;

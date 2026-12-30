@@ -17,6 +17,26 @@
 - `driver.js` 1.12.1, `docx` 9.16.2, and `html2canvas-pro` 2.6.9, which no
   longer asks for Node 24.
 
+### Capture Studio looks and works like Tutorial Studio
+
+- Capture Studio uses the shared buttons, fields, dialogs and menus, and takes
+  its colours from the `--tourkit-*` tokens, so it is blue instead of purple.
+  It has a dark mode: under a host's `.dark` ancestor, and following the system
+  setting in the standalone Studio, the Chrome extension's pages and the
+  WordPress editor page. The captured page keeps its recorded colours.
+- **Breaking:** the options under **More export options** are menu items, as in
+  Tutorial Studio. Host tests that find "Interactive HTML" and the guides by
+  role need `menuitem` instead of `button`.
+- **Breaking:** hosts must load `tourkit/styles.css` (or scan the source with
+  Tailwind) for Capture Studio's controls. The learner's player still needs only
+  its own rules, and `player-runtime.json` did not grow. The CSS variables
+  `--tk-ink`, `--tk-purple` and similar are gone; set `--tourkit-*`.
+- On a phone the header and toolbars take one row each, so the captured page
+  starts about a third higher.
+- Added `Select` to `ui`: a native select styled like `BuilderSelect`.
+- The lesson library, export, review and Studio panels use `brand-*` for their
+  accent in place of `sky-*`.
+
 ### Library lesson summaries
 
 - `TutorialLibrary`, `TutorialLibraryProgress`, the lesson card/row and the
