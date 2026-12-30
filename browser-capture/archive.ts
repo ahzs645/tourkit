@@ -1,3 +1,4 @@
+import { importWorkshopDraft, isWorkshopDraft } from "./workshop";
 import { DEFAULT_BROWSER_CAPTURE_LIMITS, type BrowserCapturePackage } from "./types";
 import { parseBrowserCapture, serializeBrowserCapture } from "./validation";
 
@@ -60,12 +61,18 @@ function crc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+function importJson(text: string): BrowserCapturePackage {
+  if (!text.includes('"tourkit-workshop"')) return parseBrowserCapture(text);
+  const draft: unknown = JSON.parse(text);
+  return parseBrowserCapture(isWorkshopDraft(draft) ? importWorkshopDraft(draft) : draft);
+}
+
 export async function importBrowserCapture(input: string | Blob | ArrayBuffer | Uint8Array): Promise<BrowserCapturePackage> {
   if (typeof input === "string") return parseBrowserCapture(input);
   if (input instanceof Blob && input.size > DEFAULT_BROWSER_CAPTURE_LIMITS.maxBytes) throw new Error("Capture exceeds the size limit.");
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input instanceof Blob ? await input.arrayBuffer() : input);
   if (bytes.length > DEFAULT_BROWSER_CAPTURE_LIMITS.maxBytes) throw new Error("Capture exceeds the size limit.");
-  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return parseBrowserCapture(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return importJson(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   const directory = inspectZip(bytes);
   const { default: JSZip } = await import("jszip");
   const zip = await JSZip.loadAsync(bytes, { createFolders: false, checkCRC32: false });

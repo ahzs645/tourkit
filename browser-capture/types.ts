@@ -62,6 +62,19 @@ export interface BrowserCaptureScreenshotGuide {
   focus?: BrowserCaptureImagePoint;
 }
 
+/**
+ * A step written in Studio instead of recorded. Its screen is drawn from the
+ * step's title, instruction and answers; the answers' routes are the step's
+ * own target and links, as on a recorded screen.
+ */
+export interface BrowserCaptureScene {
+  /** `feedback` follows a wrong answer, so it is never simply the next step. */
+  kind: "reading" | "question" | "feedback";
+  /** In the order shown. The step's target is the right one. */
+  answers?: { nodeId: number; label: string }[];
+  accent?: string;
+}
+
 export interface BrowserCaptureStep {
   id: string;
   title: string;
@@ -91,6 +104,9 @@ export interface BrowserCaptureStep {
   bindings?: CaptureBinding[];
   links?: CaptureLink[];
   rules?: import("./reconstruction/rules").PracticeRule[];
+  scene?: BrowserCaptureScene;
+  /** Practice gives no hint here and counts whether the first try was right. */
+  scored?: boolean;
 }
 
 export interface BrowserCaptureAsset {

@@ -83,6 +83,8 @@ export interface StepCardControls {
   playback?: { action: "pause" | "resume" | "watch"; onPress: () => void; disabled?: boolean };
   /** Omitted while a Practice step waits for its outcome. */
   next?: { onPress: () => void; disabled?: boolean; finish?: boolean; testId?: string };
+  /** Points the control out on a step that gives no hint. Takes the place of Next. */
+  onShow?: () => void;
 }
 
 export interface StepCardProps extends Omit<ComponentPropsWithRef<"section">, "title" | "children"> {
@@ -120,7 +122,7 @@ export function StepCard({
         ) : null}
       </div>
       <h2 ref={titleRef} tabIndex={titleRef ? -1 : undefined} style={{ ...titleStyle, display: hidden, margin: metrics.titleMargin, fontSize: metrics.title }}>{title}</h2>
-      <p id={bodyId} style={{ display: hidden, margin: metrics.bodyMargin, color: "var(--tourkit-ink-2)", fontSize: metrics.body, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{body}</p>
+      <p id={bodyId} style={{ display: body ? hidden : "none", margin: metrics.bodyMargin, color: "var(--tourkit-ink-2)", fontSize: metrics.body, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{body}</p>
       {reference}
       {notice}
       {controls ? <StepControls labels={labels} {...controls} /> : null}
@@ -131,11 +133,13 @@ export function StepCard({
 export interface StepCompleteCardProps extends Omit<ComponentPropsWithRef<"section">, "title" | "children"> {
   labels: TutorialPlayerLabels;
   titleRef?: Ref<HTMLHeadingElement>;
+  /** First tries that were right, when the lesson has scored steps. */
+  score?: { correct: number; total: number };
   onPracticeAgain: () => void;
 }
 
 /** The same card once the last step is done. */
-export function StepCompleteCard({ labels, titleRef, onPracticeAgain, ...frame }: StepCompleteCardProps): ReactElement {
+export function StepCompleteCard({ labels, titleRef, score, onPracticeAgain, ...frame }: StepCompleteCardProps): ReactElement {
   const metrics = STEP_CARD_METRICS.default;
   return (
     <StepCardFrame {...frame} padding={metrics.padding}>
@@ -143,6 +147,7 @@ export function StepCompleteCard({ labels, titleRef, onPracticeAgain, ...frame }
         <Check size={20} />
       </span>
       <h2 ref={titleRef} tabIndex={titleRef ? -1 : undefined} style={{ ...titleStyle, margin: metrics.titleMargin, fontSize: metrics.title }}>{labels.completeTitle}</h2>
+      {score ? <p data-testid="tutorial-score" style={{ margin: metrics.bodyMargin, color: "var(--tourkit-ink-2)", fontSize: metrics.body, lineHeight: 1.6 }}>{formatTutorialLabel(labels.score, score)}</p> : null}
       <div className="tourkit-step-actions" style={{ display: "flex", marginTop: 14 }}>
         <button type="button" onClick={onPracticeAgain} style={STEP_PRIMARY_BUTTON_STYLE}>{labels.practiceAgain}</button>
       </div>
@@ -162,7 +167,7 @@ function StepCardFrame({ padding, className, style, children, ...rest }: Compone
   );
 }
 
-function StepControls({ labels, onSkip, previous, playback, next }: StepCardControls & { labels: TutorialPlayerLabels }): ReactElement {
+function StepControls({ labels, onSkip, previous, playback, next, onShow }: StepCardControls & { labels: TutorialPlayerLabels }): ReactElement {
   // Accessible names keep their fuller English wording ("Next tutorial
   // step") until a host localises the visible label, which then names it.
   const spoken = (key: keyof TutorialPlayerLabels, english: string) =>
@@ -199,6 +204,7 @@ function StepControls({ labels, onSkip, previous, playback, next }: StepCardCont
             {playbackLabel.text}
           </button>
         ) : null}
+        {onShow ? <button type="button" onClick={onShow} style={{ ...STEP_BUTTON_STYLE, minWidth: 76 }}>{labels.showMe}</button> : null}
         {next ? (
           <button type="button" onClick={next.onPress} disabled={next.disabled} data-testid={next.testId}
             aria-label={next.finish ? spoken("finish", "Finish tutorial") : spoken("next", "Next tutorial step")}

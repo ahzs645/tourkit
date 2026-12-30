@@ -10,6 +10,8 @@ import { tutorialProgressPosition } from "../core/lesson-revision";
 import type { TutorialMode } from "../core/schema";
 import type { TutorialProgressStore } from "../player/progress";
 
+export interface CaptureScore { /** Scored steps done right on the first try. */ correct: number; /** Scored steps on the path taken. */ total: number }
+
 export interface CaptureProgressOptions {
   /** How the lesson opens. The learner can still switch between Practice and Watch. */
   mode?: TutorialMode;
@@ -22,8 +24,11 @@ export interface CaptureProgressOptions {
   progressStore?: TutorialProgressStore;
   /** Each step shown, the first included. `index` counts published steps from 0. */
   onStepChange?: (step: TutorialLessonStep, index: number) => void;
-  /** `autoplay` when Watch moved the lesson through any step of this run. */
-  onComplete?: (mode: TutorialMode) => void;
+  /**
+   * `autoplay` when Watch moved the lesson through any step of this run. The
+   * score is given for a whole Practice run of a lesson with scored steps.
+   */
+  onComplete?: (mode: TutorialMode, score?: CaptureScore) => void;
 }
 
 /** The step an interrupted run reopens at, or undefined to start at the beginning. */
@@ -45,7 +50,7 @@ export function useCaptureProgress({ capture, stepIndex, watching, mode = "pract
   const [store] = useState(() => progressStore);
   const lesson = useMemo(() => browserCaptureLesson(capture), [capture]);
   // As in TutorialPlayer, a run opened in Watch leaves an interrupted Practice run alone.
-  const run = useRef({ stepIndex, watched: false, stored: mode !== "autoplay" });
+  const run = useRef({ stepIndex, watched: false, stored: mode !== "autoplay", whole: capture.steps[stepIndex]?.id === lesson.startStepId, tries: new Map<string, boolean>() });
 
   const stepShown = useEffectEvent(() => {
     const moved = run.current.stepIndex !== stepIndex;
@@ -65,15 +70,23 @@ export function useCaptureProgress({ capture, stepIndex, watching, mode = "pract
   useEffect(() => { stepShown(); }, [stepIndex]);
 
   return {
-    completed() {
-      const finished = watching || run.current.watched ? "autoplay" : "practice";
-      if (run.current.stored || finished === "practice") store?.clear(capture.id);
-      onComplete?.(finished);
+    /** Only the first try on a scored step counts. */
+    tried(stepId: string, right: boolean) {
+      if (!run.current.tries.has(stepId)) run.current.tries.set(stepId, right);
+    },
+    completed(): CaptureScore | undefined {
+      const { watched, stored, whole, tries } = run.current;
+      const finished = watching || watched ? "autoplay" : "practice";
+      if (stored || finished === "practice") store?.clear(capture.id);
+      const score = finished === "practice" && whole && tries.size ? { correct: [...tries.values()].filter(Boolean).length, total: tries.size } : undefined;
+      if (score) onComplete?.(finished, score);
+      else onComplete?.(finished);
+      return score;
     },
     /** Reset and "Practice again" begin a new Practice run. */
     restarted() {
       store?.clear(capture.id);
-      run.current = { ...run.current, watched: false, stored: true };
+      run.current = { ...run.current, watched: false, stored: true, whole: true, tries: new Map() };
     },
   };
 }

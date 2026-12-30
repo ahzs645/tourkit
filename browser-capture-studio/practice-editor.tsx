@@ -66,17 +66,15 @@ export function PracticeEditor({ capture, step, patch, change, select, surface, 
         <Button size="sm" disabled={Boolean(name && (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name) || ["constructor","prototype"].includes(name)))} onClick={() => patch({ variable: name || undefined })}>Apply variable</Button>
         <label className="tk-capture-field">Required answer (optional)<Input size="sm" value={step.value ?? ""} onChange={event => patch({ value: event.target.value || undefined })} /></label>
       </>}
-      <label className="tk-capture-field">On success<Select size="sm" value={step.finishOnSuccess ? "#finish" : step.nextStepId ?? ""} onChange={event => patch({ nextStepId: event.target.value === "#finish" ? undefined : event.target.value || undefined, finishOnSuccess: event.target.value === "#finish" || undefined })}><option value="">Next included step</option><option value="#finish">Finish this path</option>{options}</Select></label>
-      <label className="tk-capture-field">Check variable<Select size="sm" value={condition?.variable ?? ""} onChange={event => patch({ condition: event.target.value ? { variable: event.target.value, operator: "required" } : undefined })}><option value="">No validation</option>{variables.map(v => <option key={v}>{v}</option>)}</Select></label>
-      {!field && !variables.length && <p>Give a previous input or change step a variable name to validate it here.</p>}
+      {!step.scene && <label className="tk-capture-field">Check variable<Select size="sm" value={condition?.variable ?? ""} onChange={event => patch({ condition: event.target.value ? { variable: event.target.value, operator: "required" } : undefined })}><option value="">No validation</option>{variables.map(v => <option key={v}>{v}</option>)}</Select></label>}
+      {!step.scene && !field && !variables.length && <p>Give a previous input or change step a variable name to validate it here.</p>}
       {condition && <>
         <label className="tk-capture-field">Rule<Select size="sm" value={condition.operator} onChange={event => setRule({ operator: event.target.value as CaptureCondition["operator"], expected: event.target.value === "minLength" ? "1" : "" })}><option value="required">Has a value</option><option value="equals">Equals</option><option value="contains">Contains</option><option value="minLength">Minimum length</option></Select></label>
         {condition.operator !== "required" && <label className="tk-capture-field">Expected value<Input size="sm" maxLength={2000} value={condition.expected ?? ""} onChange={event => setRule({ expected: condition.operator === "minLength" ? event.target.value.replace(/\D/g, "").slice(0, 5) || "0" : event.target.value })} /></label>}
-        <label className="tk-capture-field">On error<Select size="sm" value={condition.otherwise ?? ""} onChange={event => setRule({ otherwise: event.target.value })}><option value="">Stay and retry</option>{options}</Select></label>
         <label className="tk-capture-field">Error message<Input size="sm" maxLength={500} value={condition.message ?? ""} onChange={event => setRule({ message: event.target.value })} /></label>
       </>}
     </details>
-    <details><summary>Show a learner’s answer</summary>
+    {!step.scene && <><details><summary>Show a learner’s answer</summary>
       <p>Pick a text-only label on this screen. Use double braces around a variable name, such as {"{{title}}"}.</p>
       {step.bindings?.map((binding, i) => <div key={i}><label className="tk-capture-field">{binding.target.label || "Text"}<Input size="sm" maxLength={4000} value={binding.template} onChange={event => patch({ bindings: step.bindings!.map((b, index) => index === i ? { ...b, template: event.target.value } : b) })}/></label>
         <Button size="sm" variant="ghost" onClick={() => patch({ bindings: step.bindings!.filter((_, index) => index !== i) })}>Remove binding</Button></div>)}
@@ -89,7 +87,7 @@ export function PracticeEditor({ capture, step, patch, change, select, surface, 
       {step.links?.map((link, i) => <div key={i}>{link.target.label} → {capture.steps.find(s => s.id === link.stepId)?.title}<Button size="sm" variant="ghost" onClick={() => patch({ links: step.links!.filter((_, index) => index !== i) })}>Remove link</Button></div>)}
       <label className="tk-capture-field">Destination<Select size="sm" value={destination} onChange={event => setDestination(event.target.value)}><option value="">Choose a step</option>{options}</Select></label>
       <Button size="sm" disabled={!destination} onClick={() => select(target => patch({ links: [...(step.links ?? []).filter(link => link.target.nodeId !== target.nodeId), { target, stepId: destination }] }))}>Pick linked control</Button>
-    </details>
+    </details></>}
     <details onToggle={event => { if (event.currentTarget.open) readControls(); }}><summary>Interaction coverage</summary>
       <p>{coverage.steps} steps · {coverage.screenshots} images · {coverage.resources} assets · {coverage.fixtures} API fixtures</p>
       {coverage.findings.map(item => <p key={item}>{item}</p>)}
@@ -98,7 +96,7 @@ export function PracticeEditor({ capture, step, patch, change, select, surface, 
       <Button size="sm" variant="ghost" onClick={() => downloadCaptureFile(new Blob([JSON.stringify({ ...coverage, stepId: step.id, controls }, null, 2)], {type:"application/json"}), "step-coverage.json")}>Save screen report</Button>
     </details>
     <details><summary>Join or replace a recording</summary>
-      <p>Link appended steps using On success, On error or Link another control. Record a second take at the same viewport size. Import it here to append a branch or replace this step’s screen. The editable file retains both histories.</p>
+      <p>Link appended steps under Where this step goes, or with Link another control. Record a second take at the same viewport size. Import it here to append a branch or replace this step’s screen. The editable file retains both histories.</p>
       <Input size="sm" type="file" className="h-auto" aria-label="Import another take" accept=".tourkit,.json,.zip" onChange={event => { const file = event.target.files?.[0]; if (file) void run(async () => { const loaded = await importBrowserCapture(file); setTake(loaded); setFrom(loaded.steps[0]?.id ?? ""); }); }} />
       {take && <>
         <Button size="sm" onClick={() => run(async () => change(joinRecording(capture, take)))}>Append all steps</Button>

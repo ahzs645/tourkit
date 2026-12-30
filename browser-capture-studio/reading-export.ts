@@ -1,11 +1,18 @@
-import type { BrowserCapturePackage } from "../browser-capture/types";
+import { questionAnswers } from "../browser-capture/scene";
+import type { BrowserCapturePackage, BrowserCaptureStep } from "../browser-capture/types";
 import { publishedScreenshot } from "../core/screenshot";
 import type { TutorialDocument } from "../export/document";
 import { tutorialMarkdown, tutorialReadingHtml, tutorialWord } from "../export/guides";
 
+/** A printed question shows its answers, and which one is right. */
+function readingText(step: BrowserCaptureStep): string {
+  const answers = questionAnswers(step).map(({ label, right }) => `${right ? "✓" : "✗"} ${label}`);
+  return [step.instruction, ...answers].filter(Boolean).join("\n");
+}
+
 function captureDocument(capture: BrowserCapturePackage): TutorialDocument {
-  const steps = capture.steps.filter(step => !step.disabled).map((step, index) => ({
-    number: index + 1, title: step.title, instruction: step.instruction,
+  const steps = capture.steps.filter(step => !step.disabled && step.scene?.kind !== "feedback").map((step, index) => ({
+    number: index + 1, title: step.title, instruction: readingText(step),
     screenshot: step.screenshot ? publishedScreenshot(step.screenshot) : undefined,
   }));
   return { title: capture.title, description: `${steps.length} ${steps.length === 1 ? "step" : "steps"} · Recorded ${capture.createdAt.slice(0, 10)}`,

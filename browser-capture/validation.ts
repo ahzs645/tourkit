@@ -104,6 +104,11 @@ function packageSchema(limits: BrowserCaptureLimits) {
       target: target.optional(), sourceDocumentId: id.optional(),
       screenshot: TutorialScreenshotSchema.transform(readingScreenshot).optional(), screenshotAtMs: time.optional(), screenshotGuide: screenshotGuideSchema.optional(),
       value: z.string().max(20_000).optional(), disabled: z.boolean().optional(),
+      scored: z.boolean().optional(),
+      scene: z.strictObject({
+        kind: z.enum(["reading", "question", "feedback"]), accent: appearanceColor,
+        answers: z.array(z.strictObject({ nodeId: z.number().int().nonnegative(), label: z.string().max(500) })).max(20).optional(),
+      }).optional(),
     })).max(limits.maxSteps),
     assets: z.array(z.strictObject({ id, url: z.string().min(1).max(8_192), mime: z.string().max(100), dataUrl: z.string().max(16_000_000).regex(embeddedAsset) })).max(limits.maxAssets).optional(),
     elementEdits: z.array(z.strictObject({ id, target, stepId: id.optional(), text: z.string().max(4000).optional(),
@@ -224,6 +229,13 @@ export function parseBrowserCapture(input: unknown, overrides: Partial<BrowserCa
     }
     for (const point of [step.atMs, step.afterMs, step.screenshotAtMs]) {
       if (point !== undefined && point > duration + 1) throw new Error(`Step lies outside the recording: ${step.id}.`);
+    }
+    if (step.scene) {
+      if (step.snapshotIndex === undefined) throw new Error(`A written step needs its own screen: ${step.id}.`);
+      const answers = new Set(step.scene.answers?.map(answer => answer.nodeId));
+      if (step.scene.kind === "question" && ![step.target, ...(step.links ?? []).map(link => link.target)].every(item => item && answers.has(item.nodeId))) {
+        throw new Error(`A question route needs one of its answers: ${step.id}.`);
+      }
     }
     if (step.afterMs !== undefined && step.afterMs < step.atMs) throw new Error(`Result precedes its action: ${step.id}.`);
     for (const documentId of [step.sourceDocumentId, step.target?.documentId, ...(step.links ?? []).map(l => l.target.documentId), ...(step.bindings ?? []).map(b => b.target.documentId)]) {

@@ -93,6 +93,12 @@ export interface TutorialPlayerLabels {
   completeTitle: string;
   /** Starts a finished captured lesson over. */
   practiceAgain: string;
+  /** On a question of a captured lesson, in place of the instruction its page shows. */
+  chooseAnswer: string;
+  /** Points out the control on a step that gives no hint. */
+  showMe: string;
+  /** Score on the finished card, for example "{correct} of {total} right on the first try". */
+  score: string;
 }
 
 export const DEFAULT_TUTORIAL_PLAYER_LABELS: TutorialPlayerLabels = {
@@ -122,6 +128,9 @@ export const DEFAULT_TUTORIAL_PLAYER_LABELS: TutorialPlayerLabels = {
   stopTutorial: "Stop tutorial",
   completeTitle: "Nice work — you did it!",
   practiceAgain: "Practice again",
+  chooseAnswer: "Choose an answer on the page.",
+  showMe: "Show me",
+  score: "{correct} of {total} right on the first try",
 };
 
 /** Fills `{name}` placeholders in a label. */

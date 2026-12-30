@@ -1,3 +1,4 @@
+import { addWrittenSteps, editSceneText, insertionPoint } from "../browser-capture/scene";
 import type { BrowserCaptureElementEdit, BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget, BrowserCaptureTextEdit, BrowserCaptureEvent, JsonValue } from "../browser-capture/types";
 
 function withoutScreenshotGuide({ screenshotGuide: _guide, ...step }: BrowserCaptureStep): BrowserCaptureStep { return step; }
@@ -59,7 +60,12 @@ export function saveCaptureElementEdit(capture: BrowserCapturePackage, id: strin
 export function applyCaptureTextBatch(capture: BrowserCapturePackage, edits: BrowserCaptureTextEdit[]): BrowserCapturePackage {
   const key = (edit: BrowserCaptureTextEdit) => JSON.stringify([edit.stepId, edit.target.documentId, edit.nodeId]);
   const next = new Map((capture.textEdits ?? []).map((edit) => [key(edit), edit]));
-  for (const edit of edits) next.set(key(edit), edit);
+  const scenes = new Set(capture.steps.filter((step) => step.scene).map((step) => step.id));
+  for (const edit of edits) {
+    // A written screen shows its step's own text, so change it there.
+    if (scenes.has(edit.stepId)) capture = editSceneText(capture, edit.stepId, edit.nodeId, edit.text);
+    else next.set(key(edit), edit);
+  }
   return { ...capture, textEdits: [...next.values()], updatedAt: new Date().toISOString(), privacy: { ...capture.privacy, mode: "unreviewed" } };
 }
 
@@ -72,11 +78,38 @@ export function moveCaptureStep(capture: BrowserCapturePackage, id: string, dire
   return { ...capture, steps, updatedAt: new Date().toISOString() };
 }
 
+/** A copy that follows the original and goes on to wherever that went. */
+export function duplicateCaptureStep(capture: BrowserCapturePackage, id: string): { capture: BrowserCapturePackage; id: string } {
+  const original = capture.steps.find((step) => step.id === id);
+  if (!original) return { capture, id };
+  const copyId = `copy-${crypto.randomUUID()}`;
+  const copy = { ...original, id: copyId, title: `${original.title.slice(0, 190)} (copy)` };
+  const feedback = original.scene?.kind === "feedback";
+  const at = feedback ? capture.steps.indexOf(original) + 1 : insertionPoint(capture.steps, id).at;
+  const source = feedback ? capture : { ...capture, steps: capture.steps.map((step) => {
+    if (step !== original) return step;
+    const { nextStepId: _next, finishOnSuccess: _finish, ...rest } = step;
+    return rest;
+  }) };
+  if (original.scene) return { capture: addWrittenSteps(source, at, [copy]), id: copyId };
+  const follow = <Edit extends { stepId?: string }>(edits: Edit[] | undefined, own: (edit: Edit) => Edit) => edits?.flatMap((edit) => edit.stepId === id ? [edit, own(edit)] : [edit]);
+  const elementEdits = follow(capture.elementEdits, (edit) => ({ ...edit, id: `edit-${crypto.randomUUID()}`, stepId: copyId }));
+  const textEdits = follow(capture.textEdits, (edit) => ({ ...edit, stepId: copyId }));
+  return { id: copyId, capture: { ...source, updatedAt: new Date().toISOString(), steps: [...source.steps.slice(0, at), copy, ...source.steps.slice(at)],
+    ...(elementEdits ? { elementEdits } : {}), ...(textEdits ? { textEdits } : {}) } };
+}
+
+/** Steps that led to the removed one go on to where it went. */
 export function removeCaptureStep(capture: BrowserCapturePackage, id: string): BrowserCapturePackage {
   if (capture.steps.length <= 1) return capture;
+  const removed = capture.steps.find((step) => step.id === id);
   const steps = capture.steps.filter(step => step.id !== id).map(step => {
     const copy = { ...step };
-    if (copy.nextStepId === id) delete copy.nextStepId;
+    if (copy.nextStepId === id) {
+      delete copy.nextStepId;
+      if (removed?.nextStepId && removed.nextStepId !== copy.id) copy.nextStepId = removed.nextStepId;
+      else if (removed?.finishOnSuccess) copy.finishOnSuccess = true;
+    }
     if (copy.condition?.otherwise === id) {
       copy.condition = { ...copy.condition };
       delete copy.condition.otherwise;
