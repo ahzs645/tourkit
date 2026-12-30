@@ -117,7 +117,7 @@
     "package:advanced": "node tooling/build-extension.mjs --advanced && node tooling/package-extension.mjs --advanced",
     "package:extension": "npm run build:extension && node tooling/package-extension.mjs",
     "build:capture-studio": "node tooling/build-capture-studio.mjs",
-    "test:capture:browser": "node --test tooling/capture-browser.test.mjs tooling/capture-runtime-browser.test.mjs",
+    "test:capture:browser": "node --test tooling/capture-browser.test.mjs tooling/capture-runtime-browser.test.mjs tooling/capture-theme-browser.test.mjs",
     "test:extension:browser": "node --test tooling/extension-browser.test.mjs",
     "compile:wordpress": "node tooling/compile-wordpress.mjs",
     "export:video": "node tooling/export-capture-video.mjs",
