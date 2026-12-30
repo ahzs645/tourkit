@@ -64,7 +64,7 @@ export function StepScreenshot({ screenshot, screenshotMode, onScreenshotModeCha
       {screenshot?.sourceDataUrl && <Button size="sm" variant="ghost" disabled={disabled || busy} onClick={() => onChange(originalTutorialScreenshot(screenshot))}>Reset original</Button>}
       {screenshot && <Button size="sm" variant="ghost" disabled={busy || disabled} onClick={() => onChange(undefined)} leftIcon={<Trash className="h-3.5 w-3.5" />}>Remove screenshot</Button>}
     </div>
-    <div tabIndex={disabled || busy ? -1 : 0} aria-label="Screenshot paste area" className="rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-sky-500" onPaste={(event) => {
+    <div tabIndex={disabled || busy ? -1 : 0} aria-label="Screenshot paste area" className="rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-500" onPaste={(event) => {
       if (busy || disabled) return;
       const file = Array.from(event.clipboardData.files).find((entry) => entry.type === "image/png");
       if (file) { event.preventDefault(); void importImage(file); }

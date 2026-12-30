@@ -67,7 +67,7 @@ function LessonLaunches<T extends TutorialLibraryLesson>({ tutorial, status, com
   const kind = tutorialStatusKind(status);
   const spacing = compact ? "px-3 py-1.5" : "px-4 py-2";
   return <>
-    <TutorialLaunchControl {...launch} tutorial={tutorial} mode="practice" className={`rounded-lg bg-sky-600 ${spacing} text-sm font-semibold text-white hover:bg-sky-700`}>
+    <TutorialLaunchControl {...launch} tutorial={tutorial} mode="practice" className={`rounded-lg bg-brand-600 ${spacing} text-sm font-semibold text-white hover:bg-brand-700`}>
       {kind === "done" ? "Practice again" : kind === "in-progress" ? "Continue" : TUTORIAL_MODE_LABELS.practice}
     </TutorialLaunchControl>
     <TutorialLaunchControl {...launch} tutorial={tutorial} mode="autoplay" className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-300 ${spacing} text-sm font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800`}>

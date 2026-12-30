@@ -145,7 +145,7 @@ const HEADER_TONES: Record<ModalHeaderTone, { container: string; eyebrow: string
   // Dark banner header for flagship dialogs (QA report, preset pickers).
   hero: {
     container: "border-slate-800 bg-slate-950 py-5 text-white dark:border-slate-800",
-    eyebrow: "flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-sky-200",
+    eyebrow: "flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-200",
     title: "text-xl font-semibold text-white",
     description: "mt-1 max-w-2xl text-sm leading-6 text-slate-300",
     close: "text-slate-300 hover:bg-white/10 hover:text-white dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"

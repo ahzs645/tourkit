@@ -13,7 +13,7 @@ export function TutorialSetupDetails({ setup }: { setup?: TutorialSetup }): Reac
   if (!setup) return null;
   return (
     <details className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-300" data-testid="tutorial-setup">
-      <summary className="cursor-pointer font-medium text-sky-700 dark:text-sky-300">Lesson setup · {TUTORIAL_SETUP_KINDS[setup.kind]}</summary>
+      <summary className="cursor-pointer font-medium text-brand-700 dark:text-brand-300">Lesson setup · {TUTORIAL_SETUP_KINDS[setup.kind]}</summary>
       <dl className="mt-2 space-y-1.5 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
         <div><dt className="font-semibold">Goal</dt><dd>{setup.goal}</dd></div>
         {setup.guidance && <>
