@@ -152,7 +152,9 @@ To add a teammate:
 
 **Path map** draws the routes between steps. Drag from the circle under a step
 to connect it, or choose destinations under **Where this step goes**, which
-works from the keyboard. The bar above the map names steps that cannot be
+works from the keyboard. Scroll to move, pinch or hold Ctrl or Cmd and scroll to
+zoom, and use the overview in the corner to cross a long lesson. Steps that no
+path reaches wait beside the map. The bar above the map names steps that cannot be
 reached, routes to hidden or deleted steps, and loops with no way to finish.
 
 Questions count the learner’s first try and never highlight the answer. A

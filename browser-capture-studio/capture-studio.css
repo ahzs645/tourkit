@@ -130,36 +130,34 @@
 .tk-capture-answers li>:last-child{grid-column:2/-1}
 
 /* ---- Studio: path map ---- */
-.tk-capture-path-map{flex:1;min-height:200px;overflow:auto;padding-bottom:16px}
-.tk-capture-path-check{position:sticky;top:0;left:0;z-index:2;padding:9px 16px;font-size:12px;color:var(--tourkit-success);background:var(--tourkit-success-soft)}
+.tk-capture-path-map{flex:1;min-height:200px;display:flex;flex-direction:column}
+.tk-capture-path-check{max-height:40%;overflow:auto;padding:9px 16px;font-size:12px;color:var(--tourkit-success);background:var(--tourkit-success-soft)}
 .tk-capture-path-check>span{display:flex;align-items:center;gap:6px}
 .tk-capture-path-check.has-issues{color:var(--tourkit-warning);background:var(--tourkit-warning-soft)}
 .tk-capture-path-check ul{list-style:none;margin:4px 0 0;padding:0}
 .tk-capture-path-check li button{padding:2px 0;text-align:left;text-decoration:underline;text-underline-offset:2px;color:inherit}
-.tk-capture-path-zoom{position:absolute;top:5px;right:12px;display:flex;align-items:center;gap:2px;color:var(--tourkit-ink-2);background:var(--tourkit-bg);border:1px solid var(--tourkit-line);border-radius:7px}
-.tk-capture-path-zoom button{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:6px;font-size:12px}
-.tk-capture-path-zoom button:hover:not(:disabled){background:var(--tourkit-bg-2)}
-.tk-capture-path-zoom button:disabled{opacity:.4}
-.tk-capture-path-zoom span{min-width:36px;text-align:center;font-variant-numeric:tabular-nums}
-.tk-capture-path-canvas{position:relative;margin:0 auto}
-.tk-capture-path-canvas>svg{position:absolute;inset:0;pointer-events:none;overflow:visible}
-.tk-capture-path-canvas path{fill:none;stroke:var(--tourkit-ink-3);stroke-width:1.5}
-.tk-capture-path-canvas marker path{fill:var(--tourkit-ink-3);stroke:none}
-.tk-capture-path-canvas path:is(.is-link,.is-retry,.is-hotspot){stroke-dasharray:5 4}
-.tk-capture-path-canvas path.is-selected{stroke:var(--tourkit-accent);stroke-width:2.5}
-.tk-capture-path-canvas path.is-entering{stroke:var(--tourkit-accent)}
-.tk-capture-path-canvas path.is-loop{stroke:var(--tourkit-accent);stroke-dasharray:2 3}
-.tk-capture-path-canvas path.is-drag{stroke:var(--tourkit-accent);stroke-width:2;stroke-dasharray:3 4}
-.tk-capture-path-canvas ol,.tk-capture-path-loose ol{list-style:none;margin:0;padding:0}
-.tk-capture-path-canvas li{position:absolute}
-.tk-capture-path-label{position:absolute;z-index:1;display:flex;justify-content:center;pointer-events:none}
-.tk-capture-path-label>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 7px;border-radius:5px;font-size:11px;line-height:1.5;color:var(--tourkit-ink-2);background:var(--tourkit-bg-2)}
+.tk-capture-path-canvas{position:relative;flex:1;min-height:0}
+/* React Flow follows the operating system unless its colours are set. */
+.tk-capture-path-canvas .react-flow{color-scheme:inherit;--xy-background-color:transparent;--xy-edge-stroke:var(--tourkit-ink-3);--xy-edge-stroke-width:1.5;--xy-connectionline-stroke:var(--tourkit-accent);--xy-connectionline-stroke-width:2;--xy-attribution-background-color:transparent;--xy-minimap-background-color:var(--tourkit-bg);--xy-minimap-mask-background-color:color-mix(in srgb,var(--tourkit-track) 60%,transparent);--xy-minimap-node-background-color:var(--tourkit-ink-3)}
+.tk-capture-path-canvas marker path{fill:var(--tourkit-ink-3)}
+.tk-capture-path-canvas marker path.is-active{fill:var(--tourkit-accent)}
+.tk-capture-path-canvas .react-flow__edge.is-side path{stroke-dasharray:5 4}
+.tk-capture-path-canvas .react-flow__edge.is-loop path{stroke-dasharray:2 3}
+.tk-capture-path-canvas .react-flow__edge.is-entering{--xy-edge-stroke:var(--tourkit-accent)}
+.tk-capture-path-canvas .react-flow__edge.is-selected{--xy-edge-stroke:var(--tourkit-accent);--xy-edge-stroke-width:2.5}
+.tk-capture-path-canvas .react-flow__controls{border:1px solid var(--tourkit-line);border-radius:8px;overflow:hidden}
+.tk-capture-path-canvas .react-flow__controls-button{color:var(--tourkit-ink-2);background:var(--tourkit-bg)}
+.tk-capture-path-canvas .react-flow__controls-button:hover{background:var(--tourkit-bg-2)}
+.tk-capture-path-canvas .react-flow__minimap{border:1px solid var(--tourkit-line);border-radius:8px;overflow:hidden}
+.tk-capture-path-canvas .react-flow__minimap-node.is-selected{fill:var(--tourkit-accent)}
+.tk-capture-path-canvas .react-flow__minimap-node.has-issue{fill:var(--tourkit-warning)}
+.tk-capture-path-canvas .react-flow__attribution a{color:var(--tourkit-ink-3)}
+.tk-capture-path-label{position:absolute;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 7px;border-radius:5px;font-size:11px;line-height:1.5;color:var(--tourkit-ink-2);background:var(--tourkit-bg-2);pointer-events:none}
 .tk-capture-path-step{display:flex;flex-direction:column;gap:3px;width:100%;height:100%;padding:8px 11px;text-align:left;color:var(--tourkit-ink);background:var(--tourkit-bg);border:1px solid var(--tourkit-line);border-radius:9px}
 .tk-capture-path-step:hover{border-color:var(--tourkit-ink-3)}
 .tk-capture-path-step.has-issue{border-color:var(--tourkit-warning)}
 .tk-capture-path-step.is-disabled{opacity:.6;border-style:dashed}
-.tk-capture-path-step:is(.is-selected,.is-drop){border-color:var(--tourkit-accent);box-shadow:0 0 0 1px var(--tourkit-accent)}
-.tk-capture-path-step.is-drop{background:var(--tourkit-accent-soft)}
+.tk-capture-path-step.is-selected{border-color:var(--tourkit-accent);box-shadow:0 0 0 1px var(--tourkit-accent)}
 .tk-capture-path-step:focus-visible,.tk-capture-path-check button:focus-visible{outline:2px solid var(--tourkit-accent);outline-offset:2px}
 .tk-capture-path-step strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:13px;line-height:1.35;font-weight:600;overflow:hidden;overflow-wrap:anywhere}
 .tk-capture-path-kind,.tk-capture-path-ends{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.4;color:var(--tourkit-ink-3);white-space:nowrap}
@@ -167,10 +165,13 @@
 .tk-capture-path-kind>svg:last-child:not(:first-child){margin-left:auto;color:var(--tourkit-warning)}
 .tk-capture-path-ends{gap:9px;overflow:hidden;margin-top:auto}
 .tk-capture-path-ends>span{display:flex;align-items:center;gap:4px}
-.tk-capture-path-handle{position:absolute;left:50%;bottom:-8px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--tourkit-bg);border:2px solid var(--tourkit-ink-3);cursor:grab;touch-action:none}
-.tk-capture-path-handle:hover{border-color:var(--tourkit-accent);background:var(--tourkit-accent)}
-.tk-capture-path-loose{margin:26px 20px 0;padding-top:14px;border-top:1px solid var(--tourkit-line-soft);font-size:12px}
-.tk-capture-path-loose ol{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+/* A step takes a line anywhere on it, but only while one is being drawn. */
+.tk-capture-path-in{inset:0;width:100%;height:100%;transform:none;border:0;border-radius:9px;background:none;pointer-events:none}
+.is-connecting .tk-capture-path-in{z-index:1;pointer-events:all}
+.tk-capture-path-in.connectingto.valid{box-shadow:0 0 0 2px var(--tourkit-accent);background:color-mix(in srgb,var(--tourkit-accent) 12%,transparent)}
+.tk-capture-path-out{width:16px;height:16px;border-radius:50%;background:var(--tourkit-bg);border:2px solid var(--tourkit-ink-3);cursor:grab}
+.tk-capture-path-out:is(:hover,.connectingfrom){border-color:var(--tourkit-accent);background:var(--tourkit-accent)}
+.tk-capture-path-note{font-size:12px;color:var(--tourkit-ink-2)}
 
 /* ---- Studio: welcome and preview ---- */
 .tk-capture-welcome{flex:1;overflow:auto;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:450px;padding:40px 24px;background:var(--tourkit-bg-2)}

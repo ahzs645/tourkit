@@ -36,5 +36,5 @@ const manifest = {
 await writeFile(path.join(output, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 await copyFile(path.join(root, "apps/recorder-extension/README.md"), path.join(output, "README.md"));
 await copyFile(path.join(root, "LICENSE"), path.join(output, "LICENSE"));
-await writeFile(path.join(output, "THIRD_PARTY_NOTICES.txt"), "Tourkit Recorder includes rrweb/@rrweb/record and @rrweb/replay (MIT), React (MIT), JSZip (MIT), and Zod (MIT). Dependency license notices are preserved in bundled JavaScript. See package-lock.json in the source repository for exact versions.\n");
+await writeFile(path.join(output, "THIRD_PARTY_NOTICES.txt"), "Tourkit Recorder includes rrweb/@rrweb/record and @rrweb/replay (MIT), React (MIT), JSZip (MIT), React Flow (MIT), dagre (MIT), and Zod (MIT). Dependency license notices are preserved in bundled JavaScript. See package-lock.json in the source repository for exact versions.\n");
 console.log(`Built Tourkit Recorder in ${output}. Load this directory as an unpacked extension in chrome://extensions.`);

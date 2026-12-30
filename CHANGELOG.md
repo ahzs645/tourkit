@@ -11,7 +11,10 @@
   see any step that cannot be reached or cannot finish. It edits the same
   outcomes and links as before, so existing lessons open in it unchanged. Paths
   that meet again are drawn as one, and only real loops say "Back to". Arrow keys
-  move along the map, and long lessons can be fitted to the window.
+  move along the map, and long lessons have an overview and can be fitted to the
+  window. The map uses React Flow and dagre, which load when it is first opened.
+  **An app that compiles Tourkit from source and shows Capture Studio needs
+  `@xyflow/react` and `@dagrejs/dagre`**; the versions are in `package.json`.
 - A question has two to eight answers, each with its own destination. Feedback
   for a wrong answer stays off the main path: Watch and reading guides skip it.
 - **Score the first try** works on questions and on recorded steps. Practice

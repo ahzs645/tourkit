@@ -52,64 +52,29 @@ export interface PathNode {
   reachable: boolean;
   /** From here Practice can come to an end. */
   finishes: boolean;
-  /** Its place in the drawing. A step Practice cannot reach has none. */
-  row?: number;
-  column?: number;
   /** Steps it returns to: those that lead here themselves. */
   loops: string[];
 }
 
 export interface PathIssue { stepId: string; message: string }
-export interface PathMap { nodes: PathNode[]; rows: number; columns: number; issues: PathIssue[] }
+export interface PathMap { nodes: PathNode[]; issues: PathIssue[] }
 
-/** Lay reachable steps out below everything that leads to them, except where a route is a loop. */
-function place(entry: PathNode, next: (node: PathNode) => PathNode[]): PathNode[] {
+/** Marks what Practice can come to from `entry`, and which routes only lead back. */
+function follow(entry: PathNode, next: (node: PathNode) => PathNode[]) {
   // Depth first without recursion: a lesson can have thousands of steps in a row.
-  const state = new Map<PathNode, "open" | "done">([[entry, "open"]]);
+  const open = new Set([entry]);
   const stack = [{ node: entry, routes: next(entry) }];
-  const order: PathNode[] = [];
+  entry.reachable = true;
   while (stack.length) {
-    const top = stack.at(-1)!;
-    const to = top.routes.shift();
-    if (!to) { state.set(top.node, "done"); order.unshift(stack.pop()!.node); continue; }
-    if (state.get(to) === "open") { if (to !== top.node && !top.node.loops.includes(to.step.id)) top.node.loops.push(to.step.id); }
-    else if (!state.has(to)) { state.set(to, "open"); stack.push({ node: to, routes: next(to) }); }
+    const { node, routes } = stack.at(-1)!;
+    const to = routes.shift();
+    if (!to) { open.delete(node); stack.pop(); }
+    else if (open.has(to)) { if (to !== node && !node.loops.includes(to.step.id)) node.loops.push(to.step.id); }
+    else if (!to.reachable) { to.reachable = true; open.add(to); stack.push({ node: to, routes: next(to) }); }
   }
-  const onward = (node: PathNode) => next(node).filter(to => to !== node && !node.loops.includes(to.step.id));
-  for (const node of order) {
-    node.reachable = true;
-    node.row ??= 0;
-    for (const to of onward(node)) to.row = Math.max(to.row ?? 0, node.row + 1);
-  }
-  // Each run of successful steps keeps one column. The lesson's own run has the first to itself.
-  const used: [number, number][][] = [[[0, Infinity]]];
-  for (const first of order) {
-    if (first.column !== undefined) continue;
-    const run = [first];
-    for (let node = first; ;) {
-      const to = nextOnRun(node, onward);
-      if (!to || to.column !== undefined || run.includes(to)) break;
-      run.push(node = to);
-    }
-    const span: [number, number] = [first.row!, run.at(-1)!.row!];
-    let column = first === entry ? 0 : 1;
-    while (column && used[column]?.some(([from, to]) => from <= span[1] && to >= span[0])) column++;
-    if (column) (used[column] ??= []).push(span);
-    for (const node of run) node.column = column;
-  }
-  return order;
 }
 
-function nextOnRun(node: PathNode, onward: (node: PathNode) => PathNode[]): PathNode | undefined {
-  const { to } = node.routes[0]!;
-  return to ? onward(node).find(item => item.step.id === to) : undefined;
-}
-
-/**
- * The paths of a lesson, laid out from its steps alone. The successful path
- * from the start runs down the first column; each other run of steps has a
- * column beside it, and a step sits below every step that leads to it.
- */
+/** The paths of a lesson, and what is wrong with them. */
 export function pathMap(capture: Pick<BrowserCapturePackage, "steps" | "manifest">): PathMap {
   const { steps } = capture;
   const active = new Map(steps.flatMap((step, index) => step.disabled ? [] : [[step.id, index] as const]));
@@ -117,7 +82,7 @@ export function pathMap(capture: Pick<BrowserCapturePackage, "steps" | "manifest
   const nodeOf = (id: string | null | undefined) => id ? nodes[active.get(id) ?? -1] : undefined;
   const entry = nodes[entryStep(capture as BrowserCapturePackage)];
   if (entry) entry.start = true;
-  const placed = entry ? place(entry, node => node.routes.flatMap(route => nodeOf(route.to) ?? [])) : [];
+  if (entry) follow(entry, node => node.routes.flatMap(route => nodeOf(route.to) ?? []));
 
   const before = nodes.map((): PathNode[] => []);
   const ends: PathNode[] = [];
@@ -149,5 +114,5 @@ export function pathMap(capture: Pick<BrowserCapturePackage, "steps" | "manifest
     if (labels.some(label => !label)) report("has an answer without text.");
     if (new Set(labels).size < labels.length) report("lists the same answer twice.");
   }
-  return { nodes, issues, rows: placed.reduce((most, node) => Math.max(most, node.row! + 1), 0), columns: placed.reduce((most, node) => Math.max(most, node.column! + 1), 0) };
+  return { nodes, issues };
 }

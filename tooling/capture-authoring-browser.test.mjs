@@ -23,7 +23,10 @@ const PROCEDURE = `To add a teammate:
 test("Capture Studio writes, branches, scores and reuses a lesson", { timeout: 90_000 }, async (t) => {
   const { browser, page, errors, download, button, screenOf } = await openCaptureStudio(t, output);
   const screen = screenOf(page);
-  const node = (text) => page.locator(".tk-capture-path-canvas .tk-capture-path-step").filter({ hasText: text });
+  const node = (text) => page.locator(".tk-capture-path-step").filter({ hasText: text });
+  const handleOf = (text) => page.locator(".react-flow__node").filter({ hasText: text }).locator(".tk-capture-path-out");
+  /** Not on a path: beside the map, right of every step that is on one. */
+  const loose = async (text) => (await node(text).boundingBox()).x > (await page.locator(".tk-capture-path-note").boundingBox()).x - 5;
   const order = () => page.locator(".tk-capture-step-tile-copy strong").allTextContents();
 
   // A pasted procedure becomes a lesson, and the text is kept as a set.
@@ -59,7 +62,7 @@ test("Capture Studio writes, branches, scores and reuses a lesson", { timeout: 9
   await expect(page.getByLabel("Step title", { exact: true })).toBeFocused();
   await expect(node("Not quite: Subscriber")).toContainText("Back to 2");
   const drag = async (from, to) => {
-    const handle = await page.locator(".tk-capture-path-canvas li").filter({ hasText: from }).locator(".tk-capture-path-handle").boundingBox();
+    const handle = await handleOf(from).boundingBox();
     const target = await node(to).boundingBox();
     await page.mouse.move(handle.x + 8, handle.y + 8);
     await page.mouse.down();
@@ -69,12 +72,12 @@ test("Capture Studio writes, branches, scores and reuses a lesson", { timeout: 9
   await drag("Which role", "Not quite: Administrator");
   await page.getByRole("menuitem", { name: "Editor", exact: true }).click();
   await expect(page.locator(".tk-capture-path-check")).toContainText("Which role fits a new member? never leads to the end of the lesson.");
-  await expect(page.locator(".tk-capture-path-loose")).toContainText("Invite the member");
+  await expect.poll(() => loose("Invite the member")).toBe(true);
   await button("Undo").click();
   await expect(page.getByText("Every step can be reached, and every path can finish.", { exact: true })).toBeVisible();
   await drag("Open the WordPress dashboard", "Invite the member");
   await expect(page.locator(".tk-capture-status")).toContainText("Path changed.");
-  await expect(page.locator(".tk-capture-path-loose")).toContainText("Which role fits a new member?");
+  await expect.poll(() => loose("Which role")).toBe(true);
   await button("Undo").click();
 
   // Arrow keys follow the lesson; a held drag scrolls to steps that are out of view.
@@ -83,11 +86,17 @@ test("Capture Studio writes, branches, scores and reuses a lesson", { timeout: 9
   await expect(node("Which role")).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator(".tk-capture-path-step:focus")).toContainText("Not quite:");
-  assert.equal(await page.locator('.tk-capture-path-canvas button[tabindex="0"]').count(), 1);
+  assert.equal(await page.locator('.tk-capture-path-step[tabindex="0"]').count(), 1);
   await page.setViewportSize({ width: 1440, height: 640 });
-  const pane = page.getByRole("region", { name: "Path map", exact: true });
-  await pane.evaluate((element) => element.scrollTo(0, 0));
-  const start = await page.locator(".tk-capture-path-canvas li").filter({ hasText: "Open the WordPress" }).locator(".tk-capture-path-handle").boundingBox();
+  const pane = page.locator(".tk-capture-path-canvas");
+  await button("Path map").click();
+  for (let zoom = 0; zoom < 3; zoom++) await button("Larger").click();
+  await node("Open the WordPress dashboard").focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  await expect(node("Open the WordPress dashboard")).toBeInViewport({ ratio: 1 });
+  await expect(node("Invite the member")).not.toBeInViewport({ ratio: 1 });
+  const start = await handleOf("Open the WordPress").boundingBox();
   const box = await pane.boundingBox();
   await page.mouse.move(start.x + 8, start.y + 8);
   await page.mouse.down();
@@ -110,7 +119,7 @@ test("Capture Studio writes, branches, scores and reuses a lesson", { timeout: 9
   await button("Add 3 steps", dialog).click();
   await expect(page.locator(".tk-capture-step-tile")).toHaveCount(9);
   await button("Fit").click();
-  for (const title of ["Open the WordPress dashboard", "Open the test site"]) await expect(node(title)).toBeInViewport({ ratio: 1 });
+  for (const title of ["Open the WordPress dashboard", "Open the test site"]) await expect(node(title)).toBeInViewport({ ratio: 0.99 });
   await expect(page.getByText("Every step can be reached, and every path can finish.", { exact: true })).toBeVisible();
   await button("Undo").click();
   await expect(page.locator(".tk-capture-step-tile")).toHaveCount(5);

@@ -137,14 +137,14 @@ describe("written steps in a recording", () => {
 });
 
 describe("path map", () => {
-  it("runs the main path down the first column with branches beside it", () => {
-    const { nodes, issues, rows, columns } = pathMap(lesson());
-    expect(nodes.map(node => [node.row, node.column])).toEqual([[0, 0], [1, 0], [2, 1], [2, 0]]);
-    expect([rows, columns, issues]).toEqual([3, 2, []]);
+  it("names each step's routes and where they lead back", () => {
+    const { nodes, issues } = pathMap(lesson());
+    expect(nodes.map(node => [node.reachable, node.finishes, node.loops.length])).toEqual([[true, true, 0], [true, true, 0], [true, true, 1], [true, true, 0]]);
+    expect(issues).toEqual([]);
     expect(nodes[1]!.routes.map(route => [route.kind, route.label])).toEqual([["success", "Editor"], ["link", "Administrator"]]);
   });
 
-  it("puts a step below every branch that rejoins it, and calls only a real loop a loop", () => {
+  it("calls only a real loop a loop", () => {
     const capture = createWrittenLesson(parseOutline(["1. Pick", "   [x] Right", "   [ ] Wrong | Look again.", "2. Confirm", "3. Done"].join("\n")));
     const [pick, wrong, confirm, done] = capture.steps;
     // The wrong answer takes a detour of three steps and then rejoins the main path.
@@ -153,7 +153,6 @@ describe("path map", () => {
     wrong!.nextStepId = "detour-1";
     capture.steps.push(...detour);
     const { nodes, issues } = pathMap(capture);
-    expect(nodes.map(node => [node.row, node.column])).toEqual([[0, 0], [1, 1], [4, 0], [5, 0], [2, 1], [3, 1]]);
     expect([nodes.flatMap(node => node.loops), issues]).toEqual([[], []]);
     detour[1]!.nextStepId = pick!.id;
     expect(pathMap(capture).nodes.map(node => node.loops)).toEqual([[], [], [], [], [], [pick!.id]]);
@@ -181,14 +180,13 @@ describe("path map", () => {
     expect(() => parseBrowserCapture({ ...capture, steps: capture.steps.map(item => item === step ? { ...item, target: { nodeId: 3 } } : item) })).toThrow("one of its answers");
   });
 
-  it("lays out a long lesson once, whatever its loops", () => {
+  it("follows a long lesson, whatever its loops", () => {
     const capture = createWrittenLesson({ steps: Array.from({ length: 200 }, (_, index) => ({ title: `Step ${index}`, instruction: "" })), problems: [] });
     capture.steps.forEach((step, index) => { if (index % 7 === 6) step.links = [{ target: { nodeId: 1 }, stepId: capture.steps[(index * 13) % 200]!.id }]; });
-    const { nodes, columns, issues } = pathMap(capture);
-    expect(new Set(nodes.map(node => `${node.row}:${node.column}`)).size).toBe(200);
-    expect([columns, issues]).toEqual([1, []]);
+    const { nodes, issues } = pathMap(capture);
+    expect([nodes.every(node => node.reachable), issues]).toEqual([true, []]);
     const deep = { steps: Array.from({ length: 2_000 }, (_, index) => ({ ...capture.steps[0]!, id: `s${index}`, links: undefined })) };
-    expect(pathMap(deep).rows).toBe(2_000);
+    expect(pathMap(deep).nodes.filter(node => node.reachable && node.finishes)).toHaveLength(2_000);
   });
 });
 

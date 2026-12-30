@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, Copy, FileDown, FileText, Film, History, Image as ImageIcon, Languages, LayoutTemplate, MousePointer2, PanelLeft, Play, Plus, Redo2, RotateCcw, Scan, Search, SquarePen, Trash2, Undo2, Upload, Waypoints, X } from "lucide-react";
 import { exportBrowserCaptureZip, importBrowserCapture, parseBrowserCapture } from "../browser-capture";
 import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "../browser-capture/types";
@@ -27,7 +27,6 @@ import { createCaptureStudioSample } from "./sample";
 import { CaptureReplaySurface, type CaptureReplaySurfaceHandle } from "./replay-surface";
 import { ReconstructionEditor } from "./reconstruction-editor";
 import { PracticeEditor } from "./practice-editor";
-import { PathMapView } from "./path-map-view";
 import { stepConnections, StepRoutes, type StepConnection } from "./step-routes";
 import { BrowserCapturePlayer } from "./player";
 import { ScreenshotEditor } from "./screenshot-editor";
@@ -56,6 +55,8 @@ export interface CaptureStudioProps {
   className?: string;
 }
 
+// The map brings a drawing and a layout library, which most editing never needs.
+const PathMapView = lazy(() => import("./path-map-view").then((module) => ({ default: module.PathMapView })));
 const phoneViewport = { width: 390, height: 844 };
 
 function imageFromFile(file: File): Promise<TutorialScreenshot> {
@@ -455,7 +456,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
             </div>
             {view === "interface" && missingAssets && <p className="tk-capture-asset-note">Some source assets may be missing from the interface.{selected?.screenshot && " The saved screenshot shows the captured appearance."}</p>}
             <div className={view === "interface" ? "tk-capture-live-stage" : "tk-capture-live-stage is-hidden"}><CaptureReplaySurface ref={replay} capture={stage ?? capture} stepIndex={selectedIndex} picking={Boolean(picking)} onPickElement={picking ? chooseElement : undefined} editor={canvasEditor} onStepChange={selectStep} onVariablesChange={setVariables} onWarning={(notice) => { if (view === "interface") setMessage(notice); }} /></div>
-            {view === "map" && <PathMapView capture={capture} selectedId={selected?.id} onSelect={setSelectedId} onConnect={connect} />}
+            {view === "map" && <Suspense fallback={null}><PathMapView capture={capture} selectedId={selected?.id} onSelect={setSelectedId} onConnect={connect} /></Suspense>}
             {view === "screenshot" && selected && <ScreenshotEditor key={selected.id} capture={capture} step={selected} onAttach={() => screenshotInput.current?.click()} onChange={(screenshotGuide) => patch({ screenshotGuide })}
               onEditImage={(frameId, original, image, crop) => {
                 const current = captureRef.current;
