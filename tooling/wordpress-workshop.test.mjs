@@ -54,7 +54,7 @@ test("Capture Studio downloads Document Kit reading guides and playable formats 
     async function download(option, suffix) {
       if (option !== "Save package") await page.getByRole("button", { name: "More export options" }).click();
       const incoming = page.waitForEvent("download", { timeout: 8000 });
-      await page.getByRole("button", { name: option, exact: true }).click();
+      await page.getByRole(option === "Save package" ? "button" : "menuitem", { name: option, exact: true }).click();
       const file = await incoming;
       assert.ok(file.suggestedFilename().endsWith(suffix));
       if (process.env.TOURKIT_GUIDE_ARTIFACTS) {

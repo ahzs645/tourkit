@@ -10,9 +10,18 @@ import {
   type Suggestion,
 } from "../browser-capture";
 import type { BrowserCaptureAsset, BrowserCapturePackage, ModelSettings } from "../browser-capture";
+import { Button } from "../ui/button";
+import { Checkbox } from "../ui/checkbox";
+import { CHECKBOX_ROW } from "../ui/control-styles";
+import { Input } from "../ui/input";
+import { Modal } from "../ui/modal";
+import { Select } from "../ui/select";
+import { Textarea } from "../ui/textarea";
 import { downloadCaptureFile } from "./model";
+import { SegmentedControl } from "./segmented-control";
 
-type Mode = "Standard" | "Enhanced" | "AI reconstruction";
+const modes = ["Standard", "Enhanced", "AI reconstruction"] as const;
+type Mode = (typeof modes)[number];
 const endpoints = {
   openai: "https://api.openai.com/v1/chat/completions",
   compatible: "http://127.0.0.1:1234/v1/chat/completions",
@@ -51,7 +60,6 @@ export function ReconstructionEditor({
   apply: (value: BrowserCapturePackage) => void;
   close: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<AbortController | null>(null);
   const [mode, setMode] = useState<Mode>("Enhanced");
   const [provider, setProvider] = useState<ModelSettings["provider"]>("ollama");
@@ -79,14 +87,7 @@ export function ReconstructionEditor({
     return applyProposals(source, changes, analysis.screens);
   };
   const selectedChanges = plan.filter((_, index) => !excluded.includes(index)).map((s) => s.change);
-  useEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    return () => {
-      cancel.current?.abort();
-      el.close();
-    };
-  }, []);
+  useEffect(() => () => cancel.current?.abort(), []);
   const reset = (value: Mode) => {
     setImages([]);
     setMode(value);
@@ -139,30 +140,12 @@ export function ReconstructionEditor({
     downloadCaptureFile(new Blob([file], { type: "application/json" }), "reconstruction-report.json");
   };
   return (
-    <dialog aria-labelledby="tk-reconstruction-heading" ref={dialog} onCancel={close} className="tk-reconstruct">
-      <header>
-        <div>
-          <small>Capture Studio</small>
-          <h2 id="tk-reconstruction-heading">Analyze and reconstruct</h2>
-        </div>
-        <button className="tk-capture-button" onClick={close}>
-          Close
-        </button>
-      </header>
-      <div className="tk-reconstruct-content">
-        <div className="tk-reconstruct-tabs">
-          {(["Standard", "Enhanced", "AI reconstruction"] as Mode[]).map((value) => (
-            <button
-              key={value}
-              aria-pressed={mode === value}
-              className={"tk-capture-button" + (mode === value ? " is-primary" : "")}
-              disabled={busy}
-              onClick={() => reset(value)}
-            >
-              {value}
-            </button>
-          ))}
-        </div>
+    <Modal open onClose={close} size="lg" dismissOnBackdrop={false} className="tk-capture">
+      <Modal.Header title="Analyze and reconstruct" hideClose actions={<Button size="sm" onClick={close}>Close</Button>} />
+      <Modal.Body className="tk-capture-dialog-body tk-reconstruct-content">
+        <fieldset disabled={busy} className="contents">
+          <SegmentedControl label="Reconstruction mode" value={mode} options={modes.map((value) => ({ value, label: value }))} onChange={reset} />
+        </fieldset>
         <p>
           {mode === "Standard"
             ? "Review the recorded screens and unresolved controls without changing the lesson."
@@ -172,9 +155,10 @@ export function ReconstructionEditor({
           <fieldset disabled={busy}>
             <legend>Model for this review</legend>
             <div className="tk-reconstruct-grid">
-              <label>
+              <label className="tk-capture-field">
                 Provider
-                <select
+                <Select
+                  size="sm"
                   value={provider}
                   onChange={(e) => {
                     const p = e.target.value as ModelSettings["provider"];
@@ -188,15 +172,16 @@ export function ReconstructionEditor({
                   <option value="ollama">Ollama</option>
                   <option value="compatible">OpenAI compatible</option>
                   <option value="openai">OpenAI</option>
-                </select>
+                </Select>
               </label>
-              <label>
+              <label className="tk-capture-field">
                 Model name
-                <input value={model} onChange={(e) => setModel(e.target.value)} />
+                <Input size="sm" value={model} onChange={(e) => setModel(e.target.value)} />
               </label>
-              <label>
+              <label className="tk-capture-field">
                 API endpoint
-                <input
+                <Input
+                  size="sm"
                   type="url"
                   value={endpoint}
                   disabled={provider === "openai"}
@@ -207,9 +192,9 @@ export function ReconstructionEditor({
                   }}
                 />
               </label>
-              <label>
+              <label className="tk-capture-field">
                 API key if required
-                <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
+                <Input size="sm" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
               </label>
             </div>
             <details>
@@ -221,23 +206,24 @@ export function ReconstructionEditor({
               and templates for sensitive text. The key is cleared after the request. The endpoint must allow this editor’s
               origin.
             </p>
-            <label className="tk-reconstruct-check">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <label className={CHECKBOX_ROW}>
+              <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} />
               Send this inventory to the selected provider for up to three attempts
             </label>
-            <button
-              className="tk-capture-button is-primary"
+            <Button
+              size="sm"
+              variant="primary"
               disabled={!consent || !model.trim() || !endpoint}
               onClick={() => void runModel()}
             >
               Review with model
-            </button>
+            </Button>
           </fieldset>
         )}
         {busy && (
-          <button className="tk-capture-button" onClick={() => cancel.current?.abort()}>
+          <Button size="sm" onClick={() => cancel.current?.abort()}>
             Cancel model review
-          </button>
+          </Button>
         )}
         <details open={mode === "Standard"}>
           <summary>Evidence and unresolved items · {analysis.findings.length}</summary>
@@ -255,9 +241,8 @@ export function ReconstructionEditor({
             {!plan.length && <p>No automatic changes suggested. Inspect the screen inventory or add a rule.</p>}
             {plan.map(({ change, reason }, index) => (
               <div key={index} className="tk-reconstruct-row">
-                <input
+                <Checkbox
                   aria-label={"Include change " + (index + 1)}
-                  type="checkbox"
                   disabled={busy}
                   checked={!excluded.includes(index)}
                   onChange={(e) =>
@@ -278,9 +263,10 @@ export function ReconstructionEditor({
             ))}
             <details>
               <summary>Screen inventory and custom rules</summary>
-              <label>
+              <label className="tk-capture-field">
                 Screen
-                <select
+                <Select
+                  size="sm"
                   value={screen}
                   onChange={(e) => {
                     setScreen(Number(e.target.value));
@@ -292,7 +278,7 @@ export function ReconstructionEditor({
                       {i + 1}. {s.title}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <p>
                 Step ID · {current.id}. Node numbers come from the nearest full snapshot. Check timing and visibility in
@@ -325,9 +311,10 @@ export function ReconstructionEditor({
                   .map((a) => a.id)
                   .join(", ") || "None"}
               </p>
-              <label>
+              <label className="tk-capture-field">
                 Rule example
-                <select
+                <Select
+                  size="sm"
                   value=""
                   onChange={(e) => {
                     const visual = nodes.find((n) => n.visual)?.id ?? 1;
@@ -382,14 +369,14 @@ export function ReconstructionEditor({
                   ].map((kind) => (
                     <option key={kind}>{kind}</option>
                   ))}
-                </select>
+                </Select>
               </label>
-              <label>
+              <label className="tk-capture-field">
                 Proposed change
-                <textarea rows={8} value={manual} onChange={(e) => setManual(e.target.value)} />
+                <Textarea size="sm" rows={8} value={manual} onChange={(e) => setManual(e.target.value)} />
               </label>
-              <button
-                className="tk-capture-button"
+              <Button
+                size="sm"
                 disabled={busy || !manual}
                 onClick={() =>
                   attempt(() => {
@@ -402,21 +389,21 @@ export function ReconstructionEditor({
                 }
               >
                 Add to plan
-              </button>
+              </Button>
             </details>
           </>
         )}
-      </div>
-      <footer>
-        {error && <div role="alert">{error}</div>}
-        {message && <div role="status">{message}</div>}
-        <button className="tk-capture-button" onClick={saveReport}>
+      </Modal.Body>
+      <Modal.Footer className="flex-wrap">
+        {error && <div role="alert" className="tk-reconstruct-message tk-capture-error">{error}</div>}
+        {message && <div role="status" className="tk-reconstruct-message">{message}</div>}
+        <Button size="sm" onClick={saveReport}>
           Save report
-        </button>
+        </Button>
         {mode !== "Standard" && (
           <>
-            <button
-              className="tk-capture-button"
+            <Button
+              size="sm"
               disabled={busy || !selectedChanges.length}
               onClick={() =>
                 attempt(() => {
@@ -426,18 +413,19 @@ export function ReconstructionEditor({
               }
             >
               Validate plan
-            </button>
-            <button
-              className="tk-capture-button is-primary"
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
               disabled={busy || !selectedChanges.length}
               onClick={() => attempt(() => apply(withImages(selectedChanges)))}
             >
               Apply {selectedChanges.length} changes
-            </button>
+            </Button>
           </>
         )}
-      </footer>
-    </dialog>
+      </Modal.Footer>
+    </Modal>
   );
 }
 
@@ -495,25 +483,25 @@ function VisualFallback({
         Choose a reviewed PNG you have permission to use. The file is bundled with the lesson. Remove sensitive details
         first.
       </p>
-      <label>
+      <label className="tk-capture-field">
         Visual target
-        <select value={node} onChange={(e) => setNode(Number(e.target.value))}>
+        <Select size="sm" value={node} onChange={(e) => setNode(Number(e.target.value))}>
           {targets.map((n) => (
             <option value={n.id} key={n.id}>
               {n.id} · {n.tag} · {n.label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <label>
+      <label className="tk-capture-field">
         Fallback PNG
-        <input type="file" accept="image/png" onChange={(e) => void load(e.target.files?.[0])} />
+        <Input size="sm" type="file" className="h-auto" accept="image/png" onChange={(e) => void load(e.target.files?.[0])} />
       </label>
       {asset && (
         <>
-          <label>
+          <label className="tk-capture-field">
             When clicked
-            <select value={destination} onChange={(e) => setDestination(e.target.value)}>
+            <Select size="sm" value={destination} onChange={(e) => setDestination(e.target.value)}>
               <option value="">Display only</option>
               {capture.steps.map(
                 (s, i) =>
@@ -524,13 +512,13 @@ function VisualFallback({
                     </option>
                   ),
               )}
-            </select>
+            </Select>
           </label>
           {destination && (
             <>
-              <label>
+              <label className="tk-capture-field">
                 Region label
-                <input value={label} onChange={(e) => setLabel(e.target.value)} />
+                <Input size="sm" value={label} onChange={(e) => setLabel(e.target.value)} />
               </label>
               <p>Drag a rectangle to narrow the clickable area. The whole image is selected by default.</p>
             </>
@@ -569,8 +557,8 @@ function VisualFallback({
               />
             )}
           </div>
-          <button
-            className="tk-capture-button"
+          <Button
+            size="sm"
             onClick={() => {
               const changes: Proposal[] = [
                 { kind: "adapter", step: screen + 1, rule: { kind: "image", node, asset: asset.id } },
@@ -585,7 +573,7 @@ function VisualFallback({
             }}
           >
             Add visual fallback
-          </button>
+          </Button>
         </>
       )}
     </fieldset>

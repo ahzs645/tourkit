@@ -5,6 +5,8 @@ import type { BrowserCapturePackage } from "../browser-capture/types";
 import type { TutorialScreenshot } from "../core/screenshot";
 import { bakeTutorialScreenshot, drawScreenshotAnnotations, screenshotRectangle,
   type ScreenshotAnnotation, type ScreenshotCrop, type ScreenshotPoint } from "../studio/screenshot-editor-helpers";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { screenshotCropConflicts } from "./screenshot-edits";
 
 const tools = [["arrow", "Arrow"], ["number", "Number"], ["redact", "Redact"], ["crop", "Crop"]] as const;
@@ -101,19 +103,19 @@ export function ScreenshotMarkup({ capture, frameId, image, paused, onTool, onSa
       onPointerCancel={() => { dragStart.current = null; setDrag(undefined); }} />}
   </>;
   return <>
-    {!open ? <div className="tk-screenshot-tools"><button type="button" className="tk-capture-button" onClick={() => { onTool(); setOpen(true); }}>Annotate screenshot</button></div>
+    {!open ? <div className="tk-screenshot-tools"><Button size="sm" onClick={() => { onTool(); setOpen(true); }}>Annotate screenshot</Button></div>
       : <div className="tk-screenshot-tools" role="group" aria-label="Screenshot markup">
-        {tools.map(([id, label]) => <button key={id} type="button" className="tk-capture-button" aria-pressed={activeTool === id} disabled={busy} onClick={() => {
+        {tools.map(([id, label]) => <Button key={id} size="sm" variant={activeTool === id ? "primary" : "secondary"} aria-pressed={activeTool === id} disabled={busy} onClick={() => {
           onTool(); setTool(activeTool === id ? undefined : id);
-        }}>{label}</button>)}
-        <button type="button" className="tk-capture-button" disabled={!history.length || busy} onClick={() => {
+        }}>{label}</Button>)}
+        <Button size="sm" disabled={!history.length || busy} onClick={() => {
           setDraft(history.at(-1)!); setHistory((previous) => previous.slice(0, -1)); setError("");
-        }}>Undo markup</button>
-        <button type="button" className="tk-capture-button" disabled={busy} onClick={close}>Cancel markup</button>
-        <button type="button" className="tk-capture-button is-primary" disabled={!hasDraft || busy || !!conflicts.length} onClick={() => void save()}>Save screenshot edits</button>
+        }}>Undo markup</Button>
+        <Button size="sm" disabled={busy} onClick={close}>Cancel markup</Button>
+        <Button size="sm" variant="primary" disabled={!hasDraft || busy || !!conflicts.length} onClick={() => void save()}>Save screenshot edits</Button>
       </div>}
-    {conflicts.length > 0 && <p role="alert" className="tk-screenshot-prompt">This crop cuts out {conflicts.length === 1 ? `“${conflicts[0]!.label}”` : `${conflicts.length} hotspots`}. Expand the crop or move the hotspots before saving.</p>}
-    {error && <p role="alert" className="tk-screenshot-prompt">{error}</p>}
+    {conflicts.length > 0 && <p role="alert" className="tk-capture-error">This crop cuts out {conflicts.length === 1 ? `“${conflicts[0]!.label}”` : `${conflicts.length} hotspots`}. Expand the crop or move the hotspots before saving.</p>}
+    {error && <p role="alert" className="tk-capture-error">{error}</p>}
     {children(layer, open, selecting)}
     {open && activeTool && <details className="tk-capture-detail tk-screenshot-coordinates">
       <summary>Place with coordinates</summary>
@@ -123,13 +125,13 @@ export function ScreenshotMarkup({ capture, frameId, image, paused, onTool, onSa
         const start = { x: Number(data.get("x")), y: Number(data.get("y")) };
         add(start, { x: Math.min(image.width, start.x + Number(data.get("width"))), y: Math.min(image.height, start.y + Number(data.get("height"))) });
       }}>
-        <label>X <input name="x" type="number" min="0" max={image.width - 1} defaultValue="0" required /></label>
-        <label>Y <input name="y" type="number" min="0" max={image.height - 1} defaultValue="0" required /></label>
+        <label className="tk-capture-field">X <Input size="sm" name="x" type="number" min="0" max={image.width - 1} defaultValue="0" required /></label>
+        <label className="tk-capture-field">Y <Input size="sm" name="y" type="number" min="0" max={image.height - 1} defaultValue="0" required /></label>
         {activeTool !== "number" && <>
-          <label>Width <input name="width" type="number" min="1" max={image.width} defaultValue={Math.max(1, Math.floor(image.width / 2))} required /></label>
-          <label>Height <input name="height" type="number" min="1" max={image.height} defaultValue={Math.max(1, Math.floor(image.height / 2))} required /></label>
+          <label className="tk-capture-field">Width <Input size="sm" name="width" type="number" min="1" max={image.width} defaultValue={Math.max(1, Math.floor(image.width / 2))} required /></label>
+          <label className="tk-capture-field">Height <Input size="sm" name="height" type="number" min="1" max={image.height} defaultValue={Math.max(1, Math.floor(image.height / 2))} required /></label>
         </>}
-        <button className="tk-capture-button" disabled={busy}>Place {activeTool}</button>
+        <Button size="sm" type="submit" disabled={busy}>Place {activeTool}</Button>
       </form>
     </details>}
   </>;
