@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TutorialFocusHighlightsSchema } from "../core/schema";
 import { findTutorialAnchor, observeTutorialAnchor, resolveRingElement, topmostApplicationDialog, waitForTutorialAnchor } from "./anchor";
-import { DEFAULT_TUTORIAL_DOM_POLICY, LEGACY_TUTORIAL_DOM_POLICY, NEUTRAL_TUTORIAL_DOM_POLICY, type TutorialDomPolicy } from "./dom-policy";
+import { DEFAULT_TUTORIAL_DOM_POLICY, NEUTRAL_TUTORIAL_DOM_POLICY, type TutorialDomPolicy } from "./dom-policy";
 import { drawFocusHighlights, resolveFocusHighlights } from "./focus-highlights";
 
 afterEach(() => { document.body.replaceChildren(); });
@@ -17,8 +17,8 @@ function sized(element: HTMLElement, x = 40): HTMLElement {
 function fixture() {
   document.body.innerHTML = `
     <button id="background" data-tutorial-id="project.edit">Background</button>
-    <div class="pb-modal-layer"><div class="pb-window" id="legacy-window">
-      <button id="legacy" data-tutorial-id="project.edit">Legacy</button>
+    <div class="pb-modal-layer"><div class="pb-window" id="other-window">
+      <button id="other" data-tutorial-id="project.edit">Other</button>
     </div></div>
     <div data-project-window="active" id="project-window">
       <button id="project" data-tutorial-id="project.edit">Project</button>
@@ -34,13 +34,15 @@ function fixture() {
 }
 
 describe("per-consumer DOM policies", () => {
-  it("retains the legacy default while neutral hosts ignore private window classes", () => {
+  it("ignores any host's private window classes until that host supplies them", async () => {
     fixture();
-    expect(DEFAULT_TUTORIAL_DOM_POLICY).toBe(LEGACY_TUTORIAL_DOM_POLICY);
-    expect(topmostApplicationDialog(document)?.id).toBe("legacy-window");
-    expect(findTutorialAnchor(document, "project.edit")?.id).toBe("legacy");
-    expect(topmostApplicationDialog(document, { domPolicy: NEUTRAL_TUTORIAL_DOM_POLICY })).toBeNull();
-    expect(findTutorialAnchor(document, "project.edit", NEUTRAL_TUTORIAL_DOM_POLICY)).toBeNull();
+    expect(DEFAULT_TUTORIAL_DOM_POLICY).toBe(NEUTRAL_TUTORIAL_DOM_POLICY);
+    expect(topmostApplicationDialog(document)).toBeNull();
+    expect(findTutorialAnchor(document, "project.edit")).toBeNull();
+    await expect(waitForTutorialAnchor(document, "project.edit", { timeoutMs: 20 })).rejects.toThrow();
+    const host: TutorialDomPolicy = { ...NEUTRAL_TUTORIAL_DOM_POLICY, floatingWindowSelector: ".pb-modal-layer > .pb-window" };
+    expect(topmostApplicationDialog(document, { domPolicy: host })?.id).toBe("other-window");
+    expect(findTutorialAnchor(document, "project.edit", host)?.id).toBe("other");
   });
 
   it("shares the supplied foreground policy across anchors, targets and focus annotations", async () => {

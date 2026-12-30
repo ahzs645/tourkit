@@ -134,23 +134,15 @@ describe("application modal integration", () => {
     expect(suspended()).toBe("false");
   });
 
-  it("keeps an explicit surface-opening outcome active while its dialog is visible", async () => {
+  it.each([["no policy", undefined], ["the neutral policy", NEUTRAL_TUTORIAL_DOM_POLICY]])("does not infer a host snapshot convention under %s", async (_name, domPolicy) => {
     document.body.append(anchor(), modal());
     const manifest = lesson();
     manifest.chapters[0].steps[0].check = { all: [{ path: "surfaces.settings.open", equals: true, mode: "absolute" }] };
-    await mount(manifest, { surfaces: { settings: { open: false } } });
-    expect(suspended()).toBe("false");
-  });
-
-  it("does not infer a host snapshot convention under the neutral policy", async () => {
-    document.body.append(anchor(), modal());
-    const manifest = lesson();
-    manifest.chapters[0].steps[0].check = { all: [{ path: "surfaces.settings.open", equals: true, mode: "absolute" }] };
-    await mount(manifest, { surfaces: { settings: { open: false } } }, NEUTRAL_TUTORIAL_DOM_POLICY);
+    await mount(manifest, { surfaces: { settings: { open: false } } }, domPolicy);
     expect(suspended()).toBe("true");
   });
 
-  it("accepts a host's own dialog-opening outcome without surfaces.* keys", async () => {
+  it("accepts a host's own dialog-opening outcome and keeps the step active while its dialog is visible", async () => {
     document.body.append(anchor(), modal());
     const manifest = lesson();
     manifest.chapters[0].steps[0].check = { all: [{ path: "workspace.editorOpen", equals: true, mode: "absolute" }] };

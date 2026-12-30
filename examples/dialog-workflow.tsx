@@ -8,8 +8,10 @@ import {
   type TutorialValue,
 } from "../core";
 import {
+  NEUTRAL_TUTORIAL_DOM_POLICY,
   TutorialPlayer,
   type TutorialActionSubscription,
+  type TutorialDomPolicy,
   type TutorialMode,
   type TutorialPlayerActionExecutor,
   type TutorialStep,
@@ -114,6 +116,13 @@ export const projectLesson = parseTutorialManifest({
     }],
   }],
 });
+
+// Tourkit does not guess which outcomes open a dialog; this app says so.
+const PROJECT_DOM_POLICY: TutorialDomPolicy = {
+  ...NEUTRAL_TUTORIAL_DOM_POLICY,
+  stepExpectsDialog: (step) => (step.check?.all ?? []).some((clause) =>
+    clause.path === "surfaces.create.open" && clause.equals === true),
+};
 
 // Navigation only: reopening a draft preserves the work already performed.
 // No view-context adapter is necessary for this single-screen example.
@@ -272,7 +281,7 @@ export function ProjectListExample() {
       </form>
     </Modal>
 
-    {mode && <TutorialPlayer key={run} manifest={projectLesson} mode={mode} state={state}
+    {mode && <TutorialPlayer key={run} manifest={projectLesson} mode={mode} state={state} domPolicy={PROJECT_DOM_POLICY}
       onExecuteAction={execute} subscribeToActions={subscribe} resolveReturnAction={returnToProjectDialog} persistProgress={false}
       onComplete={complete} onStop={stop} />}
   </>;

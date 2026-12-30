@@ -4,6 +4,7 @@ import {paddedBox} from "../player/spotlight";
 import type { TutorialFocusHighlight } from "../core/schema";
 import { drawFocusHighlights, focusAnnotationAvoidRects, resolveFocusHighlights } from "../player/focus-highlights";
 import { findTutorialAnchor } from "../player/anchor";
+import { DEFAULT_TUTORIAL_DOM_POLICY, type TutorialDomPolicy } from "../player/dom-policy";
 
 /**
  * Authoring overlay drawn inside the (same-origin) fixture frame: numbered
@@ -47,9 +48,9 @@ function frameDocument(iframe: HTMLIFrameElement | null): Document | null {
   }
 }
 
-function findControl(doc: Document, id: string | undefined): HTMLElement | null {
+function findControl(doc: Document, id: string | undefined, domPolicy: TutorialDomPolicy): HTMLElement | null {
   if (!id) return null;
-  return findTutorialAnchor(doc, id);
+  return findTutorialAnchor(doc, id, domPolicy);
 }
 
 function container(doc: Document): HTMLElement {
@@ -73,6 +74,7 @@ export function syncStageOverlay(
   iframe: HTMLIFrameElement | null,
   steps: readonly StageOverlayStep[],
   options: StageOverlayOptions,
+  domPolicy: TutorialDomPolicy = DEFAULT_TUTORIAL_DOM_POLICY,
 ): { markers: number; focusedFound: boolean } {
   const doc = frameDocument(iframe);
   if (!doc?.body) return { markers: 0, focusedFound: false };
@@ -89,7 +91,7 @@ export function syncStageOverlay(
     // One badge per control; several steps on the same control stack their numbers.
     const byControl = new Map<HTMLElement, StageOverlayStep[]>();
     for (const step of steps) {
-      const control = findControl(doc, step.targetId ?? step.anchorId);
+      const control = findControl(doc, step.targetId ?? step.anchorId, domPolicy);
       if (!control) continue;
       byControl.set(control, [...(byControl.get(control) ?? []), step]);
     }
@@ -111,11 +113,11 @@ export function syncStageOverlay(
 
   const focused = steps.find((step) => step.focused);
   if (focused && options.highlight) {
-    focusedFound = drawFocusHighlights(doc, root, focused.highlights) > 0;
+    focusedFound = drawFocusHighlights(doc, root, focused.highlights, domPolicy) > 0;
   }
   if (focused && (options.highlight || options.card)) {
-    const anchor = findControl(doc, focused.anchorId);
-    const target = findControl(doc, focused.targetId) ?? anchor;
+    const anchor = findControl(doc, focused.anchorId, domPolicy);
+    const target = findControl(doc, focused.targetId, domPolicy) ?? anchor;
     if (target) {
       focusedFound = true;
       const rect = target.getBoundingClientRect();
@@ -162,7 +164,7 @@ export function syncStageOverlay(
         card.append(heading, body);
         root.append(card);
         if(focused.highlights?.length){
-          const placement=placeCardOutsideFocus(card.getBoundingClientRect(),view,focusAnnotationAvoidRects(resolveFocusHighlights(doc,focused.highlights)),[paddedBox(rect,8)]);
+          const placement=placeCardOutsideFocus(card.getBoundingClientRect(),view,focusAnnotationAvoidRects(resolveFocusHighlights(doc,focused.highlights,domPolicy)),[paddedBox(rect,8)]);
           if(placement){card.style.left=`${placement.left}px`;card.style.top=`${placement.top}px`}
         }
         if (focused.pointer) {

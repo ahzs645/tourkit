@@ -324,17 +324,10 @@ export const TutorialLaunchSchema = z.strictObject({
 });
 export type TutorialLaunch = z.infer<typeof TutorialLaunchSchema>;
 
-/**
- * Learning-path tracks. The library groups tutorials by track in this order,
- * so the ids double as the curriculum outline.
- */
-export const TutorialTrackSchema = z.enum([
-  "getting-started",
-  "building",
-  "logic",
-  "clinical-data",
-  "delivery",
-]);
+/** Used when a manifest or draft names no track. */
+export const DEFAULT_TUTORIAL_TRACK = "getting-started";
+/** The learning path a tutorial belongs to. Each host defines its own ids, titles and order. */
+export const TutorialTrackSchema = identifier;
 export type TutorialTrack = z.infer<typeof TutorialTrackSchema>;
 
 export const TutorialLevelSchema = z.enum(["beginner", "intermediate"]);
@@ -379,7 +372,7 @@ export const TutorialManifestSchema = z.strictObject({
   revision: z.string().min(1).max(100).optional(),
   setup: TutorialSetupSchema.optional(),
   /** Library grouping; defaults keep studio drafts and older manifests valid. */
-  track: TutorialTrackSchema.default("getting-started"),
+  track: TutorialTrackSchema.default(DEFAULT_TUTORIAL_TRACK),
   level: TutorialLevelSchema.default("beginner"),
   /** Rough reading-and-doing time shown on the library card. */
   estimatedMinutes: z.number().int().min(1).max(60).default(5),
