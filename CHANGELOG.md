@@ -117,6 +117,17 @@
 - The lesson library, export, review and Studio panels use `brand-*` for their
   accent in place of `sky-*`.
 
+### Menus and dialogs keep the keyboard's place
+
+- `ContextMenu` returns focus to the button that opened it, on Escape and when an
+  item is chosen, and pressing that button again closes the menu. The button
+  needs `aria-haspopup="menu"` and `aria-expanded` for the second part.
+- Primary buttons are a darker blue in dark mode, so their white text is
+  readable. Finishing a captured lesson moves focus to the closing card.
+- Undo in Capture Studio does nothing while a dialog is open.
+- Back in a captured lesson that opened partway through goes only to a step that
+  leads there, never into another branch.
+
 ### Library lesson summaries
 
 - `TutorialLibrary`, `TutorialLibraryProgress`, the lesson card/row and the

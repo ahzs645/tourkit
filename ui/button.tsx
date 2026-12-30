@@ -29,7 +29,7 @@ const BASE =
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
     "bg-brand-600 text-white shadow-xs hover:bg-brand-700 active:bg-brand-800 " +
-    "focus-visible:ring-brand-500 dark:bg-brand-500 dark:hover:bg-brand-400",
+    "focus-visible:ring-brand-500",
   secondary:
     "border border-slate-300 bg-white text-slate-700 hover:border-slate-300 hover:text-slate-900 " +
     "focus-visible:ring-brand-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 " +

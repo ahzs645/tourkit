@@ -40,6 +40,10 @@ export function BrowserCapturePlayer({ capture, viewport, className = "", initia
   const [notice, setNotice] = useState("");
   const run = useCaptureProgress({ ...progress, capture, stepIndex, watching: watch });
   const replay = useRef<CaptureReplaySurfaceHandle>(null);
+  // The pressed button goes away with its card, so the next card's title takes the focus.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusHeading = useRef(false);
+  useEffect(() => { if (focusHeading.current) { focusHeading.current = false; heading.current?.focus({ preventScroll: true }); } }, [complete]);
   const position = Math.max(0, active.indexOf(stepIndex));
   const step = capture.steps[stepIndex];
   const last = position === active.length - 1;
@@ -62,10 +66,10 @@ export function BrowserCapturePlayer({ capture, viewport, className = "", initia
   </div></div>;
 
   const finishes = (!watch && step?.finishOnSuccess) || (last && (!step?.nextStepId || watch));
-  const lesson = complete ? <StepCompleteCard labels={labels} aria-live="polite" onPracticeAgain={reset} /> : <StepCard
+  const lesson = complete ? <StepCompleteCard labels={labels} titleRef={heading} aria-live="polite" onPracticeAgain={() => { focusHeading.current = true; reset(); }} /> : <StepCard
     labels={labels} aria-live="polite" aria-label={`${capture.title}: tutorial step ${position + 1}`} data-tutorial-step={step?.id}
     heading={stepCardHeading(labels, watch ? "autoplay" : "practice", { current: position + 1, total: active.length })}
-    title={step?.title ?? ""} body={step?.instruction ?? ""}
+    title={step?.title ?? ""} titleRef={heading} body={step?.instruction ?? ""}
     notice={<>
       {notice && <div role="status" className="tk-capture-player-notice">{notice} <button type="button" style={STEP_BUTTON_STYLE} onClick={() => replay.current?.retry()}>{labels.retry}</button></div>}
       {watch && <><StepCardStatus>{labels.watchPacing}</StepCardStatus><StepReadingTime key={stepIndex} durationMs={WATCH_STEP_MS} /></>}
@@ -79,7 +83,7 @@ export function BrowserCapturePlayer({ capture, viewport, className = "", initia
   return <div className={`tk-capture tk-capture-player ${className}`}>
     <header className="tk-capture-player-header"><div><span className="tk-capture-eyebrow">Tourkit · Interactive tutorial</span><h1>{capture.title}</h1></div><button className="tk-capture-button" onClick={reset}><RotateCcw size={15} /> Reset</button></header>
     {step && <CaptureReplaySurface ref={replay} capture={capture} viewport={viewport} stepIndex={stepIndex} autoAdvance={!watch && !complete}
-      lesson={complete ? undefined : lesson} onStepChange={changed} onWarning={setNotice} onFiles={setFiles} onComplete={() => { setComplete(true); setWatch(false); run.completed(); }} />}
+      lesson={complete ? undefined : lesson} onStepChange={changed} onWarning={setNotice} onFiles={setFiles} onComplete={() => { focusHeading.current = true; setComplete(true); setWatch(false); run.completed(); }} />}
     {complete && <div className="tk-capture-anchored-card is-lesson">{lesson}</div>}
     {files.size > 0 && <section className="tk-capture-reference" aria-label="Practice files">
       <strong>Practice files</strong>

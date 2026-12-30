@@ -41,6 +41,20 @@ interface ContextMenuProps {
 
 const VIEWPORT_MARGIN = 8;
 
+/** Pressing the button of an open menu closes it; the click that follows must not open it again. */
+function ignoreClickThatCloses(target: Element) {
+  const trigger = target.closest?.('[aria-haspopup="menu"][aria-expanded="true"]');
+  if (!trigger) return;
+  const stop = new AbortController();
+  document.addEventListener("click", (event) => {
+    stop.abort();
+    if (trigger.contains(event.target as Node)) { event.preventDefault(); event.stopPropagation(); }
+  }, { capture: true, signal: stop.signal });
+  // The press ended elsewhere, so no click came: leave the next one alone.
+  document.addEventListener("mousedown", () => stop.abort(), { capture: true, signal: stop.signal });
+  document.addEventListener("keydown", () => stop.abort(), { capture: true, signal: stop.signal });
+}
+
 /**
  * A lightweight cursor-anchored menu rendered through a portal so it escapes
  * `overflow` clipping. Dismisses on outside click, scroll, resize, blur, and
@@ -48,6 +62,7 @@ const VIEWPORT_MARGIN = 8;
  */
 export function ContextMenu({ open, x, y, items, onClose, ariaLabel = "Context menu" }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<Element | null>(null);
   const openedAtRef = useRef<number | null>(null);
   const [position, setPosition] = useState({ x, y });
 
@@ -76,6 +91,7 @@ export function ContextMenu({ open, x, y, items, onClose, ariaLabel = "Context m
   // Move keyboard focus into the menu so Escape and arrow keys work.
   useEffect(() => {
     if (!open) return;
+    if (!menuRef.current?.contains(document.activeElement)) openerRef.current = document.activeElement;
     menuRef.current?.focus();
   }, [open]);
 
@@ -84,6 +100,7 @@ export function ContextMenu({ open, x, y, items, onClose, ariaLabel = "Context m
     if (!open) return;
     const handlePointerDown = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        ignoreClickThatCloses(event.target as Element);
         onClose();
       }
     };
@@ -109,6 +126,11 @@ export function ContextMenu({ open, x, y, items, onClose, ariaLabel = "Context m
     };
   }, [open, onClose]);
 
+  /** Focus goes back before the choice runs, so a dialog it opens can return there too. */
+  const returnFocus = () => {
+    if (openerRef.current instanceof HTMLElement && openerRef.current.isConnected) openerRef.current.focus({ preventScroll: true });
+  };
+
   const moveFocus = useCallback((delta: number) => {
     const buttons = Array.from(
       menuRef.current?.querySelectorAll<HTMLButtonElement>("button[data-menu-item]:not([disabled])") ?? []
@@ -129,6 +151,7 @@ export function ContextMenu({ open, x, y, items, onClose, ariaLabel = "Context m
     (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.key === "Escape") {
         event.preventDefault();
+        returnFocus();
         onClose();
         return;
       }
@@ -181,6 +204,7 @@ export function ContextMenu({ open, x, y, items, onClose, ariaLabel = "Context m
             disabled={item.disabled}
             onClick={() => {
               if (item.disabled) return;
+              returnFocus();
               item.onSelect();
               onClose();
             }}

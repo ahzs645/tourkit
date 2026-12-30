@@ -243,11 +243,13 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
 
   return <div className={`tk-capture tk-capture-studio ${className}`} onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }} onDrop={(event) => { if (!dialog && event.dataTransfer.files.length) { event.preventDefault(); openFile(event.dataTransfer.files[0]); } }}
     onKeyDown={(event) => {
-      if (dialog || mode !== "edit" || !(event.metaKey || event.ctrlKey) || event.altKey ||
+      if (mode !== "edit" || !(event.metaKey || event.ctrlKey) || event.altKey ||
         (event.target as Element).closest("input,textarea,[contenteditable=true]")) return;
       const key = event.key.toLowerCase();
       if (key === "z" || key === "y") {
+        // Behind a dialog nothing is undone, neither here nor by the browser, which would restore the last field typed in.
         event.preventDefault();
+        if (dialog || analyzing) return;
         travelEdit(key === "y" || event.shiftKey ? "redo" : "undo");
       }
     }}>
