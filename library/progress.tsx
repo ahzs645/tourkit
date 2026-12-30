@@ -4,9 +4,9 @@ import type { ReactElement } from "react";
 import { CircleCheck } from "lucide-react";
 import type { TutorialManifest } from "../core/schema";
 import { TutorialLaunchControl, type TutorialLibraryLaunch } from "./lesson";
-import { tutorialLibrarySummary, type TutorialLibraryLesson, type TutorialLibraryStatuses } from "./model";
+import { tutorialLibrarySummary, type TutorialLibraryEntry, type TutorialLibraryStatuses } from "./model";
 
-export type TutorialLibraryProgressProps<T extends TutorialLibraryLesson = TutorialManifest> = TutorialLibraryLaunch<T> & {
+export type TutorialLibraryProgressProps<T extends TutorialLibraryEntry = TutorialManifest> = TutorialLibraryLaunch<T> & {
   tutorials: readonly T[];
   statuses: TutorialLibraryStatuses;
   variant?: "card" | "compact";
@@ -14,7 +14,7 @@ export type TutorialLibraryProgressProps<T extends TutorialLibraryLesson = Tutor
   startLabel?: string;
 };
 
-export function TutorialLibraryProgress<T extends TutorialLibraryLesson = TutorialManifest>({ tutorials, statuses, variant = "card", label = "Learning progress", startLabel = "Start", ...launch }: TutorialLibraryProgressProps<T>): ReactElement {
+export function TutorialLibraryProgress<T extends TutorialLibraryEntry = TutorialManifest>({ tutorials, statuses, variant = "card", label = "Learning progress", startLabel = "Start", ...launch }: TutorialLibraryProgressProps<T>): ReactElement {
   const { total, completedCount, inProgress, suggested } = tutorialLibrarySummary(tutorials, statuses);
   const progress = (
     <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total || 1} aria-valuenow={completedCount}

@@ -6,9 +6,9 @@ import type { TutorialManifest, TutorialMode } from "../core/schema";
 import { TUTORIAL_MODE_LABELS } from "../core/mode-labels";
 import { TutorialSetupDetails } from "../components/tutorial-setup";
 import { CONTROL_FOCUS } from "../ui/control-styles";
-import { tutorialChapterCount, tutorialStatusKind, tutorialStepCount, type TutorialLibraryLesson, type TutorialLibraryStatus } from "./model";
+import { isCapturedLesson, tutorialChapterCount, tutorialStatusKind, tutorialStepCount, type TutorialLibraryEntry, type TutorialLibraryStatus } from "./model";
 
-export type TutorialLibraryLaunch<T extends TutorialLibraryLesson = TutorialManifest> = {
+export type TutorialLibraryLaunch<T extends TutorialLibraryEntry = TutorialManifest> = {
   launchHref: (tutorial: T, mode: TutorialMode) => string;
   onLaunch?: never;
 } | {
@@ -16,8 +16,8 @@ export type TutorialLibraryLaunch<T extends TutorialLibraryLesson = TutorialMani
   onLaunch: (tutorial: T, mode: TutorialMode) => void;
 };
 
-export type TutorialLibraryMenu<T extends TutorialLibraryLesson = TutorialManifest> = (tutorial: T, onNotice: (message: string) => void) => ReactNode;
-export type TutorialLessonProps<T extends TutorialLibraryLesson = TutorialManifest> = TutorialLibraryLaunch<T> & {
+export type TutorialLibraryMenu<T extends TutorialLibraryEntry = TutorialManifest> = (tutorial: T, onNotice: (message: string) => void) => ReactNode;
+export type TutorialLessonProps<T extends TutorialLibraryEntry = TutorialManifest> = TutorialLibraryLaunch<T> & {
   tutorial: T;
   status?: TutorialLibraryStatus;
   badge?: ReactNode;
@@ -27,9 +27,10 @@ export type TutorialLessonProps<T extends TutorialLibraryLesson = TutorialManife
 };
 
 const LEVEL_LABEL = { beginner: "Beginner", intermediate: "Intermediate" };
+export const CAPTURED_LESSON_LABEL = "Captured website";
 const ignoreNotice = () => {};
 
-export function TutorialLaunchControl<T extends TutorialLibraryLesson = TutorialManifest>({ tutorial, mode, children, className, ...launch }: TutorialLibraryLaunch<T> & {
+export function TutorialLaunchControl<T extends TutorialLibraryEntry = TutorialManifest>({ tutorial, mode, children, className, ...launch }: TutorialLibraryLaunch<T> & {
   tutorial: T;
   mode: TutorialMode;
   children: ReactNode;
@@ -42,7 +43,7 @@ export function TutorialLaunchControl<T extends TutorialLibraryLesson = Tutorial
 }
 
 
-function LessonStatus({ tutorial, status }: { tutorial: TutorialLibraryLesson; status?: TutorialLibraryStatus }) {
+function LessonStatus({ tutorial, status }: { tutorial: TutorialLibraryEntry; status?: TutorialLibraryStatus }) {
   const kind = tutorialStatusKind(status);
   if (kind === "done") return (
     <span title={status?.completedModes?.length ? `Completed in ${status.completedModes.map((mode) => TUTORIAL_MODE_LABELS[mode]).join(" and ")}` : undefined}
@@ -59,7 +60,7 @@ function LessonStatus({ tutorial, status }: { tutorial: TutorialLibraryLesson; s
   return null;
 }
 
-function LessonLaunches<T extends TutorialLibraryLesson>({ tutorial, status, compact = false, ...launch }: TutorialLibraryLaunch<T> & {
+function LessonLaunches<T extends TutorialLibraryEntry>({ tutorial, status, compact = false, ...launch }: TutorialLibraryLaunch<T> & {
   tutorial: T;
   status?: TutorialLibraryStatus;
   compact?: boolean;
@@ -76,7 +77,14 @@ function LessonLaunches<T extends TutorialLibraryLesson>({ tutorial, status, com
   </>;
 }
 
-export function TutorialLessonCard<T extends TutorialLibraryLesson = TutorialManifest>({ tutorial, status, badge, prerequisites = [], renderMenu, onNotice = ignoreNotice, ...launch }: TutorialLessonProps<T>) {
+function lessonLength(tutorial: TutorialLibraryEntry): string {
+  const steps = `${tutorialStepCount(tutorial)} steps`;
+  if (isCapturedLesson(tutorial)) return steps;
+  const chapters = tutorialChapterCount(tutorial);
+  return `${chapters} chapter${chapters === 1 ? "" : "s"} · ${steps}`;
+}
+
+export function TutorialLessonCard<T extends TutorialLibraryEntry = TutorialManifest>({ tutorial, status, badge, prerequisites = [], renderMenu, onNotice = ignoreNotice, ...launch }: TutorialLessonProps<T>) {
   return (
     <article data-tutorial-card={tutorial.id} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-start justify-between gap-3">
@@ -86,9 +94,10 @@ export function TutorialLessonCard<T extends TutorialLibraryLesson = TutorialMan
       {tutorial.description ? <p className="mt-3 flex-1 text-sm leading-6 text-slate-600 dark:text-slate-300">{tutorial.description}</p> : null}
       <TutorialSetupDetails setup={tutorial.setup} />
       <dl className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-500">
-        <div className="inline-flex items-center gap-1"><dt className="sr-only">Estimated time</dt><Clock3 className="h-3.5 w-3.5" aria-hidden="true" /><dd>{tutorial.estimatedMinutes} min</dd></div>
-        <div><dt className="sr-only">Level</dt><dd>{LEVEL_LABEL[tutorial.level]}</dd></div>
-        <div><dt className="sr-only">Length</dt><dd>{tutorialChapterCount(tutorial)} chapter{tutorialChapterCount(tutorial) === 1 ? "" : "s"} · {tutorialStepCount(tutorial)} steps</dd></div>
+        {isCapturedLesson(tutorial) ? <div><dt className="sr-only">Lesson type</dt><dd>{CAPTURED_LESSON_LABEL}</dd></div> : null}
+        {tutorial.estimatedMinutes ? <div className="inline-flex items-center gap-1"><dt className="sr-only">Estimated time</dt><Clock3 className="h-3.5 w-3.5" aria-hidden="true" /><dd>{tutorial.estimatedMinutes} min</dd></div> : null}
+        {tutorial.level ? <div><dt className="sr-only">Level</dt><dd>{LEVEL_LABEL[tutorial.level]}</dd></div> : null}
+        <div><dt className="sr-only">Length</dt><dd>{lessonLength(tutorial)}</dd></div>
       </dl>
       {prerequisites.length > 0 ? <p className="mt-2 text-xs text-slate-500">Best after: {prerequisites.join(", ")}</p> : null}
       <div className="mt-5 flex gap-2"><LessonLaunches {...launch} tutorial={tutorial} status={status} /></div>
@@ -96,7 +105,7 @@ export function TutorialLessonCard<T extends TutorialLibraryLesson = TutorialMan
   );
 }
 
-export function TutorialLessonRow<T extends TutorialLibraryLesson = TutorialManifest>({ tutorial, status, badge, prerequisites = [], renderMenu, onNotice = ignoreNotice, ...launch }: TutorialLessonProps<T>) {
+export function TutorialLessonRow<T extends TutorialLibraryEntry = TutorialManifest>({ tutorial, status, badge, prerequisites = [], renderMenu, onNotice = ignoreNotice, ...launch }: TutorialLessonProps<T>) {
   return (
     <li data-tutorial-card={tutorial.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
@@ -104,8 +113,9 @@ export function TutorialLessonRow<T extends TutorialLibraryLesson = TutorialMani
         {tutorial.description ? <p className="mt-0.5 line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{tutorial.description}</p> : null}
         <TutorialSetupDetails setup={tutorial.setup} />
         <p className="mt-1 inline-flex flex-wrap items-center gap-3 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" aria-hidden="true" />{tutorial.estimatedMinutes} min</span>
-          <span>{LEVEL_LABEL[tutorial.level]}</span><span>{tutorialStepCount(tutorial)} steps</span>
+          {isCapturedLesson(tutorial) ? <span>{CAPTURED_LESSON_LABEL}</span> : null}
+          {tutorial.estimatedMinutes ? <span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" aria-hidden="true" />{tutorial.estimatedMinutes} min</span> : null}
+          {tutorial.level ? <span>{LEVEL_LABEL[tutorial.level]}</span> : null}<span>{tutorialStepCount(tutorial)} steps</span>
         </p>
         {prerequisites.length > 0 ? <p className="mt-2 text-xs text-slate-500">Best after: {prerequisites.join(", ")}</p> : null}
       </div>

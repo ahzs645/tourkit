@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import { tourkitBoundaryIssues } from "./boundaries.mjs";
 
@@ -66,4 +67,32 @@ test("README lists every public subpath, and only those", async () => {
   const section = readme.slice(readme.indexOf("## Public entrypoints"));
   const listed = [...section.slice(0, section.indexOf("\n## ", 5)).matchAll(/^\| `([a-z-]+)` \|/gm)].map((match) => match[1]).sort();
   assert.deepEqual(listed, Object.keys(exports).map((key) => key.slice(2)).filter((key) => !key.endsWith(".css")).sort());
+});
+
+/** Source files and packages that end up in the bundle, after unused exports are dropped. */
+async function bundled(entry, options = {}) {
+  const result = await build({
+    absWorkingDir: path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), entryPoints: [entry], outdir: "out", bundle: true,
+    format: "esm", platform: "browser", target: "es2022", packages: "external", jsx: "automatic", metafile: true, write: false, ...options,
+  });
+  const outputs = Object.values(result.metafile.outputs);
+  return {
+    files: outputs.flatMap(({ inputs }) => Object.keys(inputs).filter((file) => inputs[file].bytesInOutput > 0)),
+    packages: outputs.flatMap(({ imports }) => imports.filter(({ external }) => external).map(({ path }) => path)),
+  };
+}
+
+test("core stays free of React, and the library free of the capture engine and Capture Studio", async () => {
+  const core = await bundled("core/index.ts");
+  assert.deepEqual([...new Set(core.packages)], ["zod"]);
+  assert.deepEqual(core.files.filter((file) => !file.startsWith("core/")), []);
+  const library = await bundled("library/index.ts");
+  assert.deepEqual(library.packages.filter((name) => name.startsWith("@rrweb/")), []);
+  assert.deepEqual(library.files.filter((file) => file.startsWith("browser-capture")), []);
+});
+
+test("the offline capture player carries no application player, stores or manifest schema", async () => {
+  const { files } = await bundled("apps/capture-player/main.tsx");
+  assert.ok(files.includes("browser-capture-studio/player.tsx"));
+  assert.deepEqual(files.filter((file) => /^(player|library|studio|recording)\/|^core\/schema\.ts$|^shared\/storage\.ts$/.test(file)), []);
 });

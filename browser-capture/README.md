@@ -110,6 +110,39 @@ preceding snapshot plus mutations. `variable`, `condition`, `nextStepId`,
 example. The optional services record holds JSON fixtures and collections for
 an owned app. Only the separate local archive can contain executable files.
 
+## Progress and completion
+
+`browserCaptureLesson(capture)` returns the shared `TutorialLesson` view: ID,
+title, a revision derived from the published step IDs, the starting step, and the
+published steps. Disabled steps are left out and screenshots carry published
+pixels only. The [lesson library](../library/README.md#captured-websites) lists it.
+
+`BrowserCapturePlayer` takes the same optional inputs as `TutorialPlayer`:
+
+- `mode`: `practice` (default) or `autoplay` to open in Watch;
+- `progressStore`: a `createTutorialProgressStore(...)`. An interrupted Practice
+  run is saved under the capture's ID by step ID and revision, and the player
+  opens there next time. **Reset** starts over. Resetting or finishing clears it;
+- `onStepChange(step, index)`: each step shown, as a `TutorialLessonStep`;
+- `onComplete(mode)`: `autoplay` when Watch moved the lesson through any step of
+  the run, otherwise `practice`. Pass it to a completion store's `mark`.
+
+Nothing is stored without a `progressStore`, and exported offline files have none.
+
+Only the position is saved, never what the learner typed or chose. The recorded
+screens rebuild themselves, so most lessons reopen at the step reached; a field
+filled in earlier shows its recorded value. When a step stores an answer (or adds
+a record to a simulated list) that **another** step uses in a condition, binding
+or rule, later steps would be wrong without it. The player then keeps the last
+position from before that answer was given, normally the question itself, and
+reopens there. If an edited lesson makes a saved position unusable, the run
+starts at the beginning. Following a branch is safe: only steps that can come
+before the saved one are considered.
+
+`initialStepId` opens a given step and ignores a saved one. The store is fixed
+when the player mounts; change the player's `key` for another learner or lesson.
+`ScreenshotWalkthroughPlayer` keeps no progress: its files carry no lesson ID.
+
 ## Isolation and privacy
 
 Replay takes place inside an outer iframe with `sandbox="allow-same-origin"` and

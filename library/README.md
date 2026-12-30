@@ -7,7 +7,7 @@ duration/level labels, progress badges, and Practice/Watch controls.
 
 The caller owns the catalog, section IDs/order, introductory copy, routing,
 storage scope, optional menus and export environment. Sections can represent any
-course categories; they do not need to match manifest v1's track enum.
+course categories; they do not need to match the manifest's `track`.
 
 ```tsx
 import { TutorialLibrary, TutorialLibraryProgress } from "tourkit/library";
@@ -45,6 +45,34 @@ inside the consumer's environment, or a menu owned by a different application.
 `tutorialLibraryExportGroups(sections)` preserves the same grouping for
 `TutorialBulkExport`. This keeps export capability optional.
 
+## Captured websites
+
+A section can list recorded websites with application lessons. Build an entry
+with `capturedLessonSummary(browserCaptureLesson(capture), details)`, where
+`details` holds what a recording does not: `description`, `setup`, `level`,
+`estimatedMinutes` and `prerequisites`. The result is plain data with
+`kind: "capture"`, the capture's `id`, `title`, `revision` and `stepCount`; a host
+can generate it at build time and fetch the package when the lesson opens.
+
+Type the section as
+`TutorialLibrarySection<TutorialManifest | CapturedLessonSummary>` (or with
+`TutorialLessonSummary`). Callbacks then receive that union, and
+`isCapturedLesson(lesson)` tells the two apart. A captured lesson has no launch
+path, chapters, track or manifest, so:
+
+- `launchHref`/`onLaunch` must send it to a page that mounts
+  `BrowserCapturePlayer` with that package and mode;
+- `renderMenu` must return its own menu or nothing: `TutorialCardMenu` accepts
+  application lessons only, which TypeScript enforces;
+- `tutorialLibraryExportGroups` leaves captures out, and omits a section that
+  lists nothing else. Capture Studio exports them;
+- choosing an application page in the systems filter hides captures. The
+  lesson-type filter gains **Captured website** when the catalog has any.
+
+Search, roles, status, counts, prerequisites and suggestions treat both the
+same. Status is keyed by ID, so a capture must not share an ID with a manifest.
+Sections that list only manifests or summaries keep their types and behavior.
+
 ## Live status
 
 `statuses` is a read-only record keyed by tutorial ID, with optional
@@ -69,4 +97,5 @@ tabs and fixture links. This directory has no application imports.
 
 `library.test.tsx` covers unrelated warehouse and observatory collections,
 same-length catalog changes, persistence-source changes, live writes, export
-grouping, filtering, prerequisites, menus and launch callbacks/links.
+grouping, filtering, prerequisites, menus, launch callbacks/links and captured
+lessons in mixed sections.

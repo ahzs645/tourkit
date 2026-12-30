@@ -7,7 +7,10 @@ import { TutorialLibrary } from "./tutorial-library";
 import { TutorialLibraryProgress } from "./progress";
 import { createTutorialLibraryStatusSource, useTutorialLibraryStatuses } from "./status-source";
 import { createTutorialCompletionStore } from "../player/completion-store";
-import { filterTutorialLibrarySections, tutorialLessonSummary, tutorialLibraryExportGroups, tutorialLibrarySummary, tutorialStatusKind, tutorialsInSections, type TutorialLibrarySection } from "./model";
+import { TutorialCardMenu } from "../components/tutorial-card-menu";
+import type { TutorialLesson } from "../core/lesson";
+import type { TutorialManifest } from "../core/schema";
+import { capturedLessonSummary, filterTutorialLibrarySections, isCapturedLesson, tutorialLessonSummary, tutorialLibraryExportGroups, tutorialLibrarySummary, tutorialMatchesQuery, tutorialStatusKind, tutorialsInSections, type CapturedLessonSummary, type TutorialLibrarySection } from "./model";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -190,4 +193,69 @@ it("filters by role, application path and task group together", () => {
   for (const key of Object.keys(filter)) {
     expect(filterTutorialLibrarySections(sections, {}, { ...filter, [key]: "wrong" })).toHaveLength(0);
   }
+});
+
+describe("captured lessons beside application lessons", () => {
+  const view: TutorialLesson<"capture"> = {
+    kind: "capture", id: "supplier-site", title: "Order from the supplier", revision: "steps-2-x", startStepId: "open",
+    steps: [{ id: "open", title: "Open", instructions: "Open it.", completion: "outcome" }, { id: "send", title: "Send", instructions: "Send it.", completion: "outcome" }],
+  };
+  const captured = capturedLessonSummary(view, { description: "Uses the supplier's own website.", setup: inventory.setup });
+  const sections: readonly TutorialLibrarySection<TutorialManifest | CapturedLessonSummary>[] = [
+    { id: "mixed", title: "Purchasing", tutorials: [inventory, captured] },
+    { id: "websites", title: "Websites", tutorials: [captured] },
+    { id: "empty", title: "Empty", tutorials: [] },
+  ];
+
+  it("summarises a capture as plain data and filters, counts and suggests it like any lesson", () => {
+    expect(JSON.parse(JSON.stringify(captured))).toEqual({
+      kind: "capture", id: "supplier-site", title: "Order from the supplier", description: "Uses the supplier's own website.",
+      setup: inventory.setup, revision: "steps-2-x", stepCount: 2,
+    });
+    expect([inventory, tutorialLessonSummary(inventory), captured].map(isCapturedLesson)).toEqual([false, false, true]);
+    const shown = (filter: Parameters<typeof filterTutorialLibrarySections>[2], statuses = {}) =>
+      filterTutorialLibrarySections(sections, statuses, { sectionId: "mixed", ...filter }).flatMap((section) => section.shown.map((entry) => entry.id));
+    expect(shown({})).toEqual([inventory.id, captured.id]);
+    expect(shown({ lessonKind: "capture" })).toEqual([captured.id]);
+    expect(shown({ lessonKind: "task" })).toEqual([inventory.id, captured.id]);
+    expect(shown({ role: "Storekeepers", query: "supplier's own" })).toEqual([captured.id]);
+    // It runs on no application page.
+    expect(shown({ system: "/training" })).toEqual([inventory.id]);
+    expect(shown({ status: "in-progress" }, { [captured.id]: { inProgressStep: 2 } })).toEqual([captured.id]);
+    expect(tutorialMatchesQuery(captured, "undefined")).toBe(false);
+    const unique = tutorialsInSections(sections);
+    expect(tutorialLibrarySummary(unique, { [inventory.id]: { completedAt: 1 } })).toMatchObject({ total: 2, completedCount: 1, suggested: captured });
+  });
+
+  it("keeps captures out of application export and menus", () => {
+    expect(tutorialLibraryExportGroups(sections)).toEqual([
+      { id: "mixed", title: "Purchasing", tutorials: [inventory] }, { id: "empty", title: "Empty", tutorials: [] },
+    ]);
+    // @ts-expect-error The application menu needs a launch path and a manifest.
+    void (() => <TutorialCardMenu tutorial={captured} onNotice={() => {}} />);
+    // @ts-expect-error A library that lists only manifests cannot be given a capture.
+    void (() => <TutorialLibrary<TutorialManifest> sections={sections} onLaunch={() => {}} />);
+  });
+
+  it("shows captured lessons in both layouts and hands them to the host's callbacks", async () => {
+    const host = document.createElement("div"); document.body.append(host);
+    const root = createRoot(host);
+    const launched: unknown[] = [];
+    const render = (layout: "cards" | "rows") => root.render(<TutorialLibrary sections={[sections[0]]} layout={layout} statuses={{ [captured.id]: { inProgressStep: 2 } }}
+      onLaunch={(entry, mode) => launched.push([isCapturedLesson(entry) ? entry.revision : entry.launch.path, mode])}
+      renderMenu={(entry) => isCapturedLesson(entry) ? null : <button type="button">Menu</button>} />);
+    try {
+      for (const layout of ["cards", "rows"] as const) {
+        await act(async () => render(layout));
+        const card = host.querySelector('[data-tutorial-card="supplier-site"]')!;
+        expect(card.textContent).toContain("Captured website");
+        expect(card.textContent).toContain("Step 2 of 2");
+        expect(card.textContent).not.toMatch(/undefined|NaN|chapter| min/);
+        expect(card.textContent).not.toContain("Menu");
+        expect(host.querySelector(`[data-tutorial-card="${inventory.id}"]`)!.textContent).toMatch(/7 min.*Beginner/);
+        await act(async () => Array.from(card.querySelectorAll("button")).find((button) => button.textContent === "Continue")!.click());
+      }
+      expect(launched).toEqual([["steps-2-x", "practice"], ["steps-2-x", "practice"]]);
+    } finally { await act(async () => root.unmount()); host.remove(); }
+  });
 });

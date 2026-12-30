@@ -1,4 +1,8 @@
+import type { TutorialLesson } from "./lesson";
 import type { TutorialManifest } from "./schema";
+
+/** A lesson a position is resolved against: a manifest, or any object with its chapters and optional revision, or the shared `TutorialLesson` view of either format. */
+export type TutorialProgressLesson = (Pick<TutorialManifest, "chapters"> & { revision?: string }) | Pick<TutorialLesson, "steps" | "revision">;
 
 /**
  * A lesson revision identifies the ordered steps that saved progress refers
@@ -8,8 +12,9 @@ import type { TutorialManifest } from "./schema";
  * removing or reordering a step produces a new revision while editing text
  * does not.
  */
-export function tutorialLessonStepIds(manifest: Pick<TutorialManifest, "chapters">): string[] {
-  return manifest.chapters.flatMap((chapter) => chapter.steps.map((step) => step.id));
+export function tutorialLessonStepIds(lesson: Pick<TutorialManifest, "chapters"> | Pick<TutorialLesson, "steps">): string[] {
+  const steps: readonly { id: string }[] = "chapters" in lesson ? lesson.chapters.flatMap((chapter) => chapter.steps) : lesson.steps;
+  return steps.map((step) => step.id);
 }
 
 /** Prefix of a revision derived from step IDs, distinguishing it from an authored one. */
@@ -33,6 +38,32 @@ export function deriveTutorialLessonRevision(stepIds: readonly string[]): string
 }
 
 /** The authored revision when present, otherwise one derived from the ordered step IDs. */
-export function tutorialLessonRevision(manifest: Pick<TutorialManifest, "chapters"> & { revision?: string }): string {
-  return manifest.revision ?? deriveTutorialLessonRevision(tutorialLessonStepIds(manifest));
+export function tutorialLessonRevision(lesson: TutorialProgressLesson): string {
+  return lesson.revision ?? deriveTutorialLessonRevision(tutorialLessonStepIds(lesson));
+}
+
+/** A place in a lesson that survives later revisions of it. */
+export interface TutorialProgressPosition {
+  /** Stable ID of the step reached. */
+  stepId: string;
+  /** Revision of the lesson the position was saved against (`tutorialLessonRevision`). */
+  revision: string;
+  /** 0-based position of `stepId` in that revision. Display only; resuming uses the ID. */
+  stepIndex: number;
+  /** IDs of the steps before `stepId` in that revision, in lesson order: the fallback when `stepId` is removed. */
+  previousStepIds: string[];
+}
+
+/** The position of `stepIndex` in `lesson`, ready to save. */
+export function tutorialProgressPosition(lesson: TutorialProgressLesson, stepIndex: number): TutorialProgressPosition {
+  const stepIds = tutorialLessonStepIds(lesson);
+  if (!Number.isInteger(stepIndex) || stepIndex < 0 || stepIndex >= stepIds.length) {
+    throw new RangeError(`Step ${stepIndex} is not in this lesson.`);
+  }
+  return {
+    stepId: stepIds[stepIndex],
+    revision: tutorialLessonRevision(lesson),
+    stepIndex,
+    previousStepIds: stepIds.slice(0, stepIndex),
+  };
 }
