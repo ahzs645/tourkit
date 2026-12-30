@@ -94,7 +94,7 @@ export function TutorialExportDialog({ source, onClose }: { source: TutorialExpo
       {previewVisible && prepared && <div className="min-w-0 space-y-2">
         <p className="text-xs text-slate-500">This is the generated PDF. Download uses the same file until you change a setting.</p>
         <iframe title="PDF export preview" src={prepared.url} className="h-[65vh] w-full rounded-lg border border-slate-200 bg-slate-100" />
-        <a href={prepared.url} target="_blank" rel="noopener noreferrer" className="text-sm text-sky-700 underline">Open PDF preview in a new tab</a>
+        <a href={prepared.url} target="_blank" rel="noopener noreferrer" className="text-sm text-brand-700 underline">Open PDF preview in a new tab</a>
       </div>}
     </Modal.Body>
     <Modal.Footer>

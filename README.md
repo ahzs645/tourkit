@@ -590,7 +590,9 @@ and component CSS. A source consumer that already owns Tailwind v4 preflight can
 instead import `ui/theme.css` after Tailwind, add the Tourkit source to
 Tailwind's `@source` list and support CSS-module imports for shared controls.
 Source player imports include Driver's CSS. The theme uses a `.dark` ancestor
-for dark mode.
+for dark mode. Capture Studio follows the same class; a recording keeps the
+colours it was captured with. The standalone Studio and the extension set the
+class from the system's colour scheme.
 
 | Example | Build command | Output |
 | --- | --- | --- |

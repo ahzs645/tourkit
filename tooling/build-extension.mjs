@@ -2,7 +2,7 @@ import { build } from "esbuild";
 import { mkdir, rm, writeFile, copyFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { buildCaptureStudio } from "./build-capture-studio.mjs";
+import { buildCaptureStudio, bundleStudioPage } from "./build-capture-studio.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const advanced = process.argv.includes("--advanced");
@@ -14,14 +14,14 @@ await build({ ...shared, entryPoints: ["apps/recorder-extension/background.ts"],
 await build({ ...shared, entryPoints: ["apps/recorder-extension/content.ts"], outfile: path.join(output, "content.js"), format: "iife" });
 await build({ ...shared, entryPoints: ["apps/recorder-extension/ui.ts"], outfile: path.join(output, "ui.js"), format: "esm" });
 await buildCaptureStudio(path.join(output, "studio"));
-await build({ ...shared, entryPoints: ["apps/recorder-extension/studio.ts"], outfile: path.join(output, "studio.js"), format: "esm", define: { "process.env.NODE_ENV": '"production"' } });
+await bundleStudioPage("apps/recorder-extension/studio.ts", output, "studio", { format: "esm", target: shared.target, legalComments: shared.legalComments });
 // The Studio's standalone export fetches this static, packaged runtime. It is
 // bundled at build time; no recorder/player code is downloaded from a CDN.
 await copyFile(path.join(output, "studio", "player-runtime.json"), path.join(output, "player-runtime.json"));
-await copyFile(path.join(root, "apps/recorder-extension/ui.css"), path.join(output, "ui.css"));
-const html = (title, body, script, css) => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="${css}"></head><body ${body}><main id="app"></main><script type="module" src="${script}"></script></body></html>\n`;
-await writeFile(path.join(output, "popup.html"), html("Tourkit recorder", 'data-view="popup"', "ui.js", "ui.css"));
-await writeFile(path.join(output, "dashboard.html"), html("Tourkit recordings", 'data-view="dashboard"', "ui.js", "ui.css"));
+await build({ ...shared, entryPoints: ["apps/recorder-extension/ui.css"], outfile: path.join(output, "ui.css") });
+const html = (title, body, script, css) => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${title}</title><link rel="stylesheet" href="${css}"></head><body ${body}><main id="app"></main><script type="module" src="${script}"></script></body></html>\n`;
+await writeFile(path.join(output, "popup.html"), html("Tourkit recorder", 'class="tourkit-root" data-view="popup"', "ui.js", "ui.css"));
+await writeFile(path.join(output, "dashboard.html"), html("Tourkit recordings", 'class="tourkit-root" data-view="dashboard"', "ui.js", "ui.css"));
 await writeFile(path.join(output, "studio.html"), html("Tourkit Capture Studio", 'style="margin:0"', "studio.js", "studio.css"));
 const manifest = {
   manifest_version: 3, name: advanced ? "Tourkit Recorder · Local demos" : "Tourkit Recorder", version: "0.3.0", minimum_chrome_version: "120",

@@ -4,10 +4,9 @@ import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { compile, optimize } from "@tailwindcss/node";
-import { Scanner } from "@tailwindcss/oxide";
 import ts from "typescript";
 import { tourkitBoundaryIssues } from "./boundaries.mjs";
+import { compileTailwind } from "./tailwind.mjs";
 import { verifyDocumentKit, verifyTutorialVendor, writeDocumentKitNotices } from "./verify-vendor.mjs";
 
 const directory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,8 +47,7 @@ async function scan(folder) {
   }
 }
 await scan(directory);
-const compiler = await compile('@import "tailwindcss" source(none);@import "./ui/theme.css";', { base: directory, onDependency() {} });
-const css = optimize(compiler.build(new Scanner({}).scanFiles(sources)), { file: "styles.css" }).code;
+const css = await compileTailwind(sources);
 const componentStyles = result.outputFiles.filter((file) => file.path.endsWith(".css")).map((file) => file.text).join("\n");
 await writeFile(path.join(output, "styles.css"), `${css}\n${componentStyles}`);
 await writeFile(path.join(output, "build-manifest.json"), JSON.stringify({ entries: Object.keys(entryPoints), inputs: Object.keys(result.metafile.inputs), applicationImports: [] }, null, 2));

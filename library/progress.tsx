@@ -25,7 +25,7 @@ export function TutorialLibraryProgress<T extends TutorialLibraryEntry = Tutoria
   if (variant === "compact") return (
     <div className="mt-2 flex flex-wrap items-center justify-between gap-4" aria-label={label}>
       <div className="flex items-center gap-3 text-sm text-slate-500"><span>{completedCount} of {total} completed</span>{progress}</div>
-      {suggested ? <TutorialLaunchControl {...launch} tutorial={suggested} mode="practice" className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">{inProgress ? "Continue" : completedCount ? "Next lesson" : startLabel}</TutorialLaunchControl> : null}
+      {suggested ? <TutorialLaunchControl {...launch} tutorial={suggested} mode="practice" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">{inProgress ? "Continue" : completedCount ? "Next lesson" : startLabel}</TutorialLaunchControl> : null}
     </div>
   );
   return (
@@ -34,7 +34,7 @@ export function TutorialLibraryProgress<T extends TutorialLibraryEntry = Tutoria
       <p className="mt-2 text-2xl font-semibold">{completedCount}<span className="text-base font-normal text-slate-500"> of {total} completed</span></p>
       {progress}
       {suggested ? (
-        <TutorialLaunchControl {...launch} tutorial={suggested} mode="practice" className="mt-4 flex w-full items-center justify-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">
+        <TutorialLaunchControl {...launch} tutorial={suggested} mode="practice" className="mt-4 flex w-full items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
           {inProgress ? `Continue: ${suggested.title}` : completedCount ? `Next: ${suggested.title}` : startLabel}
         </TutorialLaunchControl>
       ) : total > 0 ? <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-300"><CircleCheck className="h-4 w-4" aria-hidden="true" />You have finished every tutorial.</p> : null}

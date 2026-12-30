@@ -47,7 +47,7 @@ export function TutorialExportSettings({ format, onFormatChange, options, onOpti
                 onClick={() => onFormatChange(item.id)}
                 className={cn(CONTROL_FOCUS, "flex min-w-0 flex-col rounded-lg border px-3 py-1.5 text-left text-sm transition-colors disabled:opacity-60",
                   selected
-                    ? "border-sky-500 bg-sky-50 font-semibold text-sky-900 ring-1 ring-sky-500 dark:border-sky-400 dark:bg-sky-500/15 dark:text-sky-100 dark:ring-sky-400"
+                    ? "border-brand-500 bg-brand-50 font-semibold text-brand-900 ring-1 ring-brand-500 dark:border-brand-400 dark:bg-brand-500/15 dark:text-brand-100 dark:ring-brand-400"
                     : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800")}>
                 <span className="truncate">{item.label}</span>
                 <span className="truncate text-[11px] font-normal text-slate-500 dark:text-slate-400">{item.extension}</span>

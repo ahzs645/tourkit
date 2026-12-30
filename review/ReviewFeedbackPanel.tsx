@@ -99,7 +99,7 @@ export function ReviewFeedbackPanel({
         <button type="button" onClick={onEditIdentity} className={clsx("flex w-full items-center gap-2 rounded-lg px-1 py-1 text-left hover:bg-slate-50 dark:hover:bg-slate-800", CONTROL_FOCUS)}>
           <UserRound className="h-4 w-4 text-slate-500" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">You: <b>{personLabel(me)}</b></span>
-          <span className="text-xs text-sky-700 dark:text-sky-300">Edit</span>
+          <span className="text-xs text-brand-700 dark:text-brand-300">Edit</span>
         </button>
         <div className="flex items-center justify-between gap-2">
           <span>Round <b>{round.number}</b>{round.reviewer ? ` · ${personLabel(round.reviewer)}` : ""}</span>

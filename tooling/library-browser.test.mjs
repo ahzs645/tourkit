@@ -149,7 +149,7 @@ test("a captured website is listed, practised, resumed and completed beside appl
   await captured.getByRole("button", { name: "Create project", exact: true }).click();
   await heading("You are ready to go").waitFor();
   await expect(progress).toHaveAttribute("aria-valuenow", "0");
-  await lesson.getByRole("button", { name: "Finish", exact: true }).click();
+  await lesson.getByRole("button", { name: "Finish tutorial", exact: true }).click();
   await expect(card).toContainText("Completed");
   await expect(card.locator("[data-completed-modes]")).toHaveAttribute("data-completed-modes", "practice");
 
@@ -160,7 +160,7 @@ test("a captured website is listed, practised, resumed and completed beside appl
 
   // Watch starts at the beginning, plays by itself and keeps the Practice credit.
   await card.getByRole("button", { name: "Watch", exact: true }).click();
-  await lesson.getByRole("button", { name: "Pause demonstration", exact: true }).waitFor();
+  await lesson.getByRole("button", { name: "Pause tutorial", exact: true }).waitFor();
   await heading("Start a new project").waitFor();
   await expect(card.locator("[data-completed-modes]")).toHaveAttribute("data-completed-modes", "practice autoplay", { timeout: 30_000 });
   await page.getByRole("button", { name: "Back to the library", exact: true }).click();

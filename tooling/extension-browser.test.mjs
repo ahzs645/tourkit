@@ -222,7 +222,7 @@ test("MV3 recorder captures, recovers and opens an editable portable website in 
   assert.ok(!serialized.includes('"syntheticDataOnly":true'));
   await studio.getByRole("button", { name: "More export options" }).click();
   const interactive = studio.waitForEvent("download");
-  await studio.getByRole("button", { name: "Interactive HTML", exact: true }).click();
+  await studio.getByRole("menuitem", { name: "Interactive HTML", exact: true }).click();
   const lessonPath = path.join(evidence, "project.html");
   await (await interactive).saveAs(lessonPath);
   // Exercise the actual extension's timestamps in a fresh, offline learner.

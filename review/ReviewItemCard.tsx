@@ -92,7 +92,7 @@ export function ReviewItemCard({
         <Button size="sm" variant="ghost" iconOnly aria-label="Close" leftIcon={<X className="h-4 w-4" />} onClick={onClose} />
       </div>
 
-      <p className="flex items-center gap-1.5 rounded-md bg-sky-50 px-2 py-1 text-xs text-sky-900 dark:bg-sky-500/10 dark:text-sky-100">
+      <p className="flex items-center gap-1.5 rounded-md bg-brand-50 px-2 py-1 text-xs text-brand-900 dark:bg-brand-500/10 dark:text-brand-100">
         <span className="min-w-0 flex-1 truncate">
           {item.anchor.attribute ? <>Tied to <b>{item.anchor.fieldLabel || `a ${partLabel}`}</b></> : `Not tied to a ${partLabel}`}
         </span>

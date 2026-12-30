@@ -433,18 +433,18 @@ function ReviewFeedbackSession({ surface, fullscreen = false, offerFeedback = tr
             />
           ) : null}
           {picking && layout ? layout.pickable.map((box, index) => (
-            <div key={index} aria-hidden="true" className="absolute rounded-[3px] border border-dashed border-sky-400/60" style={{ ...NO_POINTER, left: box.x - 2, top: box.y - 2, width: box.w + 4, height: box.h + 4 }} />
+            <div key={index} aria-hidden="true" className="absolute rounded-[3px] border border-dashed border-brand-400/60" style={{ ...NO_POINTER, left: box.x - 2, top: box.y - 2, width: box.w + 4, height: box.h + 4 }} />
           )) : null}
           {picking && hover ? (
-            <div aria-hidden="true" data-testid="review-pick-box" className={clsx("absolute rounded-[4px] border-2", hover.near ? "border-dashed border-sky-500 bg-sky-500/5" : "border-sky-500 bg-sky-500/10")} style={{ ...NO_POINTER, left: hover.x - 3, top: hover.y - 3, width: hover.w + 6, height: hover.h + 6 }}>
-              <span className="absolute -top-6 left-0 max-w-[320px] truncate rounded-md bg-sky-600 px-1.5 py-0.5 text-[11px] font-medium text-white shadow">
+            <div aria-hidden="true" data-testid="review-pick-box" className={clsx("absolute rounded-[4px] border-2", hover.near ? "border-dashed border-brand-500 bg-brand-500/5" : "border-brand-500 bg-brand-500/10")} style={{ ...NO_POINTER, left: hover.x - 3, top: hover.y - 3, width: hover.w + 6, height: hover.h + 6 }}>
+              <span className="absolute -top-6 left-0 max-w-[320px] truncate rounded-md bg-brand-600 px-1.5 py-0.5 text-[11px] font-medium text-white shadow">
                 {tool === "comment" ? "Comment on" : tool === "sticky" ? "Note on" : "Attach to"} “{hover.label}”{hover.near ? " (nearest)" : ""}
               </span>
             </div>
           ) : null}
           {selectedId && !picking && layout?.anchors.get(selectedId) ? (() => {
             const box = layout.anchors.get(selectedId)!;
-            return <div aria-hidden="true" data-testid="review-tied-box" className="absolute rounded-[4px] border-2 border-dashed border-sky-500" style={{ ...NO_POINTER, left: box.x - 3, top: box.y - 3, width: box.w + 6, height: box.h + 6 }} />;
+            return <div aria-hidden="true" data-testid="review-tied-box" className="absolute rounded-[4px] border-2 border-dashed border-brand-500" style={{ ...NO_POINTER, left: box.x - 3, top: box.y - 3, width: box.w + 6, height: box.h + 6 }} />;
           })() : null}
           <svg className="absolute inset-0 h-full w-full overflow-visible" style={NO_POINTER}>
             {placed.filter(({ item }) => item.kind === "drawing" && item.points?.length).map(({ item, x, y }) => (
@@ -472,7 +472,7 @@ function ReviewFeedbackSession({ surface, fullscreen = false, offerFeedback = tr
                 key={item.id}
                 type="button"
                 onClick={() => setSelectedId(item.id)}
-                className={clsx("pointer-events-auto absolute w-40 rounded-sm border border-amber-500 bg-amber-200 p-1.5 text-left text-[11px] leading-snug text-amber-950 shadow-md", item.round !== round && "opacity-70", item.id === selectedId && "ring-2 ring-sky-500", CONTROL_FOCUS)}
+                className={clsx("pointer-events-auto absolute w-40 rounded-sm border border-amber-500 bg-amber-200 p-1.5 text-left text-[11px] leading-snug text-amber-950 shadow-md", item.round !== round && "opacity-70", item.id === selectedId && "ring-2 ring-brand-500", CONTROL_FOCUS)}
                 style={{ left: x, top: y }}
                 data-review-item={item.id}
               >
@@ -485,7 +485,7 @@ function ReviewFeedbackSession({ surface, fullscreen = false, offerFeedback = tr
                 type="button"
                 onClick={() => setSelectedId(item.id)}
                 aria-label={`Comment ${numbers.get(item.id)}${item.anchor.fieldLabel ? ` on ${item.anchor.fieldLabel}` : ""}`}
-                className={clsx("pointer-events-auto absolute flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white px-1 text-[10px] font-bold text-white shadow-md", item.status === "resolved" && "opacity-50", item.round !== round && "opacity-75", item.id === selectedId && "ring-2 ring-sky-500", CONTROL_FOCUS)}
+                className={clsx("pointer-events-auto absolute flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white px-1 text-[10px] font-bold text-white shadow-md", item.status === "resolved" && "opacity-50", item.round !== round && "opacity-75", item.id === selectedId && "ring-2 ring-brand-500", CONTROL_FOCUS)}
                 style={{ left: x, top: y, background: item.color }}
                 data-review-item={item.id}
               >
@@ -522,7 +522,7 @@ function ReviewFeedbackSession({ surface, fullscreen = false, offerFeedback = tr
       <div {...{ [REVIEW_OVERLAY_ATTRIBUTE]: "" }} className="absolute inset-x-0 bottom-3 z-[70] flex justify-center px-4" style={NO_POINTER}>
         {enabled ? (
           tool === "attach" ? (
-            <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-sky-300 bg-white/95 px-3 py-2 text-sm shadow-lg dark:border-sky-700 dark:bg-slate-900/95" role="status">
+            <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-brand-300 bg-white/95 px-3 py-2 text-sm shadow-lg dark:border-brand-700 dark:bg-slate-900/95" role="status">
               Click the {labels(surface.kind).one} this belongs to.
               <Button size="sm" variant="ghost" onClick={() => { setTool("interact"); setAttachingId(null); setHover(null); }}>Cancel</Button>
             </div>
@@ -535,7 +535,7 @@ function ReviewFeedbackSession({ surface, fullscreen = false, offerFeedback = tr
                 title={hint}
                 aria-pressed={tool === id}
                 onClick={() => setTool(id)}
-                className={clsx("inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium", tool === id ? "bg-sky-600 text-white" : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800", CONTROL_FOCUS)}
+                className={clsx("inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium", tool === id ? "bg-brand-600 text-white" : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800", CONTROL_FOCUS)}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 {label}
