@@ -6,12 +6,12 @@ import { TUTORIAL_SETUP_KINDS } from "../components/tutorial-setup";
 import { BuilderSelect } from "../ui/builder-select";
 import { CONTROL_FOCUS } from "../ui/control-styles";
 import { SearchInput } from "../ui/search-input";
-import { TutorialLessonCard, TutorialLessonRow, type TutorialLibraryLaunch, type TutorialLibraryMenu } from "./lesson";
-import { EMPTY_TUTORIAL_LIBRARY_STATUSES, TUTORIAL_LIBRARY_STATUS_FILTERS, filterTutorialLibrarySections, tutorialRoles, tutorialsInSections, tutorialStatusKind,
-  type TutorialLibraryLesson, type TutorialLibrarySection, type TutorialLibraryStatuses, type TutorialLibraryStatusFilter } from "./model";
+import { CAPTURED_LESSON_LABEL, TutorialLessonCard, TutorialLessonRow, type TutorialLibraryLaunch, type TutorialLibraryMenu } from "./lesson";
+import { EMPTY_TUTORIAL_LIBRARY_STATUSES, TUTORIAL_LIBRARY_STATUS_FILTERS, filterTutorialLibrarySections, isCapturedLesson, tutorialLaunchPath, tutorialRoles, tutorialsInSections, tutorialStatusKind,
+  type TutorialLibraryEntry, type TutorialLibrarySection, type TutorialLibraryStatuses, type TutorialLibraryStatusFilter } from "./model";
 
-/** Sections may list full manifests or lesson summaries (`tutorialLessonSummary`); the callbacks receive the same type. */
-export type TutorialLibraryProps<T extends TutorialLibraryLesson = TutorialManifest> = TutorialLibraryLaunch<T> & {
+/** Sections may list manifests, their summaries (`tutorialLessonSummary`) and captured lessons (`capturedLessonSummary`); the callbacks receive the same type. */
+export type TutorialLibraryProps<T extends TutorialLibraryEntry = TutorialManifest> = TutorialLibraryLaunch<T> & {
   sections: readonly TutorialLibrarySection<T>[];
   statuses?: TutorialLibraryStatuses;
   layout?: "cards" | "rows";
@@ -32,7 +32,7 @@ export type TutorialLibraryProps<T extends TutorialLibraryLesson = TutorialManif
 };
 
 /** Published-lesson browsing. Catalogs, routes, storage and export menus are supplied by the host. */
-export function TutorialLibrary<T extends TutorialLibraryLesson = TutorialManifest>({
+export function TutorialLibrary<T extends TutorialLibraryEntry = TutorialManifest>({
   sections, statuses = EMPTY_TUTORIAL_LIBRARY_STATUSES, layout = "cards", showSearch = true, searchLabel = "Search tutorials",
   showLessonTypeFilter = true, showSectionNavigation = layout === "rows", numberLessons = false, prerequisitesOf,
   renderBadge, renderMenu, onNotice, emptyMessage = "There are no tutorials yet.", noMatchesMessage = "No tutorials match.",
@@ -51,11 +51,13 @@ export function TutorialLibrary<T extends TutorialLibraryLesson = TutorialManife
       options={[{ value: "*", label: "All " + label }, ...Array.from(choices, ([value, title]) => ({ value, label: title }))]}
       onChange={v => setFacets(previous => ({ ...previous, [key]: v === "*" ? "" : v }))} /> : null;
   const roles = new Map(all.flatMap(tutorialRoles).map(role => [role, role]));
-  const systems = new Map(all.map(t => [t.launch.path, t.launch.path.split("/").filter(Boolean).pop()?.replaceAll("-", " ") || "Home"]));
+  const systems = new Map(all.map(tutorialLaunchPath).filter(path => path !== undefined).map(path => [path, path.split("/").filter(Boolean).pop()?.replaceAll("-", " ") || "Home"]));
+  const hasCaptures = all.some(isCapturedLesson);
+  const shownKind = lessonKind === "capture" && !hasCaptures ? "all" : lessonKind;
   const shown = filterTutorialLibrarySections(sections, statuses, { status,
     role: showSearch && roles.size > 1 && roles.has(facets.role) ? facets.role : "",
     system: showSearch && systems.size > 1 && systems.has(facets.system) ? facets.system : "",
-    sectionId: showSearch && sections.length > 1 && sections.some(s => s.id === facets.sectionId) ? facets.sectionId : "", query: showSearch ? query : "", lessonKind: showLessonTypeFilter ? lessonKind : "all" });
+    sectionId: showSearch && sections.length > 1 && sections.some(s => s.id === facets.sectionId) ? facets.sectionId : "", query: showSearch ? query : "", lessonKind: showLessonTypeFilter ? shownKind : "all" });
   const titles = new Map(all.map((tutorial) => [tutorial.id, tutorial.title]));
   const positions = new Map(all.map((tutorial, index) => [tutorial.id, index + 1]));
   const reportNotice = (message: string) => { setNotice(message); onNotice?.(message); };
@@ -82,8 +84,8 @@ export function TutorialLibrary<T extends TutorialLibraryLesson = TutorialManife
       {filtersFor("role", "roles", roles)}
       {filtersFor("system", "systems", systems)}
       {filtersFor("sectionId", "task groups", new Map(sections.map(s => [s.id, s.title])))}
-      {showLessonTypeFilter ? <BuilderSelect aria-label="Filter tutorials by lesson type" value={lessonKind} onChange={setLessonKind}
-        options={[{ value: "all", label: "All lesson types" }, ...Object.entries(TUTORIAL_SETUP_KINDS).map(([value, label]) => ({ value, label }))]} /> : null}
+      {showLessonTypeFilter ? <BuilderSelect aria-label="Filter tutorials by lesson type" value={shownKind} onChange={setLessonKind}
+        options={[{ value: "all", label: "All lesson types" }, ...Object.entries(TUTORIAL_SETUP_KINDS).map(([value, label]) => ({ value, label })), ...(hasCaptures ? [{ value: "capture", label: CAPTURED_LESSON_LABEL }] : [])]} /> : null}
       <div role="group" aria-label="Filter tutorials by status" className="flex flex-wrap gap-1.5">
         {TUTORIAL_LIBRARY_STATUS_FILTERS.map((option) => {
           const active = option.id === status;
@@ -116,7 +118,7 @@ export function TutorialLibrary<T extends TutorialLibraryLesson = TutorialManife
             const Lesson = layout === "rows" ? TutorialLessonRow : TutorialLessonCard;
             const lessons = section.shown.map((tutorial) => (
               <Lesson key={tutorial.id} {...launch} tutorial={tutorial} status={statuses[tutorial.id]} renderMenu={renderMenu} onNotice={reportNotice}
-                prerequisites={prerequisitesOf ? prerequisitesOf(tutorial) : tutorial.prerequisites.map((id) => titles.get(id) ?? id)}
+                prerequisites={prerequisitesOf ? prerequisitesOf(tutorial) : (tutorial.prerequisites ?? []).map((id) => titles.get(id) ?? id)}
                 badge={renderBadge ? renderBadge(tutorial) : numberLessons ? <span aria-label={`Step ${positions.get(tutorial.id)} of the learning path`} className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{positions.get(tutorial.id)}</span> : null} />
             ));
             return (
