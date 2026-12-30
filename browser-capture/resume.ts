@@ -21,8 +21,9 @@ export function canResumeCaptureAt(capture: BrowserCapturePackage, stepId: strin
   steps.forEach((step, index) => {
     if (step.disabled) return;
     for (const to of practiceRoutes(steps, index)) previous[to]!.push(index);
-    // A question that checks only its own answer asks for it again.
-    for (const name of variablesUsed(step)) if (step.variable !== name) readers.set(name, (readers.get(name) ?? new Set()).add(index));
+    // A question that checks its own answer asks for it again. Showing or calculating with it still needs the earlier one.
+    const asksAgain = step.condition?.variable === step.variable;
+    for (const name of variablesUsed(asksAgain ? { ...step, condition: undefined } : step)) readers.set(name, (readers.get(name) ?? new Set()).add(index));
     for (const name of collections(step, ["rows"])) listed.add(name);
   });
 

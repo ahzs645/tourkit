@@ -1,6 +1,6 @@
 import { installAdapters } from "./reconstruction/adapters";
 import { practiceState, commitRules, interpolate } from "./reconstruction/rules";
-import { destination, entryStep, fieldValue } from "./practice";
+import { destination, entryStep, fieldValue, practiceRoutes } from "./practice";
 import { controlSelector, resolveTarget, targetDetails } from "./targets";
 import { checkpointEvents, checkpointIndex } from "./checkpoint";
 import type { BrowserCaptureAction, BrowserCaptureEvent, BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget, BrowserCaptureTextEdit } from "./types";
@@ -414,10 +414,16 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     }
     if (route.message) options.onWarning?.(route.message);
   }
+  /** Where Back goes in a run that opened here: in Practice, only to a step that leads here. */
+  function stepBefore() {
+    const { steps } = capture;
+    if (autoAdvance && index === entryStep(capture)) return -1;
+    for (let at = index - 1; at >= 0; at--) if (!steps[at]!.disabled && (!autoAdvance || practiceRoutes(steps, at).includes(index))) return at;
+    return -1;
+  }
   function back() {
-    const prior = history.pop();
-    if (prior !== undefined) return go(prior);
-    for (let at = index - 1; at >= 0; at--) if (!capture.steps[at]!.disabled) { go(at); return; }
+    const prior = history.pop() ?? stepBefore();
+    if (prior >= 0) go(prior);
   }
   function retry() {
     const current = step();
@@ -544,7 +550,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   resize();
 
   return {
-    ready, seekStep, whenSettled: () => seekSettled, findText, next, back, retry, canGoBack: () => history.length > 0 || index > entryStep(capture), reset, getCurrentStep: step, getCurrentIndex: () => index, isComplete: () => complete,
+    ready, seekStep, whenSettled: () => seekSettled, findText, next, back, retry, canGoBack: () => history.length > 0 || (index > entryStep(capture) && stepBefore() >= 0), reset, getCurrentStep: step, getCurrentIndex: () => index, isComplete: () => complete,
     setAutoAdvance: (enabled) => { autoAdvance = enabled; },
     getTargetElement, getTargetRect: () => measureElement(getTargetElement()), getElementRect, getDocument, pickTarget,
     beginTargetPicking: (callback) => { pick = callback; }, endTargetPicking: () => { pick = undefined; },

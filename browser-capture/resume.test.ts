@@ -30,6 +30,10 @@ describe("resuming a captured lesson", () => {
     ])).toEqual(["file"]);
   });
 
+  it("does not open a question that also shows the answer an earlier step stored", () => {
+    expect(resumable([{ id: "first", variable: "name" }, { id: "second", variable: "name", ...shows("Hello {{name}}") }])).toEqual(["first"]);
+  });
+
   it("stops after a step that adds to a simulated list", () => {
     expect(resumable([
       { id: "add", rules: [{ kind: "put", collection: "orders", key: "1", value: "Paper" }] },

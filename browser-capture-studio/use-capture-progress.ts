@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { browserCaptureLesson } from "../browser-capture/lesson";
+import { namedRoutes } from "../browser-capture/practice";
 import { canResumeCaptureAt } from "../browser-capture/resume";
 import type { BrowserCapturePackage } from "../browser-capture/types";
 import type { TutorialLessonStep } from "../core/lesson";
@@ -29,6 +30,8 @@ export interface CaptureProgressOptions {
 export function captureResumeStepId(capture: BrowserCapturePackage, { mode, progressStore }: CaptureProgressOptions): string | undefined {
   if (!progressStore || mode === "autoplay") return undefined;
   const saved = progressStore.read(capture.id, "practice", browserCaptureLesson(capture));
+  // The step was removed. What comes before it in the list may be on a branch the learner never took.
+  if (saved?.resolution === "earlier-step" && capture.steps.some((step) => !step.disabled && namedRoutes(step).length)) return undefined;
   // Later edits may have made this step depend on an answer nobody has given yet.
   return saved && canResumeCaptureAt(capture, saved.stepId) ? saved.stepId : undefined;
 }
@@ -54,8 +57,8 @@ export function useCaptureProgress({ capture, stepIndex, watching, mode = "pract
     onStepChange?.(lesson.steps[index]!, index);
     if (!store || !run.current.stored || watching || run.current.watched) return;
     if (stepId === lesson.startStepId) store.clear(capture.id);
-    // Otherwise the last step that can be reopened stays saved.
-    else if (canResumeCaptureAt(capture, stepId!)) {
+    // Otherwise the last step that can be reopened stays saved. The store never resumes at the first listed step.
+    else if (index > 0 && canResumeCaptureAt(capture, stepId!)) {
       store.save(capture.id, { ...tutorialProgressPosition(lesson, index), mode: "practice", aliases: {}, savedAt: Date.now() });
     }
   });
@@ -63,10 +66,14 @@ export function useCaptureProgress({ capture, stepIndex, watching, mode = "pract
 
   return {
     completed() {
-      if (run.current.stored) store?.clear(capture.id);
-      onComplete?.(watching || run.current.watched ? "autoplay" : "practice");
+      const finished = watching || run.current.watched ? "autoplay" : "practice";
+      if (run.current.stored || finished === "practice") store?.clear(capture.id);
+      onComplete?.(finished);
     },
     /** Reset and "Practice again" begin a new Practice run. */
-    restarted() { run.current = { ...run.current, watched: false, stored: true }; },
+    restarted() {
+      store?.clear(capture.id);
+      run.current = { ...run.current, watched: false, stored: true };
+    },
   };
 }

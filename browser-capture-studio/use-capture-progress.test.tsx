@@ -71,6 +71,43 @@ describe("captured lesson progress", () => {
     expect(captureResumeStepId(branched, { progressStore })).toBeUndefined();
   });
 
+  it("clears an older record when a run opened in Watch is finished by hand or reset", async () => {
+    const interrupted = async () => { const run = await play({ progressStore }); await run.show(2); await run.leave(); };
+    const onComplete = vi.fn();
+    await interrupted();
+    const byHand = await play({ progressStore, onComplete, mode: "autoplay" });
+    await byHand.show(0, false);
+    await byHand.show(3, false);
+    await act(async () => byHand.run().completed());
+    expect(onComplete).toHaveBeenLastCalledWith("practice");
+    expect(progressStore.peek("supplier-site")).toBeNull();
+    await byHand.leave();
+    await interrupted();
+    const reset = await play({ progressStore, mode: "autoplay" });
+    await act(async () => reset.run().restarted());
+    expect(progressStore.peek("supplier-site")).toBeNull();
+    await reset.leave();
+    // Watched to the end: the interrupted Practice run is still there to continue.
+    await interrupted();
+    const watched = await play({ progressStore, mode: "autoplay" });
+    await watched.show(3, true);
+    await act(async () => watched.run().completed());
+    expect(progressStore.peek("supplier-site")).toMatchObject({ stepId: "save" });
+    await watched.leave();
+  });
+
+  it("starts over instead of guessing a branch when the saved step is gone", async () => {
+    const steps = ["open", "a1", "a2", "b1", "b2"];
+    const links = { open: { links: [{ target: { nodeId: 1 }, stepId: "b1" }] }, a2: { finishOnSuccess: true } } as Record<string, Partial<BrowserCaptureStep>>;
+    const player = await play({ progressStore }, capture(steps, links));
+    await player.show(3);
+    await player.leave();
+    expect(captureResumeStepId(capture(steps, links), { progressStore })).toBe("b1");
+    const without = { ...links, open: { links: [{ target: { nodeId: 1 }, stepId: "b2" }] } } as Record<string, Partial<BrowserCaptureStep>>;
+    expect(captureResumeStepId(capture(["open", "a1", "a2", "b2"], without), { progressStore })).toBeUndefined();
+    expect(captureResumeStepId(capture(steps, { ...without, b1: { disabled: true } }), { progressStore })).toBeUndefined();
+  });
+
   it("does not credit or save steps that Watch performed, until the learner starts again", async () => {
     const onComplete = vi.fn();
     const player = await play({ progressStore, onComplete });
