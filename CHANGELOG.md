@@ -78,6 +78,11 @@
   `--tourkit-primary: #3b82f6`, `--tourkit-primary-hover: #1d4ed8` and
   `--tourkit-primary-ink: #fff` on `.dark`.
 
+- **Changed:** shared `ui/` controls have one colour class where they had a light
+  and a `dark:` one. An app that passes only a light colour, such as
+  `className="text-slate-700"` on `Input`, now gets it in dark mode too. Use a
+  `tk-*` class or add the `dark:` one.
+
 ### One vocabulary, one colour table
 
 - Every surface calls the playback modes **Practice** and **Watch**
