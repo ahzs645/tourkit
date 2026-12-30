@@ -58,6 +58,33 @@ const noContextActions: TutorialContextActionResolver = () => [];
  */
 const AUTOPLAY_ANCHOR_GRACE_MS = 2_500;
 
+/**
+ * How long Watch rings a step's control before using it. Without this beat a
+ * control that closes with its own click (Yes in a question) is never shown:
+ * by the time the step looks for it, it is gone.
+ */
+const AUTOPLAY_POINT_MS = 900;
+/**
+ * How long Watch looks for that control beforehand, and how long after the
+ * action the ring waits for it before letting go. Short: a control the action
+ * itself brings on screen is not there yet, and one it closed is not coming back.
+ */
+const AUTOPLAY_POINT_WAIT_MS = 200;
+
+/** A pause that ends early, without failing, when the step is left. */
+async function pauseFor(durationMs: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return;
+  await new Promise<void>((resolve) => {
+    const finish = () => {
+      window.clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+    const timer = window.setTimeout(finish, durationMs);
+    signal.addEventListener("abort", finish, { once: true });
+  });
+}
+
 /** How long an action that arrived between steps can still complete the next one. */
 const CARRIED_ACTION_MS = 3_000;
 
@@ -699,6 +726,23 @@ export function useTutorialPlayback({
           if (controller.signal.aborted || runIdRef.current !== runId) return;
         }
         if (mode === "autoplay" && currentStep.action) {
+          // Point first, then act: the learner sees which control is used.
+          // Nothing has been performed yet, so an entry that is left here
+          // (Stop, StrictMode's first pass) simply ends.
+          if (currentStep.anchor && !executedStepsRef.current.has(currentStep.id)) {
+            setStatus("executing");
+            await restoreStepView(currentStep, stepIndex, controller.signal);
+            const control = await waitForTutorialAnchor(document, currentStep.anchor.id, {
+              domPolicy: domPolicyRef.current,
+              timeoutMs: Math.min(currentStep.anchor.waitMs, AUTOPLAY_POINT_WAIT_MS),
+              signal: controller.signal,
+            }).catch(() => null);
+            if (control && !controller.signal.aborted) {
+              setAnchor(control);
+              await pauseFor(AUTOPLAY_POINT_MS, controller.signal);
+            }
+            if (controller.signal.aborted || runIdRef.current !== runId) return;
+          }
           // Recorded before the await, so a second entry (StrictMode invokes
           // this effect twice synchronously, and Previous walks back into a
           // step) does not repeat a real workspace mutation. It awaits the
@@ -738,14 +782,21 @@ export function useTutorialPlayback({
           // A Watch step whose own action closed the anchor's surface has no
           // anchor to show any more; the card still reads fine without a ring.
           const actionClosedSurface = mode === "autoplay" && Boolean(currentStep.action);
+          const wait = (timeoutMs: number) => waitForTutorialAnchor(document, currentStep.anchor!.id, {
+            domPolicy: domPolicyRef.current, timeoutMs, signal: controller.signal,
+          });
           try {
-            found = await waitForTutorialAnchor(document, currentStep.anchor.id, {
-              domPolicy: domPolicyRef.current,
-              timeoutMs: actionClosedSurface
-                ? Math.min(currentStep.anchor.waitMs, AUTOPLAY_ANCHOR_GRACE_MS)
-                : currentStep.anchor.waitMs,
-              signal: controller.signal,
-            });
+            // Let go of a control that went with the action while still
+            // looking for it: the question it opened is ringed at once,
+            // instead of a ring staying where the control was.
+            if (actionClosedSurface) {
+              await wait(Math.min(currentStep.anchor.waitMs, AUTOPLAY_POINT_WAIT_MS)).catch(() => {
+                if (!controller.signal.aborted && runIdRef.current === runId) setAnchor(document.body);
+              });
+            }
+            found = await wait(actionClosedSurface
+              ? Math.min(currentStep.anchor.waitMs, AUTOPLAY_ANCHOR_GRACE_MS)
+              : currentStep.anchor.waitMs);
           } catch (caught) {
             if (controller.signal.aborted) throw caught;
             if (actionClosedSurface) {

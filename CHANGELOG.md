@@ -149,6 +149,11 @@
 
 ### A step card makes room for the dialog its step opens
 
+- Watch points before it acts: it rings a step's control for a moment, then
+  uses it. A control that closes with its own click (Yes in a question) used to
+  be gone before the step looked for it, so it was never highlighted. Once an
+  action closes its control the ring lets go at once, or moves to the dialog the
+  action opened, instead of staying where the control was for up to 2.5 seconds.
 - When a dialog opens over the control a step marks (Watch presses it first and
   explains after), the card moves off the dialog, or as far off as the screen
   allows. The ring, region and arrow stop pointing at the covered control, and a
