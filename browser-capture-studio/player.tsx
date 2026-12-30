@@ -5,28 +5,32 @@ import { downloadCaptureFile } from "./model";
 import { entryStep } from "../browser-capture/practice";
 import { ArrowLeft, ArrowRight, Check, Pause, Play, RotateCcw } from "lucide-react";
 import type { BrowserCapturePackage } from "../browser-capture/types";
+import { captureResumeStepId, useCaptureProgress, type CaptureProgressOptions } from "./use-capture-progress";
 import { CaptureReplaySurface, type CaptureReplaySurfaceHandle } from "./replay-surface";
 import "./capture-studio.css";
 
-export interface BrowserCapturePlayerProps {
+export interface BrowserCapturePlayerProps extends CaptureProgressOptions {
   capture: BrowserCapturePackage;
   viewport?: Pick<BrowserCapturePackage["viewport"], "width" | "height">;
   className?: string;
+  /** Opens here instead of at a saved step. */
   initialStepId?: string;
 }
 
 /** A standalone learner view. No authoring controls or application scripts. */
-export function BrowserCapturePlayer({ capture, viewport, className = "", initialStepId }: BrowserCapturePlayerProps): ReactElement {
+export function BrowserCapturePlayer({ capture, viewport, className = "", initialStepId, ...progress }: BrowserCapturePlayerProps): ReactElement {
   const active = useMemo(() => capture.steps.map((step, index) => step.disabled ? -1 : index).filter((index) => index >= 0), [capture.steps]);
   const [stepIndex, setStepIndex] = useState(() => {
-    const initial = capture.steps.findIndex((step) => step.id === initialStepId);
+    const openAt = initialStepId ?? captureResumeStepId(capture, progress);
+    const initial = capture.steps.findIndex((step) => step.id === openAt);
     return initial < 0 ? entryStep(capture) : active.find((index) => index >= initial) ?? active.at(-1) ?? 0;
   });
   const [hasBack, setHasBack] = useState(false);
-  const [watch, setWatch] = useState(false);
+  const [watch, setWatch] = useState(progress.mode === "autoplay");
   const [complete, setComplete] = useState(false);
   const [files, setFiles] = useState<ReadonlyMap<string,string>>(new Map());
   const [notice, setNotice] = useState("");
+  const run = useCaptureProgress({ ...progress, capture, stepIndex, watching: watch });
   const replay = useRef<CaptureReplaySurfaceHandle>(null);
   const position = Math.max(0, active.indexOf(stepIndex));
   const step = capture.steps[stepIndex];
@@ -38,6 +42,7 @@ export function BrowserCapturePlayer({ capture, viewport, className = "", initia
     return () => clearTimeout(timer);
   }, [watch, complete, stepIndex]);
   const reset = () => {
+    run.restarted();
     setComplete(false); setWatch(false); setNotice(""); setHasBack(false); replay.current?.reset();
   };
   const changed = (index: number) => {
@@ -56,7 +61,7 @@ export function BrowserCapturePlayer({ capture, viewport, className = "", initia
   return <div className={`tk-capture tk-capture-player ${className}`}>
     <header className="tk-capture-player-header"><div><span className="tk-capture-eyebrow">Tourkit · Interactive tutorial</span><h1>{capture.title}</h1></div><button className="tk-capture-button" onClick={reset}><RotateCcw size={15} /> Reset</button></header>
     {step && <CaptureReplaySurface ref={replay} capture={capture} viewport={viewport} stepIndex={stepIndex} autoAdvance={!watch && !complete}
-      lesson={complete ? undefined : lesson} onStepChange={changed} onWarning={setNotice} onFiles={setFiles} onComplete={() => { setComplete(true); setWatch(false); }} />}
+      lesson={complete ? undefined : lesson} onStepChange={changed} onWarning={setNotice} onFiles={setFiles} onComplete={() => { setComplete(true); setWatch(false); run.completed(); }} />}
     {complete && lesson}
     {files.size > 0 && <section className="tk-capture-reference" aria-label="Practice files">
       <strong>Practice files</strong>
