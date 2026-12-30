@@ -179,6 +179,23 @@ it("notices a control that slid into view on a transform once its transition end
   expect(overlay()?.dataset.suspensionReason).toBe("");
 });
 
+it("does not count focus on the card as leaving the application", async () => {
+  // A host menu closes when focus goes to something outside it.
+  const left = vi.fn();
+  document.addEventListener("focusin", left);
+  try {
+    await mount();
+    await act(async () => button("Next")!.focus());
+    expect(document.activeElement).toBe(button("Next"));
+    await act(async () => button("Next")!.click());
+    await flush();
+    expect(title()).toBe("Your files");
+    expect(left).not.toHaveBeenCalled();
+    await act(async () => container.querySelector<HTMLElement>("aside button")!.focus());
+    expect(left).toHaveBeenCalled();
+  } finally { document.removeEventListener("focusin", left); }
+});
+
 const pressRight = (repeat = false) => act(async () => {
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, repeat }));
 });

@@ -826,16 +826,20 @@ export function useTutorialStage({
   // document mousedown / pointerdown outside them, and the card is part of
   // the document, so its presses stop here. (Watch's Next closed a
   // context menu the previous step had opened, and the next step's action
-  // then found no item to choose.)
+  // then found no item to choose.) Focus is the same: the card takes it at
+  // every step, and a menu that closes when focus goes elsewhere on the page
+  // would be gone before the learner could choose from it.
   useEffect(() => {
     const card = cardRef.current;
     if (!card) return;
     const keep = (event: Event) => event.stopPropagation();
     card.addEventListener("mousedown", keep);
     card.addEventListener("pointerdown", keep);
+    card.addEventListener("focusin", keep);
     return () => {
       card.removeEventListener("mousedown", keep);
       card.removeEventListener("pointerdown", keep);
+      card.removeEventListener("focusin", keep);
     };
   }, []);
 
