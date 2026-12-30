@@ -121,10 +121,10 @@ export function StepEditor({
     onChange({ card: Object.keys(cleaned).length ? cleaned : undefined });
   };
   return (
-    <article className="rounded-lg border border-slate-200 p-3 dark:border-slate-700" data-step-id={step.id}>
+    <article className="rounded-lg border border-tk-line-soft p-3" data-step-id={step.id}>
       <div className="mb-3 flex items-center gap-2">
-        <span className="rounded-sm bg-brand-50 px-2 py-1 text-xs font-bold text-brand-700 dark:bg-brand-950 dark:text-brand-200">{index + 1}</span>
-        <span className="font-mono text-xs text-slate-500">{formatTime(step.atMs)}</span>
+        <span className="rounded-sm bg-tk-accent-soft px-2 py-1 text-xs font-bold text-tk-accent">{index + 1}</span>
+        <span className="font-mono text-xs text-tk-ink-3">{formatTime(step.atMs)}</span>
         <div className="ml-auto flex gap-1">
           <IconButton label="Move up" disabled={index === 0} onClick={() => onMove(-1)}><ArrowUp className="h-3.5 w-3.5" /></IconButton>
           <IconButton label="Move down" disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDown className="h-3.5 w-3.5" /></IconButton>
@@ -149,8 +149,8 @@ export function StepEditor({
             options={[{ value: "continue", label: "Continue after reading" }, { value: "outcome", label: "Complete an action" }]}
             onChange={(value) => onChange({ completion: value === "continue" ? "continue" : undefined })} />
         </Field>
-        {step.completion === "continue" && <p className="text-xs text-slate-500">Practice waits for Next or Finish after the explanation. Watch reads this step before moving on.</p>}
-        {isTutorialGuideBlock(step) && <p className="text-xs text-slate-500">This explanation appears in reading guides. Choose Continue after reading to include it in Watch and Practice, or add an action or outcome check below.</p>}
+        {step.completion === "continue" && <p className="text-xs text-tk-ink-3">Practice waits for Next or Finish after the explanation. Watch reads this step before moving on.</p>}
+        {isTutorialGuideBlock(step) && <p className="text-xs text-tk-ink-3">This explanation appears in reading guides. Choose Continue after reading to include it in Watch and Practice, or add an action or outcome check below.</p>}
         <Input aria-label={`Step ${index + 1} title`} value={step.title} onChange={(event) => onChange({ title: event.target.value })} />
         <Textarea aria-label={`Step ${index + 1} instruction`} rows={2} value={step.instruction} onChange={(event) => onChange({ instruction: event.target.value })} />
         <StepViewContext step={step} index={index} liveView={liveView} onChange={onChange} onGoToView={onGoToView} />
@@ -192,7 +192,7 @@ export function StepEditor({
           </Field>
         ) : null}
         {step.anchor && !anchorOnScreen ? (
-          <p className="text-[11px] text-amber-700 dark:text-amber-400">
+          <p className="text-[11px] text-tk-warning">
             Not on screen in the fixture right now — fine if this anchor lives on another tab or panel.
           </p>
         ) : null}
@@ -209,14 +209,14 @@ export function StepEditor({
             onChange={onChange}
           />
         )}
-        <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <label className="flex items-center gap-2 text-xs text-tk-ink-2">
           <Checkbox aria-label={`Step ${index + 1} start on a new page`} checked={step.pageBreakBefore ?? false}
             onChange={(event) => onChange({ pageBreakBefore: event.target.checked || undefined })} />Start this step on a new page in PDF and Word
         </label>
         <ContentTemplateTools step={step} onChange={onChange} />
         <NarrationEditor step={step} index={index} onChange={onChange} />
-        <details className="rounded-lg border border-slate-200 p-2 dark:border-slate-700">
-          <summary className="cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-200">More options</summary>
+        <details className="rounded-lg border border-tk-line-soft p-2">
+          <summary className="cursor-pointer text-xs font-semibold text-tk-ink-2">More options</summary>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Field label="Anchor placement">
               <BuilderSelect
@@ -316,7 +316,7 @@ export function StepEditor({
                 onChange={(event) => onChange({ label: event.target.value || undefined })}
               />
             </Field>
-            <label className="col-span-2 flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <label className="col-span-2 flex items-center gap-2 text-xs font-semibold text-tk-ink-2">
               <Checkbox
                 aria-label={`Step ${index + 1} show progress`}
                 checked={step.showProgress ?? true}
@@ -336,10 +336,10 @@ function NarrationEditor({ step, index, onChange }: {
   onChange: (patch: Partial<Omit<TutorialRecordingStep, "id">>) => void;
 }) {
   const range = step.narration ?? { startMs: 0, endMs: 1000 };
-  return <details className="rounded-lg border border-slate-200 p-2 dark:border-slate-700">
+  return <details className="rounded-lg border border-tk-line-soft p-2">
     <summary className="cursor-pointer text-xs font-semibold">Narration text and timing</summary>
     <div className="mt-2 space-y-2">
-      <p className="text-xs text-slate-500">Written narration can appear in reading guides. Timing selects a range of this tutorial’s recorded audio.</p>
+      <p className="text-xs text-tk-ink-3">Written narration can appear in reading guides. Timing selects a range of this tutorial’s recorded audio.</p>
       <Textarea aria-label={`Step ${index + 1} narration transcript`} rows={3} maxLength={4000}
         value={step.narration?.transcript ?? ""} onChange={(event) => onChange({ narration: { ...range, transcript: event.target.value || undefined } })} />
       <div className="grid grid-cols-2 gap-2">
@@ -378,12 +378,12 @@ function ActionEditor({
     onChange({ action: next.id ? next : undefined });
   };
   return (
-    <div className="rounded-sm bg-slate-50 px-2 py-1.5 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+    <div className="rounded-sm bg-tk-bg-2 px-2 py-1.5 text-[11px] text-tk-ink-2">
       <div className="flex items-center gap-2">
         <span className="font-mono">{action?.id ?? "No semantic action"}</span>
         <button
           type="button"
-          className="ml-auto text-[11px] font-semibold text-brand-700 hover:underline dark:text-brand-200"
+          className="ml-auto text-[11px] font-semibold text-tk-accent hover:underline"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
         >
@@ -480,7 +480,7 @@ export function JsonInput({
           }
         }}
       />
-      {error ? <p role="alert" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">{error}</p> : null}
+      {error ? <p role="alert" className="mt-1 text-[11px] text-tk-danger">{error}</p> : null}
     </div>
   );
 }
@@ -503,14 +503,14 @@ export function ChaptersEditor({
   return (
     <section aria-labelledby="studio-chapters-heading">
       <div className="mb-2 flex items-center justify-between">
-        <h2 id="studio-chapters-heading" className="text-sm font-bold text-slate-900 dark:text-white">Chapters</h2>
-        <span className="text-xs text-slate-500">{chapters.length} chapter{chapters.length === 1 ? "" : "s"}</span>
+        <h2 id="studio-chapters-heading" className="text-sm font-bold text-tk-ink">Chapters</h2>
+        <span className="text-xs text-tk-ink-3">{chapters.length} chapter{chapters.length === 1 ? "" : "s"}</span>
       </div>
       <div className="space-y-2">
         {chapters.map((chapter, index) => (
-          <div key={chapter.id} className="rounded-sm border border-slate-200 p-2 dark:border-slate-700" data-chapter-id={chapter.id}>
+          <div key={chapter.id} className="rounded-sm border border-tk-line-soft p-2" data-chapter-id={chapter.id}>
             <div className="mb-1 flex items-center gap-1">
-              <span className="text-[11px] text-slate-500">{stepCounts.get(chapter.id) ?? 0} steps</span>
+              <span className="text-[11px] text-tk-ink-3">{stepCounts.get(chapter.id) ?? 0} steps</span>
               <div className="ml-auto flex gap-1">
                 <IconButton label="Move chapter up" disabled={index === 0} onClick={() => onMove(chapter.id, -1)}><ArrowUp className="h-3.5 w-3.5" /></IconButton>
                 <IconButton label="Move chapter down" disabled={index === chapters.length - 1} onClick={() => onMove(chapter.id, 1)}><ArrowDown className="h-3.5 w-3.5" /></IconButton>
@@ -624,9 +624,9 @@ function CheckEditor({
     });
 
   return (
-    <div className="rounded-lg border border-slate-200 p-2 dark:border-slate-700">
+    <div className="rounded-lg border border-tk-line-soft p-2">
       <div className="flex items-center justify-between gap-2">
-        <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+        <label className="flex items-center gap-2 text-xs font-semibold text-tk-ink-2">
           <Checkbox
             aria-label={`Step ${index + 1} grade by outcome`}
             checked={Boolean(check)}
@@ -638,7 +638,7 @@ function CheckEditor({
         {check ? (
           <button
             type="button"
-            className="text-[11px] font-semibold text-slate-500 hover:underline"
+            className="text-[11px] font-semibold text-tk-ink-3 hover:underline"
             aria-pressed={rawJson}
             onClick={() => setRawJson((value) => !value)}
           >
@@ -667,8 +667,8 @@ function CheckEditor({
               {check.all.map((clause, position) => {
                 const kind = clauseKind(clause);
                 return (
-                  <li key={position} className="rounded-sm border border-slate-200 p-2 dark:border-slate-700" data-clause={position}>
-                    <div className="mb-1 flex items-center justify-between text-[11px] text-slate-500">
+                  <li key={position} className="rounded-sm border border-tk-line-soft p-2" data-clause={position}>
+                    <div className="mb-1 flex items-center justify-between text-[11px] text-tk-ink-3">
                       <span>{position === 0 ? "When" : "and"}</span>
                       <IconButton label={`Remove clause ${position + 1}`} onClick={() => removeClause(position)}>
                         <Trash className="h-3.5 w-3.5" />
@@ -757,7 +757,7 @@ function CheckEditor({
                         value={clause.captureAlias ?? ""}
                         onChange={(event) => setClause(position, { captureAlias: event.target.value.trim() || undefined })}
                       />
-                      <label className="col-span-2 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                      <label className="col-span-2 flex items-center gap-2 text-xs text-tk-ink-2">
                         <Checkbox
                           aria-label={`Step ${index + 1} clause ${position + 1} keep watching`}
                           checked={clause.watch ?? false}
@@ -783,7 +783,7 @@ function CheckEditor({
           </div>
         </div>
       ) : (
-        <p className="mt-1 text-[11px] text-slate-500">
+        <p className="mt-1 text-[11px] text-tk-ink-3">
           {suggestedCheck
             ? "This step advances on the recorded action only. Turn on outcome grading to accept any route."
             : suggestion.reason === "already-satisfied"
@@ -798,11 +798,11 @@ function CheckEditor({
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300"><span className="mb-1 block">{label}</span>{children}</label>;
+  return <label className="block text-xs font-semibold text-tk-ink-2"><span className="mb-1 block">{label}</span>{children}</label>;
 }
 
 export function IconButton({ label, children, ...props }: { label: string; children: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" aria-label={label} title={label} className="rounded-sm p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 dark:hover:bg-slate-800 dark:hover:text-white" {...props}>{children}</button>;
+  return <button type="button" aria-label={label} title={label} className="rounded-sm p-1.5 text-tk-ink-3 hover:bg-tk-fill hover:text-tk-ink disabled:opacity-30" {...props}>{children}</button>;
 }
 
 export function formatTime(value: number): string {

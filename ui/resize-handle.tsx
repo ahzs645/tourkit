@@ -13,12 +13,12 @@ export const ResizeHandle = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEle
         aria-orientation="vertical"
         tabIndex={0}
         className={cn(
-          "group flex w-4 touch-none cursor-col-resize select-none items-center justify-center rounded-lg outline-hidden hover:bg-brand-500/10 focus-visible:ring-2 focus-visible:ring-brand-300",
+          "group flex w-4 touch-none cursor-col-resize select-none items-center justify-center rounded-lg outline-hidden hover:bg-tk-accent/10 focus-visible:ring-2 focus-visible:ring-tk-accent",
           className
         )}
         {...props}
       >
-        <span aria-hidden="true" className="pointer-events-none h-10 w-1 rounded-full bg-slate-300 transition-colors group-hover:bg-brand-500 group-focus-visible:bg-brand-500 dark:bg-slate-600" />
+        <span aria-hidden="true" className="pointer-events-none h-10 w-1 rounded-full bg-tk-track transition-colors group-hover:bg-tk-accent group-focus-visible:bg-tk-accent" />
         {children}
       </div>
     );

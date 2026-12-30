@@ -11,11 +11,11 @@ export function SegmentedControl<Value extends string>({ label, value, options, 
   options: readonly { value: Value; label: string; icon?: ReactNode }[];
   onChange: (value: Value) => void;
 }) {
-  return <div role="group" aria-label={label} className="inline-flex w-fit max-w-full items-center gap-0.5 rounded-lg bg-slate-200/70 p-0.5 dark:bg-slate-800">
+  return <div role="group" aria-label={label} className="inline-flex w-fit max-w-full items-center gap-0.5 rounded-lg bg-tk-track p-0.5">
     {options.map((option) => <button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}
       className={cn(CONTROL_FOCUS, "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors", option.value === value
-        ? "bg-white text-brand-700 shadow-xs dark:bg-slate-900 dark:text-brand-300"
-        : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white")}>
+        ? "bg-tk-bg text-tk-accent shadow-xs"
+        : "text-tk-ink-2 hover:text-tk-ink")}>
       {option.icon}{option.label}
     </button>)}
   </div>;

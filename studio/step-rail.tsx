@@ -26,12 +26,12 @@ function Minimap({ rect }: { rect: AnchorRect | undefined }) {
       aria-hidden
       className={clsx(
         "relative block h-5 w-8 shrink-0 overflow-hidden rounded-xs border",
-        rect ? "border-slate-300 bg-slate-100 dark:border-slate-600 dark:bg-slate-800" : "border-dashed border-slate-300 bg-transparent dark:border-slate-600",
+        rect ? "border-tk-line bg-tk-fill" : "border-dashed border-tk-line bg-transparent",
       )}
     >
       {rect ? (
         <span
-          className="absolute rounded-[1px] bg-amber-500"
+          className="absolute rounded-[1px] bg-tk-warning"
           style={{
             left: `${rect.x * 100}%`,
             top: `${rect.y * 100}%`,
@@ -92,7 +92,7 @@ export function StepRail({
   return (
     <ol
       aria-label="Steps"
-      className="max-h-56 space-y-0.5 overflow-y-auto rounded-lg border border-slate-200 p-1 dark:border-slate-700"
+      className="max-h-56 space-y-0.5 overflow-y-auto rounded-lg border border-tk-line-soft p-1"
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node)) setDropIndex(null);
       }}
@@ -122,13 +122,13 @@ export function StepRail({
             onDrop={onDrop}
             className={clsx(
               "relative",
-              dropIndex === index && "before:absolute before:inset-x-1 before:-top-0.5 before:h-0.5 before:rounded-sm before:bg-brand-500",
-              dropIndex === index + 1 && index === draft.steps.length - 1 && "after:absolute after:inset-x-1 after:-bottom-0.5 after:h-0.5 after:rounded-sm after:bg-brand-500",
+              dropIndex === index && "before:absolute before:inset-x-1 before:-top-0.5 before:h-0.5 before:rounded-sm before:bg-tk-accent",
+              dropIndex === index + 1 && index === draft.steps.length - 1 && "after:absolute after:inset-x-1 after:-bottom-0.5 after:h-0.5 after:rounded-sm after:bg-tk-accent",
               dragging === step.id && "opacity-40",
             )}
           >
             {heading && draft.chapters.length > 1 ? (
-              <div className="mt-1 flex items-center gap-1.5 px-1.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <div className="mt-1 flex items-center gap-1.5 px-1.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-tk-ink-3">
                 <span className={clsx("inline-block h-2 w-2 rounded-xs", chapterHue(chapterIndex.get(chapterId) ?? 0))} aria-hidden />
                 {chapter?.title || chapterId}
               </div>
@@ -141,19 +141,19 @@ export function StepRail({
               className={clsx(
                 "flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-xs",
                 selected
-                  ? "bg-brand-50 text-brand-800 dark:bg-brand-950 dark:text-brand-100"
-                  : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800",
+                  ? "bg-tk-accent-soft text-tk-accent"
+                  : "text-tk-ink-2 hover:bg-tk-fill",
               )}
             >
-              <GripVertical className="h-3.5 w-3.5 shrink-0 cursor-grab text-slate-300 dark:text-slate-600" aria-label="Drag to reorder" />
-              <span className="w-5 shrink-0 text-right font-mono text-[11px] text-slate-400">{index + 1}</span>
+              <GripVertical className="h-3.5 w-3.5 shrink-0 cursor-grab text-tk-line" aria-label="Drag to reorder" />
+              <span className="w-5 shrink-0 text-right font-mono text-[11px] text-tk-ink-3">{index + 1}</span>
               <Minimap rect={controlId ? anchorRects.get(controlId) : undefined} />
               <span className="truncate">{step.title || "Untitled step"}</span>
-              <span className="ml-auto shrink-0 text-[10px] uppercase text-slate-400">{TUTORIAL_MODE_LABELS[step.mode]}</span>
+              <span className="ml-auto shrink-0 text-[10px] uppercase text-tk-ink-3">{TUTORIAL_MODE_LABELS[step.mode]}</span>
               {offScreen ? (
                 <Tooltip content="Its control is not on the stage right now — expected for a step inside a dialog or menu that is closed. Preview from an earlier step to open it.">
                   <span className="inline-flex shrink-0">
-                    <TriangleAlert className="h-3 w-3 text-amber-500" aria-label="Control not on screen right now" />
+                    <TriangleAlert className="h-3 w-3 text-tk-warning" aria-label="Control not on screen right now" />
                   </span>
                 </Tooltip>
               ) : null}

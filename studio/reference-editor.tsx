@@ -25,7 +25,7 @@ export function ReferenceEditor({ value = {}, onChange }: {
         maxLength={prefix === "Heading" || !i ? 160 : 1000} placeholder={table?.columns[i]}
         onChange={event => { const row: Row = [...values]; row[i] = event.target.value; save(row); }} />
     )}</div>;
-  return <details className="space-y-2 rounded-md border border-slate-200 p-2 text-xs dark:border-slate-700">
+  return <details className="space-y-2 rounded-md border border-tk-line-soft p-2 text-xs">
     <summary className="cursor-pointer font-semibold">Decision table, help and related tutorials</summary>
     {table ? <>
       <Input aria-label="Table title" value={table.title} maxLength={160}

@@ -52,9 +52,9 @@ export const STEP_BUTTON_STYLE = {
 
 export const STEP_PRIMARY_BUTTON_STYLE = {
   ...STEP_BUTTON_STYLE,
-  borderColor: "var(--tourkit-accent)",
-  background: "var(--tourkit-accent)",
-  color: "var(--tourkit-accent-ink)",
+  borderColor: "var(--tourkit-primary, var(--tourkit-accent))",
+  background: "var(--tourkit-primary, var(--tourkit-accent))",
+  color: "var(--tourkit-primary-ink, var(--tourkit-accent-ink))",
   fontWeight: 600,
 } as const satisfies CSSProperties;
 

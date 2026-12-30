@@ -57,8 +57,8 @@ const NOWRAP_CLASS = "whitespace-nowrap";
 // hover overlays triggered from inside those surfaces, so nothing should
 // cover them except critical dialogs.
 const BUBBLE_BASE_CLASS =
-  "z-700 rounded-md bg-slate-900 px-2 py-1 text-2xs font-medium text-white " +
-  "shadow-lg animate-fade-in dark:bg-slate-100 dark:text-slate-900";
+  "z-700 rounded-md bg-tk-ink px-2 py-1 text-2xs font-medium text-tk-bg " +
+  "shadow-lg animate-fade-in";
 
 const ORIGIN_CLASS_BY_PLACEMENT: Record<Placement, string> = {
   top: "origin-bottom",
@@ -171,7 +171,7 @@ export function Tooltip({
           className={clsx(BUBBLE_BASE_CLASS, ORIGIN_CLASS_BY_PLACEMENT[placement], widthClass, className)}
         >
           {content}
-          <TooltipPrimitive.Arrow className="fill-slate-900 dark:fill-slate-100" />
+          <TooltipPrimitive.Arrow className="fill-tk-ink" />
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>
     </TooltipPrimitive.Root>

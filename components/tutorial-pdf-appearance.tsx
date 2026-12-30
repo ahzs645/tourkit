@@ -29,7 +29,7 @@ export function TutorialPdfAppearance({ options, onChange, disabled }: {
     setAccent(options.branding.accent);
   }
   const branding = (patch: Partial<TutorialExportOptions["branding"]>) => onChange({ branding: { ...latestOptions.current.branding, ...patch } });
-  return <details className="border-t border-slate-200 pt-3 dark:border-slate-700">
+  return <details className="border-t border-tk-line-soft pt-3">
     <summary className="cursor-pointer text-sm font-semibold">PDF layout, review details and branding</summary>
     <div className="mt-3 space-y-3">
       <div className={FIELD_LABEL}>Lesson setup and references</div>
@@ -58,12 +58,12 @@ export function TutorialPdfAppearance({ options, onChange, disabled }: {
           options={[{ value: "Roboto", label: "Roboto" }, ...(alternateFontAvailable || options.pdfFont === "LiberationSans" ? [{ value: "LiberationSans", label: alternateFontAvailable ? "Liberation Sans" : "Liberation Sans (unavailable)" }] : [])]}
           onChange={(value) => onChange({ pdfFont: value as TutorialExportOptions["pdfFont"] })} />
       </div>
-      {options.pdfFont === "LiberationSans" && !alternateFontAvailable && <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">This application has no Liberation Sans assets. Choose Roboto before exporting.</p>}
+      {options.pdfFont === "LiberationSans" && !alternateFontAvailable && <p role="alert" className="text-xs text-tk-warning">This application has no Liberation Sans assets. Choose Roboto before exporting.</p>}
       <label className="block space-y-1.5"><span className={FIELD_LABEL}>Accent colour</span>
         <Input aria-label="PDF accent colour" value={accent} maxLength={7} disabled={disabled} invalid={!/^#[\da-fA-F]{6}$/.test(accent)}
           onChange={(event) => { setAccent(event.target.value); if (/^#[\da-fA-F]{6}$/.test(event.target.value)) branding({ accent: event.target.value }); }} />
       </label>
-      {!/^#[\da-fA-F]{6}$/.test(accent) && <p className="text-xs text-red-700">Use a six-digit colour such as #174cb6. The last valid colour is kept.</p>}
+      {!/^#[\da-fA-F]{6}$/.test(accent) && <p className="text-xs text-tk-danger">Use a six-digit colour such as #174cb6. The last valid colour is kept.</p>}
       {([['author', 'Author'], ['organization', 'Organization'], ['footer', 'Footer text']] as const).map(([key, label]) =>
         <label key={key} className="block space-y-1.5"><span className={FIELD_LABEL}>{label}</span>
           <Input aria-label={`PDF ${label.toLowerCase()}`} value={options.branding[key]} maxLength={key === "footer" ? 300 : 200} disabled={disabled}
@@ -82,8 +82,8 @@ export function TutorialPdfAppearance({ options, onChange, disabled }: {
         catch (cause) { setError(cause instanceof Error ? cause.message : "The logo could not be loaded."); }
         finally { setLoading(false); }
       }} />
-      <p className="text-xs text-slate-500">PNG logos are embedded in the PDF and saved presets. Font choices are embedded too, so the finished PDF needs no external assets.</p>
-      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      <p className="text-xs text-tk-ink-3">PNG logos are embedded in the PDF and saved presets. Font choices are embedded too, so the finished PDF needs no external assets.</p>
+      {error && <p role="alert" className="text-xs text-tk-danger">{error}</p>}
     </div>
   </details>;
 }

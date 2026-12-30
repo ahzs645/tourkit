@@ -44,6 +44,13 @@ test("Capture Studio follows the system colour scheme and leaves the captured pa
   const dialog = await paint(page.getByRole("dialog", { name: "Find and replace", exact: true }));
   assert.ok(luminance(dialog.background) < 0.15 && luminance(dialog.color) > 0.6);
 
+  // A host sets its colours once on the root, here from a cascade layer, and dialogs and buttons follow.
+  await page.addStyleTag({ content: "@layer base { :root { --tourkit-accent: rgb(0, 128, 0); --tourkit-bg: rgb(40, 20, 0); } }" });
+  await expect(page.getByRole("dialog", { name: "Find and replace", exact: true })).toHaveCSS("background-color", "rgb(40, 20, 0)");
+  await expect(page.locator(".tk-capture-header")).toHaveCSS("background-color", "rgb(40, 20, 0)");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Save package", exact: true })).toHaveCSS("background-color", "rgb(0, 128, 0)");
+
   // Emulation forces the scheme in every frame. A browser that is really dark shows whether
   // a recording with its own prefers-color-scheme rules would switch to them.
   const darkBrowser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}), args: ["--no-sandbox", "--disable-dev-shm-usage", "--blink-settings=preferredColorScheme=0"] });
@@ -58,5 +65,6 @@ test("Capture Studio follows the system colour scheme and leaves the captured pa
 
   // Exported lessons carry this bundle: it must stay free of Tailwind and its base styles.
   const runtime = JSON.parse(await readFile(path.join(output, "player-runtime.json"), "utf8"));
-  assert.ok(!/@layer|--tw-|--color-/.test(runtime.css), "The learner's player carries Tailwind styles.");
+  assert.ok(!/@layer (?:base|utilities)|--tw-|--color-/.test(runtime.css), "The learner's player carries Tailwind styles.");
+  assert.ok(!/react-flow|xyflow/.test(runtime.css + runtime.javascript), "The learner's player carries the path map.");
 });

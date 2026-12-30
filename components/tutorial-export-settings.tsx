@@ -39,7 +39,7 @@ export function TutorialExportSettings({ format, onFormatChange, options, onOpti
     <div role="group" aria-label="Export format" className="@container space-y-3">
       {TUTORIAL_EXPORT_GROUPS.map((group) => (
         <div key={group.id}>
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{group.label}</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-tk-ink-3">{group.label}</div>
           <div className="mt-1.5 grid grid-cols-2 gap-1.5 @md:grid-cols-3">
             {TUTORIAL_EXPORT_FORMATS.filter((item) => item.group === group.id).map((item) => {
               const selected = item.id === format;
@@ -47,10 +47,10 @@ export function TutorialExportSettings({ format, onFormatChange, options, onOpti
                 onClick={() => onFormatChange(item.id)}
                 className={cn(CONTROL_FOCUS, "flex min-w-0 flex-col rounded-lg border px-3 py-1.5 text-left text-sm transition-colors disabled:opacity-60",
                   selected
-                    ? "border-brand-500 bg-brand-50 font-semibold text-brand-900 ring-1 ring-brand-500 dark:border-brand-400 dark:bg-brand-500/15 dark:text-brand-100 dark:ring-brand-400"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800")}>
+                    ? "border-tk-accent bg-tk-accent-soft font-semibold text-tk-ink ring-1 ring-tk-accent"
+                    : "border-tk-line-soft bg-tk-bg text-tk-ink-2 hover:border-tk-line hover:bg-tk-fill")}>
                 <span className="truncate">{item.label}</span>
-                <span className="truncate text-[11px] font-normal text-slate-500 dark:text-slate-400">{item.extension}</span>
+                <span className="truncate text-[11px] font-normal text-tk-ink-3">{item.extension}</span>
               </button>;
             })}
           </div>
@@ -58,8 +58,8 @@ export function TutorialExportSettings({ format, onFormatChange, options, onOpti
       ))}
     </div>
 
-    <p className="text-sm text-slate-700 dark:text-slate-200">{entry.description}</p>
-    {unavailable ? <p className="text-sm text-amber-800 dark:text-amber-200">{unavailable}</p> : null}
+    <p className="text-sm text-tk-ink-2">{entry.description}</p>
+    {unavailable ? <p className="text-sm text-tk-warning">{unavailable}</p> : null}
 
     {entry.reading ? <div className="space-y-3">
       <label className={CHECKBOX_ROW}><Checkbox checked={options.includeScreenshots} disabled={disabled}
@@ -78,8 +78,8 @@ export function TutorialExportSettings({ format, onFormatChange, options, onOpti
           options={TUTORIAL_HIGHLIGHT_OPTIONS} onChange={(value) => onOptionsChange({ highlightStyle: value as TutorialHighlightStyle })} />
         <label className={CHECKBOX_ROW}><Checkbox checked={options.numberScreenshots} disabled={disabled}
           onChange={(event) => onOptionsChange({ numberScreenshots: event.target.checked })} />Show the action number beside the control</label>
-        <p className="text-xs text-slate-500 dark:text-slate-400">Saved screenshots keep their original annotations.</p>
-        {screenshotNote ? <p className="text-xs text-slate-500 dark:text-slate-400">{screenshotNote}</p> : null}
+        <p className="text-xs text-tk-ink-3">Saved screenshots keep their original annotations.</p>
+        {screenshotNote ? <p className="text-xs text-tk-ink-3">{screenshotNote}</p> : null}
       </div> : null}
       <label className={CHECKBOX_ROW}><Checkbox checked={options.includeOutcomes} disabled={disabled}
         onChange={(event) => onOptionsChange({ includeOutcomes: event.target.checked })} />Include completion hints</label>
@@ -89,7 +89,7 @@ export function TutorialExportSettings({ format, onFormatChange, options, onOpti
         <BuilderSelect aria-label="Paper size" value={options.paperSize} disabled={disabled}
           options={[{ value: "A4", label: "A4" }, { value: "LETTER", label: "US Letter" }]}
           onChange={(value) => onOptionsChange({ paperSize: value as TutorialExportOptions["paperSize"] })} /></div> : null}
-      {format === "pdf" ? <div className="space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
+      {format === "pdf" ? <div className="space-y-3 border-t border-tk-line-soft pt-3">
         <div className="space-y-1.5">
           <div className={FIELD_LABEL}>PDF style</div>
           <BuilderSelect aria-label="PDF style" value={options.pdfTemplate} disabled={disabled}
@@ -109,19 +109,19 @@ export function TutorialExportSettings({ format, onFormatChange, options, onOpti
         <label className={CHECKBOX_ROW}><Checkbox checked={options.newPagePerScreenshot} disabled={disabled || !options.includeScreenshots || options.pdfTemplate === "presentation"}
           onChange={(event) => onOptionsChange({ newPagePerScreenshot: event.target.checked })} />Start steps with screenshots on a new page</label>
         <TutorialPdfAppearance options={options} onChange={onOptionsChange} disabled={disabled} />
-        <p className="text-xs text-slate-500 dark:text-slate-400">Short steps stay with their images. Long steps can continue onto another page. Text-only steps use the same style.</p>
+        <p className="text-xs text-tk-ink-3">Short steps stay with their images. Long steps can continue onto another page. Text-only steps use the same style.</p>
       </div> : null}
-      {format === "markdown" && options.includeScreenshots ? <p className="text-xs text-slate-500 dark:text-slate-400">Markdown embeds images as data URLs. Some Markdown viewers block them; HTML works offline in a browser.</p> : null}
+      {format === "markdown" && options.includeScreenshots ? <p className="text-xs text-tk-ink-3">Markdown embeds images as data URLs. Some Markdown viewers block them; HTML works offline in a browser.</p> : null}
       <TutorialExportPresets options={options} onChange={onOptionsChange} disabled={disabled} />
-      <p className="text-xs text-slate-500 dark:text-slate-400">Recorded audio and live practice are not included.</p>
+      <p className="text-xs text-tk-ink-3">Recorded audio and live practice are not included.</p>
     </div> : null}
 
     {format === "interactive-html" && !unavailable ? <div className="space-y-1.5">
-      <p className="text-sm text-slate-500 dark:text-slate-400">{environment.interactiveExportDescription}</p>
+      <p className="text-sm text-tk-ink-3">{environment.interactiveExportDescription}</p>
       <div className={FIELD_LABEL}>Highlight style</div>
       <BuilderSelect aria-label="Highlight style" value={options.highlightStyle} disabled={disabled} options={TUTORIAL_HIGHLIGHT_OPTIONS}
         onChange={(value) => onOptionsChange({ highlightStyle: value as TutorialHighlightStyle })} />
-      <p className="text-xs text-slate-500 dark:text-slate-400">The arrow points toward the control and follows it as the interface changes. Viewers can change this on the tutorial’s opening screen.</p>
+      <p className="text-xs text-tk-ink-3">The arrow points toward the control and follows it as the interface changes. Viewers can change this on the tutorial’s opening screen.</p>
     </div> : null}
     {children}
   </div>;

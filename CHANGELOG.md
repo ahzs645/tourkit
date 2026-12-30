@@ -57,6 +57,27 @@
 - The capture format stays at version 1 with optional `language` and
   `translations`; earlier Tourkit versions refuse files that use them.
 
+### One theme for every screen
+
+- The `--tourkit-*` variables now colour the lesson library, Tutorial Studio,
+  review and every dialog and menu, as well as the players and Capture Studio.
+  Set them once on `:root`. Before, those screens followed only the Tailwind
+  `--color-brand-*` colours, and their backgrounds could not be changed.
+- Setting `--tourkit-accent` is enough for a brand colour: the hover and soft
+  shades are made from it. `--tourkit-primary`, with `-hover` and `-ink`, gives
+  filled buttons a colour of their own.
+- The defaults sit on the page's root instead of on Tourkit's elements. Rules on
+  `.tourkit-surface`, `.tourkit-overlay` and `.tk-capture` keep working for those
+  elements. `ui/theme.css` now includes `ui/tokens.css`.
+- **Changed:** `--color-brand-*`, `--color-danger-*` and `--color-success-*` no
+  longer colour Tourkit's screens or the shared `ui/` controls. They remain in
+  `ui/theme.css` for a host's own classes. A host that restyled Tourkit through
+  them sets `--tourkit-accent` instead.
+- **Changed:** in dark mode, filled buttons are light with dark text, like the
+  step card's, which makes them easier to read. For the earlier look, set
+  `--tourkit-primary: #3b82f6`, `--tourkit-primary-hover: #1d4ed8` and
+  `--tourkit-primary-ink: #fff` on `.dark`.
+
 ### One vocabulary, one colour table
 
 - Every surface calls the playback modes **Practice** and **Watch**

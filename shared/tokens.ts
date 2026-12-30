@@ -1,14 +1,19 @@
 /**
- * The one definition of Tourkit's colours. The player, tips, Capture Studio
- * and the standalone player all read these custom properties, so a host themes
- * every surface by setting them once.
+ * The one definition of Tourkit's colours. Every screen reads these custom
+ * properties: the player, tips, library, Studio, review, Capture Studio, their
+ * dialogs and menus, and the standalone player. A host sets them once, on
+ * `:root`, and everything follows.
  *
- * `accent` colours controls and progress. `ring` marks the control a step is
- * about; it stays distinct from `accent` so a highlight never looks like a
- * button of the host's.
+ * `accent` colours controls and progress, and its hover and soft shades are
+ * made from it. `ring` marks the control a step is about; it stays distinct
+ * from `accent` so a highlight never looks like a button of the host's.
  *
- * ui/tokens.css is this table as a stylesheet, for surfaces styled by CSS
- * files. shared/tokens.test.ts fails when the two differ.
+ * `--tourkit-primary`, `--tourkit-primary-hover` and `--tourkit-primary-ink`
+ * have no default here. They colour filled buttons for a host whose buttons
+ * differ from its links; without them buttons use the accent.
+ *
+ * ui/tokens.css is this table as a stylesheet, and ui/theme.css gives it to
+ * Tailwind as `tk-*` colours. shared/tokens.test.ts fails when they differ.
  */
 export const TOURKIT_LIGHT_TOKENS = {
   "--tourkit-bg": "#ffffff",
@@ -20,8 +25,8 @@ export const TOURKIT_LIGHT_TOKENS = {
   "--tourkit-line-soft": "#e2e8f0",
   "--tourkit-track": "#e2e8f0",
   "--tourkit-accent": "#2563eb",
-  "--tourkit-accent-hover": "#1d4ed8",
-  "--tourkit-accent-soft": "#eff6ff",
+  "--tourkit-accent-hover": "color-mix(in srgb, var(--tourkit-accent) 82%, black)",
+  "--tourkit-accent-soft": "color-mix(in srgb, var(--tourkit-accent) 8%, var(--tourkit-bg))",
   "--tourkit-accent-ink": "#ffffff",
   "--tourkit-ring": "#facc15",
   "--tourkit-success": "#047857",
@@ -44,8 +49,8 @@ export const TOURKIT_DARK_TOKENS: Readonly<Record<TourkitToken, string>> = {
   "--tourkit-line-soft": "#334155",
   "--tourkit-track": "#1e293b",
   "--tourkit-accent": "#60a5fa",
-  "--tourkit-accent-hover": "#93c5fd",
-  "--tourkit-accent-soft": "#172554",
+  "--tourkit-accent-hover": "color-mix(in srgb, var(--tourkit-accent) 65%, white)",
+  "--tourkit-accent-soft": "color-mix(in srgb, var(--tourkit-accent) 18%, var(--tourkit-bg))",
   "--tourkit-accent-ink": "#0f172a",
   "--tourkit-ring": "#facc15",
   "--tourkit-success": "#34d399",
@@ -60,14 +65,16 @@ const declarations = (tokens: Readonly<Record<string, string>>) =>
   Object.entries(tokens).map(([name, value]) => `  ${name}: ${value};`).join("\n");
 
 /**
- * Zero-specificity defaults for `selector`: a host rule on the same element
- * replaces any of them, whatever its stylesheet order. Dark values apply under
- * a `.dark` ancestor, or on an element that is itself `.dark`.
+ * The defaults. They sit on the page's root, not on Tourkit's own elements, so
+ * a value set on `:root` or on any wrapper is inherited. Zero specificity and
+ * Tailwind's first layer let a host rule win from any layer, in any order.
  */
-export function tourkitTokensCss(selector: string): string {
-  return `:where(${selector}) {\n${declarations(TOURKIT_LIGHT_TOKENS)}\n}\n`
-    + `:where(.dark) :where(${selector}), :where(.dark):where(${selector}) {\n${declarations(TOURKIT_DARK_TOKENS)}\n}\n`;
+export const TOURKIT_TOKENS_CSS = `@layer theme {
+:where(:root) {
+${declarations(TOURKIT_LIGHT_TOKENS)}
 }
-
-/** Elements that carry the tokens in stylesheet-styled surfaces (ui/tokens.css). */
-export const TOURKIT_TOKEN_ROOTS = ".tourkit-root, .tk-capture";
+:where(.dark) {
+${declarations(TOURKIT_DARK_TOKENS)}
+}
+}
+`;

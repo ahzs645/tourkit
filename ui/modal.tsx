@@ -120,7 +120,7 @@ export function Modal({
       respectPickerEscape={respectPickerEscape}
       backdropClassName={backdropClassName}
       panelClassName={cn(
-        "flex flex-col rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900",
+        "flex flex-col rounded-xl border border-tk-line-soft bg-tk-bg shadow-xl",
         SIZES[size],
         className
       )}
@@ -137,18 +137,18 @@ type ModalHeaderTone = "default" | "hero";
 const HEADER_TONES: Record<ModalHeaderTone, { container: string; eyebrow: string; title: string; description: string; close: string }> = {
   default: {
     container: "",
-    eyebrow: "flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400",
-    title: "text-base font-semibold text-slate-900 dark:text-white",
-    description: "mt-1 text-sm text-slate-600 dark:text-slate-400",
+    eyebrow: "flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-tk-ink-3",
+    title: "text-base font-semibold text-tk-ink",
+    description: "mt-1 text-sm text-tk-ink-3",
     close: ""
   },
-  // Dark banner header for flagship dialogs (QA report, preset pickers).
+  // Inverted banner header for flagship dialogs (QA report, preset pickers).
   hero: {
-    container: "border-slate-800 bg-slate-950 py-5 text-white dark:border-slate-800",
-    eyebrow: "flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-200",
-    title: "text-xl font-semibold text-white",
-    description: "mt-1 max-w-2xl text-sm leading-6 text-slate-300",
-    close: "text-slate-300 hover:bg-white/10 hover:text-white dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+    container: "border-tk-ink bg-tk-ink py-5 text-tk-bg",
+    eyebrow: "flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-tk-bg/75",
+    title: "text-xl font-semibold text-tk-bg",
+    description: "mt-1 max-w-2xl text-sm leading-6 text-tk-bg/75",
+    close: "text-tk-bg/75 hover:bg-tk-bg/10 hover:text-tk-bg"
   }
 };
 
@@ -181,7 +181,7 @@ function ModalHeader({
       className={cn(
         // rounded-t-[inherit] keeps tinted headers (hero, bg-* overrides) inside
         // the panel's rounded corners — the panel doesn't clip its children.
-        "flex shrink-0 items-start justify-between gap-3 rounded-t-[inherit] border-b border-slate-200 px-6 py-4 dark:border-slate-700",
+        "flex shrink-0 items-start justify-between gap-3 rounded-t-[inherit] border-b border-tk-line-soft px-6 py-4",
         tones.container,
         className
       )}
@@ -218,7 +218,7 @@ function ModalToolbar({ children, className, ...rest }: HTMLAttributes<HTMLDivEl
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center gap-3 border-b border-slate-200 px-6 py-3 dark:border-slate-700",
+        "flex shrink-0 items-center gap-3 border-b border-tk-line-soft px-6 py-3",
         className
       )}
       {...rest}
@@ -259,7 +259,7 @@ function ModalFooter({ children, className, ...rest }: HTMLAttributes<HTMLDivEle
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center justify-end gap-2 rounded-b-[inherit] border-t border-slate-200 px-6 py-4 dark:border-slate-700",
+        "flex shrink-0 items-center justify-end gap-2 rounded-b-[inherit] border-t border-tk-line-soft px-6 py-4",
         className
       )}
       {...rest}

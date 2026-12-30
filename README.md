@@ -362,13 +362,15 @@ renderCard={(card) => (
 }
 ```
 
-The captured-website players show the same step card and ring. Theme them with
-CSS variables on `.tourkit-surface` and `.tourkit-overlay` for the application
-player and `.tk-capture` for captured lessons. Tourkit's defaults have zero
-specificity, so a host rule wins in any stylesheet order:
+### Colours
+
+One set of CSS variables colours every Tourkit screen: the players, tips, lesson
+library, Tutorial Studio, review, Capture Studio, and their dialogs and menus.
+Set them once on `:root`. Tourkit's defaults have zero specificity, so your rule
+wins in any stylesheet order:
 
 ```css
-.tourkit-surface, .tourkit-overlay, .tk-capture {
+:root {
   --tourkit-bg: var(--card);
   --tourkit-ink: var(--card-foreground);
   --tourkit-ink-2: var(--muted-foreground);
@@ -379,8 +381,27 @@ specificity, so a host rule wins in any stylesheet order:
 }
 ```
 
-The other variables are `--tourkit-ink-3`, `--tourkit-line`,
-`--tourkit-line-soft` and `--tourkit-track`.
+| Variable | Colours |
+| --- | --- |
+| `--tourkit-bg`, `--tourkit-bg-2` | Cards, fields and dialogs; the page behind them |
+| `--tourkit-ink`, `-ink-2`, `-ink-3` | Text, from strongest to quietest |
+| `--tourkit-line`, `-line-soft`, `-track` | Field borders; card borders; progress and slider tracks |
+| `--tourkit-accent`, `-accent-ink` | Links, selection and buttons, and the text on them |
+| `--tourkit-accent-hover`, `-accent-soft` | Made from the accent unless set |
+| `--tourkit-primary`, `-primary-hover`, `-primary-ink` | Filled buttons only, when they should differ from the accent. Set all three |
+| `--tourkit-success`, `-warning`, `-danger`, each with `-soft` | Status text and buttons, and the panel behind it |
+| `--tourkit-ring` | The highlight around the control a step is about |
+
+If your own colours change with a `.dark` class, variables that point at them,
+as above, need nothing more. Fixed colours need a second value. When `.dark` is
+on `<html>`, `:root` also applies in dark mode, so set the dark values on
+`:root.dark`; when it is on another element, set them on `.dark`. A value set on
+a wrapper colours what is inside it, but dialogs and menus open at the end of
+`<body>` and take theirs from `:root`.
+
+Three things keep their own colours: a recorded page, the chapters of a video
+timeline, and review pins, whose colour the reviewer picks. The recorder
+extension has no host and uses the defaults.
 
 ## Published lesson library
 
@@ -598,7 +619,9 @@ Import the built `styles.css` once for the complete theme, utilities, preflight
 and component CSS. A source consumer that already owns Tailwind v4 preflight can
 instead import `ui/theme.css` after Tailwind, add the Tourkit source to
 Tailwind's `@source` list and support CSS-module imports for shared controls.
-Source player imports include Driver's CSS. The theme uses a `.dark` ancestor
+Source player imports include Driver's CSS. Theme it with the variables under
+[Colours](#colours). An app that compiles the source can also use them as Tailwind classes, such
+as `bg-tk-bg` and `text-tk-ink`. The theme uses a `.dark` ancestor
 for dark mode. Capture Studio follows the same class; a recording keeps the
 colours it was captured with. The standalone Studio and the extension set the
 class from the system's colour scheme.

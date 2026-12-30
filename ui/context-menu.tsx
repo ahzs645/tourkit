@@ -181,7 +181,7 @@ export function ContextMenu({ open, x, y, items, onClose, ariaLabel = "Context m
       tabIndex={-1}
       onKeyDown={handleKeyDown}
       onContextMenu={(event) => event.preventDefault()}
-      className="fixed z-1000 min-w-44 max-w-[16rem] overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-slate-700 shadow-xl outline-hidden animate-fade-in dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+      className="fixed z-1000 min-w-44 max-w-[16rem] overflow-hidden rounded-xl border border-tk-line-soft bg-tk-bg py-1 text-tk-ink-2 shadow-xl outline-hidden animate-fade-in"
       style={{ top: position.y, left: position.x }}
     >
       {items.map((item, index) => {
@@ -190,7 +190,7 @@ export function ContextMenu({ open, x, y, items, onClose, ariaLabel = "Context m
             <div
               key={item.id ?? `separator-${index}`}
               role="separator"
-              className="my-1 border-t border-slate-100 dark:border-slate-700"
+              className="my-1 border-t border-tk-line-soft"
             />
           );
         }
@@ -211,10 +211,10 @@ export function ContextMenu({ open, x, y, items, onClose, ariaLabel = "Context m
             className={clsx(
               "flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-hidden",
               item.disabled
-                ? "cursor-not-allowed text-slate-300 dark:text-slate-600"
+                ? "cursor-not-allowed text-tk-line"
                 : item.danger
-                  ? "text-rose-600 hover:bg-rose-50 focus:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10 dark:focus:bg-rose-500/10"
-                  : "text-slate-700 hover:bg-slate-100 focus:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus:bg-slate-700"
+                  ? "text-tk-danger hover:bg-tk-danger-soft focus:bg-tk-danger-soft"
+                  : "text-tk-ink-2 hover:bg-tk-fill focus:bg-tk-fill"
             )}
           >
             {item.icon ? (
@@ -225,7 +225,7 @@ export function ContextMenu({ open, x, y, items, onClose, ariaLabel = "Context m
             {item.description ? (
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate">{item.label}</span>
-                <span className="whitespace-normal text-[11px] font-normal text-slate-500 dark:text-slate-400">
+                <span className="whitespace-normal text-[11px] font-normal text-tk-ink-3">
                   {item.description}
                 </span>
               </span>
@@ -233,7 +233,7 @@ export function ContextMenu({ open, x, y, items, onClose, ariaLabel = "Context m
               <span className="flex-1 truncate">{item.label}</span>
             )}
             {item.shortcut ? (
-              <kbd className="shrink-0 font-sans text-[11px] text-slate-400 dark:text-slate-500">
+              <kbd className="shrink-0 font-sans text-[11px] text-tk-ink-3">
                 {item.shortcut}
               </kbd>
             ) : null}

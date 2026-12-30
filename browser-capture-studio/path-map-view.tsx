@@ -6,6 +6,7 @@ import {
   type Edge, type EdgeProps, type Node, type NodeProps,
 } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
+import "./path-map.css";
 import { Check, CornerUpLeft, FileText, Flag, CircleHelp, MessageCircle, MousePointer2, TriangleAlert } from "lucide-react";
 import { pathMap, type PathNode } from "../browser-capture/path-map";
 import type { BrowserCapturePackage, BrowserCaptureStep } from "../browser-capture/types";

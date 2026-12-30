@@ -68,10 +68,10 @@ export function Timeline({
 
   return (
     <div
-      className={clsx("border-t border-slate-200 bg-white px-3 dark:border-slate-700 dark:bg-slate-900", collapsed ? "py-1" : "py-2")}
+      className={clsx("border-t border-tk-line-soft bg-tk-bg px-3", collapsed ? "py-1" : "py-2")}
       data-testid="tutorial-timeline"
     >
-      <div className={clsx("flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500", !collapsed && "mb-1")}>
+      <div className={clsx("flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-tk-ink-3", !collapsed && "mb-1")}>
         {onCollapsedChange ? (
           <button
             type="button"
@@ -79,16 +79,16 @@ export function Timeline({
             onClick={() => onCollapsedChange(!collapsed)}
             title={collapsed ? "Show the timeline" : "Fold the timeline to give the stage more height"}
             className={clsx(
-              "inline-flex items-center gap-1 rounded-sm font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white",
+              "inline-flex items-center gap-1 rounded-sm font-semibold text-tk-ink-2 hover:text-tk-ink",
               CONTROL_FOCUS
             )}
           >
             {collapsed ? <ChevronUp className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}
             Timeline
-            {collapsed && spans.length ? <span className="font-normal text-slate-500">· {spans.length} steps</span> : null}
+            {collapsed && spans.length ? <span className="font-normal text-tk-ink-3">· {spans.length} steps</span> : null}
           </button>
         ) : (
-          <span className="font-semibold text-slate-700 dark:text-slate-200">Timeline</span>
+          <span className="font-semibold text-tk-ink-2">Timeline</span>
         )}
         {draft.chapters.map((chapter, index) => (
           <span key={chapter.id} className="inline-flex items-center gap-1">
@@ -100,7 +100,7 @@ export function Timeline({
         {trailing}
       </div>
       {collapsed ? null : spans.length === 0 ? (
-        <div className="h-10 rounded-sm border border-dashed border-slate-300 text-center text-[11px] leading-10 text-slate-400 dark:border-slate-600">
+        <div className="h-10 rounded-sm border border-dashed border-tk-line text-center text-[11px] leading-10 text-tk-ink-3">
           Steps appear here as you record or add them.
         </div>
       ) : (
@@ -133,7 +133,7 @@ export function Timeline({
                   className={clsx(
                     "flex h-full items-center overflow-hidden rounded-sm px-1.5 text-left text-[11px] font-semibold transition-shadow",
                     hue,
-                    selected ? "ring-2 ring-brand-600 ring-offset-1 dark:ring-brand-400 dark:ring-offset-slate-900" : "hover:brightness-95",
+                    selected ? "ring-2 ring-tk-accent ring-offset-1 ring-offset-tk-bg" : "hover:brightness-95",
                   )}
                 >
                   <span className="mr-1 shrink-0 opacity-70">{index + 1}</span>

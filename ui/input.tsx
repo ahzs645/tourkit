@@ -48,13 +48,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <div className={cn("relative w-full", wrapperClassName)}>
       {leading && (
-        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-tk-ink-3">
           {leading}
         </span>
       )}
       {input}
       {trailing && (
-        <span className="absolute inset-y-0 right-2 flex items-center text-slate-400">
+        <span className="absolute inset-y-0 right-2 flex items-center text-tk-ink-3">
           {trailing}
         </span>
       )}

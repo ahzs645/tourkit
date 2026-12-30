@@ -27,10 +27,10 @@ export function ContentTemplateTools({ step, onChange }: {
     try { contentTemplates.save(next); setTemplates(next); setError(""); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save blocks in this browser."); }
   };
-  return <details className="rounded-lg border border-slate-200 p-2 dark:border-slate-700">
+  return <details className="rounded-lg border border-tk-line-soft p-2">
     <summary className="cursor-pointer text-xs font-semibold">Reusable text blocks</summary>
     <div className="mt-2 space-y-2">
-      <p className="text-xs text-slate-500">Save titles and instructions for other tutorials. Applying a block keeps this step’s action, image, and narration.</p>
+      <p className="text-xs text-tk-ink-3">Save titles and instructions for other tutorials. Applying a block keeps this step’s action, image, and narration.</p>
       {templates.length > 0 && <div className="flex gap-2">
         <BuilderSelect aria-label="Saved text block" value={selected} onChange={setSelected}
           options={[{ value: "", label: "Choose a saved block" }, ...templates.map((template) => ({ value: template.id, label: template.name }))]} />
@@ -68,7 +68,7 @@ export function ContentTemplateTools({ step, onChange }: {
           } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not import text blocks."); }
         }} />
       </div>
-      {error && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" className="text-xs text-tk-danger">{error}</p>}
     </div>
   </details>;
 }

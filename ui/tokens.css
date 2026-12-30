@@ -1,5 +1,6 @@
-/* Tourkit colour tokens as a stylesheet. Copied from shared/tokens.ts; shared/tokens.test.ts checks they match. */
-:where(.tourkit-root, .tk-capture) {
+/* The --tourkit-* colours as a stylesheet. Copied from shared/tokens.ts; shared/tokens.test.ts checks they match. */
+@layer theme {
+:where(:root) {
   --tourkit-bg: #ffffff;
   --tourkit-bg-2: #f8fafc;
   --tourkit-ink: #0f172a;
@@ -9,8 +10,8 @@
   --tourkit-line-soft: #e2e8f0;
   --tourkit-track: #e2e8f0;
   --tourkit-accent: #2563eb;
-  --tourkit-accent-hover: #1d4ed8;
-  --tourkit-accent-soft: #eff6ff;
+  --tourkit-accent-hover: color-mix(in srgb, var(--tourkit-accent) 82%, black);
+  --tourkit-accent-soft: color-mix(in srgb, var(--tourkit-accent) 8%, var(--tourkit-bg));
   --tourkit-accent-ink: #ffffff;
   --tourkit-ring: #facc15;
   --tourkit-success: #047857;
@@ -20,7 +21,7 @@
   --tourkit-danger: #b91c1c;
   --tourkit-danger-soft: #fef2f2;
 }
-:where(.dark) :where(.tourkit-root, .tk-capture), :where(.dark):where(.tourkit-root, .tk-capture) {
+:where(.dark) {
   --tourkit-bg: #0f172a;
   --tourkit-bg-2: #020617;
   --tourkit-ink: #e2e8f0;
@@ -30,8 +31,8 @@
   --tourkit-line-soft: #334155;
   --tourkit-track: #1e293b;
   --tourkit-accent: #60a5fa;
-  --tourkit-accent-hover: #93c5fd;
-  --tourkit-accent-soft: #172554;
+  --tourkit-accent-hover: color-mix(in srgb, var(--tourkit-accent) 65%, white);
+  --tourkit-accent-soft: color-mix(in srgb, var(--tourkit-accent) 18%, var(--tourkit-bg));
   --tourkit-accent-ink: #0f172a;
   --tourkit-ring: #facc15;
   --tourkit-success: #34d399;
@@ -40,4 +41,5 @@
   --tourkit-warning-soft: #451a03;
   --tourkit-danger: #f87171;
   --tourkit-danger-soft: #450a0a;
+}
 }

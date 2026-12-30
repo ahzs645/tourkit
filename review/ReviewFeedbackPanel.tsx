@@ -87,19 +87,19 @@ export function ReviewFeedbackPanel({
     <aside
       data-review-overlay=""
       aria-label="Feedback"
-      className="pointer-events-auto absolute inset-y-0 right-0 z-[75] flex w-[340px] max-w-full flex-col border-l border-slate-200 bg-white text-sm text-slate-800 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      className="pointer-events-auto absolute inset-y-0 right-0 z-[75] flex w-[340px] max-w-full flex-col border-l border-tk-line-soft bg-tk-bg text-sm text-tk-ink shadow-2xl"
       data-testid="review-panel"
     >
-      <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-slate-700">
+      <div className="flex items-center justify-between border-b border-tk-line-soft px-3 py-2">
         <h2 className="font-semibold">Feedback</h2>
         <Button size="sm" variant="ghost" iconOnly aria-label="Close feedback list" leftIcon={<X className="h-4 w-4" />} onClick={onClose} />
       </div>
 
-      <div className="space-y-2 border-b border-slate-200 px-3 py-2 dark:border-slate-700">
-        <button type="button" onClick={onEditIdentity} className={clsx("flex w-full items-center gap-2 rounded-lg px-1 py-1 text-left hover:bg-slate-50 dark:hover:bg-slate-800", CONTROL_FOCUS)}>
-          <UserRound className="h-4 w-4 text-slate-500" aria-hidden="true" />
+      <div className="space-y-2 border-b border-tk-line-soft px-3 py-2">
+        <button type="button" onClick={onEditIdentity} className={clsx("flex w-full items-center gap-2 rounded-lg px-1 py-1 text-left hover:bg-tk-fill", CONTROL_FOCUS)}>
+          <UserRound className="h-4 w-4 text-tk-ink-3" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">You: <b>{personLabel(me)}</b></span>
-          <span className="text-xs text-brand-700 dark:text-brand-300">Edit</span>
+          <span className="text-xs text-tk-accent">Edit</span>
         </button>
         <div className="flex items-center justify-between gap-2">
           <span>Round <b>{round.number}</b>{round.reviewer ? ` · ${personLabel(round.reviewer)}` : ""}</span>
@@ -112,14 +112,14 @@ export function ReviewFeedbackPanel({
             <Button size="sm" variant="secondary" onClick={() => setConfirmRound(true)}>New round</Button>
           )}
         </div>
-        <div className="inline-flex rounded-md border border-slate-200 p-0.5 dark:border-slate-700" role="group" aria-label="Show">
+        <div className="inline-flex rounded-md border border-tk-line-soft p-0.5" role="group" aria-label="Show">
           {(["all", "open", "round"] as const).map((value) => (
             <button
               key={value}
               type="button"
               aria-pressed={filter === value}
               onClick={() => setFilter(value)}
-              className={clsx("rounded px-2 py-1 text-xs", filter === value ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : "text-slate-600 dark:text-slate-300", CONTROL_FOCUS)}
+              className={clsx("rounded px-2 py-1 text-xs", filter === value ? "bg-tk-ink text-tk-bg" : "text-tk-ink-2", CONTROL_FOCUS)}
             >
               {value === "all" ? "All" : value === "open" ? "Open" : `Round ${round.number}`}
             </button>
@@ -129,10 +129,10 @@ export function ReviewFeedbackPanel({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
         {byPage.length === 0 ? (
-          <p className="py-6 text-center text-slate-500 dark:text-slate-400">No feedback yet. Choose Comment, Note or Draw below, then click the page.</p>
+          <p className="py-6 text-center text-tk-ink-3">No feedback yet. Choose Comment, Note or Draw below, then click the page.</p>
         ) : byPage.map(([page, entries]) => (
           <section key={page} className="mb-3">
-            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{page}</h3>
+            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-tk-ink-3">{page}</h3>
             <ul className="space-y-1.5">
               {entries.map((item) => {
                 const state = reviewItemState(item, fields);
@@ -141,15 +141,15 @@ export function ReviewFeedbackPanel({
                     <button
                       type="button"
                       onClick={() => onSelect(item)}
-                      className={clsx("w-full rounded-lg border border-slate-200 px-2 py-1.5 text-left hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800", item.status === "resolved" && "opacity-60", CONTROL_FOCUS)}
+                      className={clsx("w-full rounded-lg border border-tk-line-soft px-2 py-1.5 text-left hover:bg-tk-fill", item.status === "resolved" && "opacity-60", CONTROL_FOCUS)}
                     >
                       <span className="flex items-center gap-1.5">
                         <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white" style={{ background: item.color }}>{numbers.get(item.id)}</span>
                         <span className="min-w-0 flex-1 truncate font-medium">{item.anchor.fieldLabel || item.kind}</span>
-                        {item.status === "resolved" ? <span className="text-[10px] text-emerald-700 dark:text-emerald-300">Resolved</span> : null}
+                        {item.status === "resolved" ? <span className="text-[10px] text-tk-success">Resolved</span> : null}
                       </span>
-                      {item.text ? <span className="mt-0.5 line-clamp-2 block text-slate-600 dark:text-slate-300">{item.text}</span> : null}
-                      <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">
+                      {item.text ? <span className="mt-0.5 line-clamp-2 block text-tk-ink-2">{item.text}</span> : null}
+                      <span className="mt-0.5 block text-[11px] text-tk-ink-3">
                         {personLabel(item.author)}{item.replies.length ? ` · ${item.replies.length} repl${item.replies.length === 1 ? "y" : "ies"}` : ""}
                         {state === "changed" || state === "removed" ? ` · ${environment.labels(bundle.form.kind)[state]}` : ""}
                       </span>
@@ -162,18 +162,18 @@ export function ReviewFeedbackPanel({
         ))}
       </div>
 
-      <div className="space-y-2 border-t border-slate-200 px-3 py-2 dark:border-slate-700">
-        <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+      <div className="space-y-2 border-t border-tk-line-soft px-3 py-2">
+        <p className="text-[11px] leading-snug text-tk-ink-3">
           {environment.snapshotNotice}
         </p>
-        {error || exportError ? <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{error ?? exportError}</p> : null}
+        {error || exportError ? <p role="alert" className="text-xs text-tk-danger">{error ?? exportError}</p> : null}
         <div className="grid grid-cols-2 gap-1.5">
           <Button size="sm" variant="secondary" leftIcon={<FolderOpen className="h-3.5 w-3.5" />} onClick={onOpenFile}>Open file</Button>
           <Button size="sm" variant="primary" leftIcon={<Download className="h-3.5 w-3.5" />} loading={busy === "html"} disabled={busy !== null} onClick={() => void download("html")}>HTML</Button>
           <Button size="sm" variant="secondary" leftIcon={<Download className="h-3.5 w-3.5" />} loading={busy === "zip"} disabled={busy !== null} onClick={() => void download("zip")}>ZIP</Button>
           <Button size="sm" variant="secondary" leftIcon={<Download className="h-3.5 w-3.5" />} loading={busy === "pdf"} disabled={busy !== null} onClick={() => void download("pdf")}>PDF</Button>
         </div>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">{environment.exportReturnHint}</p>
+        <p className="text-[11px] text-tk-ink-3">{environment.exportReturnHint}</p>
       </div>
     </aside>
   );

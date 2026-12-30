@@ -1,4 +1,4 @@
-import { tourkitTokensCss } from "../shared/tokens";
+import { TOURKIT_TOKENS_CSS } from "../shared/tokens";
 
 /**
  * Shared look for every tutorial surface — the step card inside driver's
@@ -20,4 +20,4 @@ export const TUTORIAL_SURFACE_PROPS = {
   "data-tutorial-surface": "",
 } as const;
 
-export const TUTORIAL_SURFACE_CSS = tourkitTokensCss(`.tourkit-popover, .${TUTORIAL_SURFACE_CLASS}, .tourkit-overlay`);
+export const TUTORIAL_SURFACE_CSS = TOURKIT_TOKENS_CSS;

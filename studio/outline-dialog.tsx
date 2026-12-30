@@ -16,7 +16,7 @@ const EXAMPLE = `1. Open Users
 3. Invite the member
    Enter their address, then select Invite.`;
 
-const FIELD = "grid gap-1 text-xs font-medium text-slate-700 dark:text-slate-300";
+const FIELD = "grid gap-1 text-xs font-medium text-tk-ink-2";
 const defaultStore = createTutorialStepSetStore();
 
 /** Turns a pasted procedure into steps. The same text can be saved and reused. */
@@ -73,20 +73,20 @@ export function OutlineDialog({ title, action, questions = false, currentText, s
           <Textarea rows={13} value={text} placeholder={questions ? EXAMPLE : EXAMPLE.replace(/2\. Which[^]*site\.\n3/, "2")} onChange={(event) => { setText(event.target.value); setStatus(""); }} spellCheck />
         </label>
         <section aria-label="Preview" className="min-w-0 text-sm">
-          <h3 className="mb-1 text-xs font-medium text-slate-700 dark:text-slate-300">{count ? `${count} ${count === 1 ? "step" : "steps"}${asked ? `, ${asked} ${asked === 1 ? "question" : "questions"}` : ""}` : "Preview"}</h3>
-          <div className="max-h-80 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950">
+          <h3 className="mb-1 text-xs font-medium text-tk-ink-2">{count ? `${count} ${count === 1 ? "step" : "steps"}${asked ? `, ${asked} ${asked === 1 ? "question" : "questions"}` : ""}` : "Preview"}</h3>
+          <div className="max-h-80 overflow-y-auto rounded-lg border border-tk-line-soft bg-tk-bg-2 p-3">
             {outline.title && <p className="mb-2 font-semibold">{outline.title}</p>}
             {count ? <ol className="list-decimal space-y-2 pl-5">{outline.steps.map((step, index) => <li key={index}>
               <span className="font-medium">{step.title}</span>
-              {step.instruction && <p className="whitespace-pre-wrap text-xs text-slate-600 dark:text-slate-300">{step.instruction}</p>}
-              {step.answers && <ul className="mt-1 text-xs text-slate-600 dark:text-slate-300">{step.answers.map((answer, at) => <li key={at}>{answer.right ? "✓ " : "✗ "}{answer.label}{answer.feedback && ` — ${answer.feedback}`}</li>)}</ul>}
-            </li>)}</ol> : <p className="text-xs text-slate-500 dark:text-slate-400">
+              {step.instruction && <p className="whitespace-pre-wrap text-xs text-tk-ink-2">{step.instruction}</p>}
+              {step.answers && <ul className="mt-1 text-xs text-tk-ink-2">{step.answers.map((answer, at) => <li key={at}>{answer.right ? "✓ " : "✗ "}{answer.label}{answer.feedback && ` — ${answer.feedback}`}</li>)}</ul>}
+            </li>)}</ol> : <p className="text-xs text-tk-ink-3">
               {questions ? "Under a step, mark a right answer with [x] and wrong ones with [ ]. Text after a bar | explains a wrong answer." : "Indented lines stay with the step above them."} Write {"{{name}}"} for words to fill in each time.
             </p>}
           </div>
         </section>
       </div>
-      {blanks.length > 0 && <fieldset className="grid gap-2 sm:grid-cols-2"><legend className="mb-1 text-xs font-medium text-slate-700 dark:text-slate-300">Fill in for this lesson</legend>
+      {blanks.length > 0 && <fieldset className="grid gap-2 sm:grid-cols-2"><legend className="mb-1 text-xs font-medium text-tk-ink-2">Fill in for this lesson</legend>
         {blanks.map((blank) => <label key={blank} className={FIELD}>{blank}<Input size="sm" maxLength={200} value={values[blank] ?? ""} onChange={(event) => setValues({ ...values, [blank]: event.target.value })} /></label>)}
       </fieldset>}
       <div className="flex flex-wrap items-end gap-2">
@@ -96,9 +96,9 @@ export function OutlineDialog({ title, action, questions = false, currentText, s
           const set = { id: same?.id ?? crypto.randomUUID(), name: name.trim(), text };
           if (save(same ? sets.map((item) => item === same ? set : item) : [...sets, set], `${same ? "Updated" : "Saved"} “${set.name}” in this browser.`)) { setSelected(set.id); setName(""); }
         }}>Save set</Button>
-        <span role="status" className="text-xs text-slate-600 dark:text-slate-300">{status}</span>
+        <span role="status" className="text-xs text-tk-ink-2">{status}</span>
       </div>
-      {(error || problems.length > 0) && <div role="alert" className="text-xs text-red-700 dark:text-red-300">{[...error ? [error] : [], ...problems].map((problem) => <p key={problem}>{problem}</p>)}</div>}
+      {(error || problems.length > 0) && <div role="alert" className="text-xs text-tk-danger">{[...error ? [error] : [], ...problems].map((problem) => <p key={problem}>{problem}</p>)}</div>}
     </Modal.Body>
     <Modal.Footer><Button onClick={onClose}>Cancel</Button>
       <Button variant="primary" disabled={!count || problems.length > 0} onClick={() => onAdd(outline)}>{count ? `${action} ${count} ${count === 1 ? "step" : "steps"}` : action}</Button></Modal.Footer>

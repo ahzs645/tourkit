@@ -299,8 +299,8 @@ export function MyTutorials({ draftStore, onOpenDraft }: MyTutorialsProps) {
 
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">My tutorials</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
+          <h1 className="text-2xl font-semibold tracking-tight text-tk-ink">My tutorials</h1>
+          <p className="mt-2 text-sm leading-6 text-tk-ink-2">
             Tutorials you have recorded, saved in this browser and available offline. Open one to keep editing,
             play it, or share it — as an editable file others can import here, or as a PDF, PowerPoint, HTML page,
             or another export.
@@ -315,7 +315,7 @@ export function MyTutorials({ draftStore, onOpenDraft }: MyTutorialsProps) {
       </header>
 
       {notice ? (
-        <p role="status" className="mt-4 text-sm text-slate-600 dark:text-slate-300">{notice}</p>
+        <p role="status" className="mt-4 text-sm text-tk-ink-2">{notice}</p>
       ) : null}
 
       {drafts === null ? (
@@ -351,17 +351,17 @@ export function MyTutorials({ draftStore, onOpenDraft }: MyTutorialsProps) {
             </div>
           ) : null}
           {visible.length === 0 ? (
-            <p className="mt-8 text-sm text-slate-500">No tutorials match “{query}”.</p>
+            <p className="mt-8 text-sm text-tk-ink-3">No tutorials match “{query}”.</p>
           ) : null}
           <ul className="mt-6 grid gap-4 md:grid-cols-2">
             {visible.map((entry) => (
               <li
                 key={entry.id}
                 data-my-tutorial={entry.id}
-                className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+                className="flex flex-col rounded-2xl border border-tk-line-soft bg-tk-bg p-5 shadow-xs"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-base font-semibold leading-6 text-slate-900 dark:text-white">
+                  <h2 className="text-base font-semibold leading-6 text-tk-ink">
                     <a href={studioHref(entry.id, environment)} className="hover:underline" onClick={(event) => {
                       if (!onOpenDraft || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                       event.preventDefault(); onOpenDraft(entry.id);
@@ -381,12 +381,12 @@ export function MyTutorials({ draftStore, onOpenDraft }: MyTutorialsProps) {
                   />
                 </div>
                 {entry.description ? (
-                  <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-slate-600 dark:text-slate-300">{entry.description}</p>
+                  <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-tk-ink-2">{entry.description}</p>
                 ) : (
                   <div className="flex-1" />
                 )}
-                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">{stageLabelOf(entry)}</span>
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium text-tk-ink-3">
+                  <span className="rounded-full bg-tk-fill px-2 py-0.5">{stageLabelOf(entry)}</span>
                   <span>
                     {entry.stepCount ?? 0} step{entry.stepCount === 1 ? "" : "s"}
                   </span>
@@ -397,7 +397,7 @@ export function MyTutorials({ draftStore, onOpenDraft }: MyTutorialsProps) {
                     </span>
                   ) : null}
                   {isBuiltInId(entry.id) ? (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
+                    <span className="rounded-full bg-tk-warning-soft px-2 py-0.5 text-tk-warning">
                       Edited built-in
                     </span>
                   ) : null}

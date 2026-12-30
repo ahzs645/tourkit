@@ -14,9 +14,9 @@ export function StepFocusHighlights({ highlights = [], defaultAnchor, onChange, 
 }) {
   const [reference, setReference] = useState(defaultAnchor ?? "");
   const update = (index: number, patch: Partial<TutorialFocusHighlight>) => onChange(highlights.map((item, i) => i === index ? { ...item, ...patch } : item));
-  return <fieldset className="space-y-2 rounded-md border border-slate-200 p-2 dark:border-slate-700">
+  return <fieldset className="space-y-2 rounded-md border border-tk-line-soft p-2">
     <legend className="px-1 text-xs font-semibold">Focus highlights ({highlights.length}/32)</legend>
-    <p className="text-xs text-slate-500">Highlight several controls or draw areas inside a named window. These visual cues keep the step’s action and completion rules.</p>
+    <p className="text-xs text-tk-ink-3">Highlight several controls or draw areas inside a named window. These visual cues keep the step’s action and completion rules.</p>
     <div className="flex flex-wrap gap-1">
       {highlights.length > 0 && <Button size="sm" variant="ghost" onClick={() => onChange(
         highlights.map((item, i) => ({ ...item, number: i + 1, style: "both" })))}>Number all fields with arrows</Button>}
@@ -32,7 +32,7 @@ export function StepFocusHighlights({ highlights = [], defaultAnchor, onChange, 
       <Button size="sm" variant="ghost" disabled={!reference.trim() || highlights.length >= 32} onClick={() => onChange([...highlights,
         { id: nextTutorialHighlightId(highlights), target: { kind: "area", anchor: reference.trim(), rect: { x: .1, y: .1, width: .3, height: .15 } }, style: "box", arrowFrom: "left" }])}>Add relative area</Button>
     </div>
-    {highlights.map((item, index) => <div key={item.id} className="space-y-1 rounded border border-slate-200 p-2 dark:border-slate-700">
+    {highlights.map((item, index) => <div key={item.id} className="space-y-1 rounded border border-tk-line-soft p-2">
       <div className="flex gap-1"><Input aria-label={`Highlight ${index + 1} anchor`} value={item.target.anchor}
         onChange={(event) => update(index, { target: { ...item.target, anchor: event.target.value } })} />
         <Button size="sm" variant="ghost" aria-label={`Remove highlight ${index + 1}`} onClick={() => onChange(highlights.length === 1 ? undefined : highlights.filter((_, i) => i !== index))}>Remove</Button></div>

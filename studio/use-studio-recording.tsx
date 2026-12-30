@@ -215,7 +215,7 @@ export function useStudioRecording(authoringModel: ReturnType<typeof useStudioDr
       clearHover();
       hovered = next;
       if (hovered) {
-        hovered.style.outline = "2px solid #0284c7";
+        hovered.style.outline = "2px solid var(--tourkit-accent, #2563eb)";
         hovered.style.outlineOffset = "2px";
       }
     };

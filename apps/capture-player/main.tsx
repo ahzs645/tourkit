@@ -2,7 +2,8 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { parseBrowserCapture } from "../../browser-capture";
 import { preferredCaptureLanguage } from "../../browser-capture/translation";
-import { BrowserCapturePlayer } from "../../browser-capture-studio";
+// Not from the index: its other exports would bring their stylesheets into every exported lesson.
+import { BrowserCapturePlayer } from "../../browser-capture-studio/player";
 import { parseScreenshotWalkthrough } from "../../browser-capture/screenshot-walkthrough";
 import { ScreenshotWalkthroughPlayer } from "../../browser-capture-studio/screenshot-player";
 

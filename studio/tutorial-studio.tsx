@@ -182,18 +182,18 @@ export function TutorialStudio(props: TutorialStudioProps) {
             <Button size="sm" disabled={status !== "idle" || !staleScreenshotIds.length} onClick={() => void captureAndReport(staleScreenshotIds)}>Regenerate stale ({staleScreenshotIds.length})</Button>
             <Button size="sm" disabled={status !== "idle" || !missingScreenshotIds.length} onClick={() => void captureAndReport(missingScreenshotIds)}>Capture missing ({missingScreenshotIds.length})</Button>
           </div>
-          <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{message}</p>
+          <p role="status" className="text-sm text-tk-ink-2">{message}</p>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {screenshotRows.map(({ step, stale }, index) => <article key={step.id} className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+            {screenshotRows.map(({ step, stale }, index) => <article key={step.id} className="space-y-2 rounded-lg border border-tk-line-soft p-3">
               <label className="flex items-center gap-2 text-sm font-semibold">
                 <Checkbox aria-label={`Select screenshot ${index + 1}`} checked={selectedScreenshotIds.has(step.id)} disabled={status !== "idle" || !step.action || step.screenshotMode === "none"}
                   onChange={(event) => setSelectedScreenshotIds((current) => { const next = new Set(current); if (event.target.checked) next.add(step.id); else next.delete(step.id); return next; })} />
                 {index + 1}. {step.title}
               </label>
-              <p className="whitespace-pre-wrap text-xs text-slate-600 dark:text-slate-300">{step.instruction}</p>
+              <p className="whitespace-pre-wrap text-xs text-tk-ink-2">{step.instruction}</p>
               {step.screenshot ? <>
-                <img src={step.screenshot.dataUrl} alt={step.screenshot.alt} className="h-auto w-full rounded border border-slate-200" />
-                <p className={clsx("text-xs", stale ? "font-semibold text-amber-700 dark:text-amber-300" : "text-slate-500")}>
+                <img src={step.screenshot.dataUrl} alt={step.screenshot.alt} className="h-auto w-full rounded border border-tk-line-soft" />
+                <p className={clsx("text-xs", stale ? "font-semibold text-tk-warning" : "text-tk-ink-3")}>
                   {stale ? "Changed since capture — regenerate or replace." : !step.screenshot.provenance?.stepFingerprint ? "Freshness unknown — imported or older capture." : "Matches the current step."}
                   {step.screenshot.provenance?.reviewedAt ? " Reviewed." : " Not reviewed yet."}
                   {step.screenshotMode === "none" ? " Omitted from guides." : ""}
@@ -205,8 +205,8 @@ export function TutorialStudio(props: TutorialStudioProps) {
                     ...(image.provenance ?? { engine: "import", capturedAt: new Date().toISOString() }), reviewedAt: new Date().toISOString(),
                   }) });
                 })}>Mark reviewed</Button>
-              </> : <p className="text-xs text-slate-500">{step.screenshotMode === "none" ? "Text-only step." : "No saved screenshot."}</p>}
-              {!step.action && step.screenshotMode !== "none" && <p className="text-xs text-slate-500">Capture the current interface or upload an image in the step editor.</p>}
+              </> : <p className="text-xs text-tk-ink-3">{step.screenshotMode === "none" ? "Text-only step." : "No saved screenshot."}</p>}
+              {!step.action && step.screenshotMode !== "none" && <p className="text-xs text-tk-ink-3">Capture the current interface or upload an image in the step editor.</p>}
             </article>)}
           </div>
         </Modal.Body>
@@ -214,7 +214,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
       </Modal>}
       {/* One row: the stage is what authors watch, so the toolbar keeps only
           the everyday actions and folds the rest into More. */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center gap-2 border-b border-tk-line-soft bg-tk-bg px-3 py-2">
         {toolbarStart}
         {status === "recording" || status === "paused" ? (
           <>
@@ -236,7 +236,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
             <Button
               variant="primary"
               iconOnly
-              className="rounded-l-none border-l border-white/30"
+              className="rounded-l-none border-l border-tk-primary-ink/30"
               aria-label="Recording options"
               aria-haspopup="menu"
               aria-expanded={recordMenu !== null}
@@ -287,7 +287,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
           onClose={() => setOpenMenu(null)}
           items={openMenuItems}
         />
-        <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <label className="flex items-center gap-1.5 text-xs font-semibold text-tk-ink-2">
           <span className="hidden 2xl:inline">Stage</span>
           <BuilderSelect
             aria-label="Tutorial stage"
@@ -414,22 +414,22 @@ export function TutorialStudio(props: TutorialStudioProps) {
         {toolbarEnd}
         {/* Grows into the leftover room and truncates, so a long message never
             wraps the toolbar onto a second row. */}
-        <span className="ml-auto flex min-w-32 flex-1 basis-0 items-center justify-end gap-3 text-xs text-slate-500">
+        <span className="ml-auto flex min-w-32 flex-1 basis-0 items-center justify-end gap-3 text-xs text-tk-ink-3">
           {shipped ? (
             <span
               data-testid="shipped-badge"
               className={clsx(
                 "whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold",
                 shippedState === "unchanged"
-                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200"
-                  : "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
+                  ? "bg-tk-success-soft text-tk-success"
+                  : "bg-tk-warning-soft text-tk-warning"
               )}
               title={shippedState === "unchanged" ? "Exports to exactly what shipped in the catalog" : "Differs from the shipped catalog entry"}
             >
               {shippedState === "unchanged" ? "Shipped · unchanged" : shippedState === "modified" ? "Shipped · modified locally" : "Shipped · currently invalid"}
             </span>
           ) : (
-            <span className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">Local draft</span>
+            <span className="whitespace-nowrap rounded-full bg-tk-fill px-2 py-0.5 text-[11px] font-semibold text-tk-ink-2">Local draft</span>
           )}
           <span data-testid="save-state" aria-live="polite" className="whitespace-nowrap">
             {saveState.status === "saving" ? "Saving…" : saveState.status === "dirty" ? "Unsaved changes" : saveState.status === "error" ? "Could not save" : saveState.at ? `Saved ${new Date(saveState.at).toLocaleTimeString()}` : "Saved"}
@@ -457,17 +457,17 @@ export function TutorialStudio(props: TutorialStudioProps) {
         )}
         style={{ "--studio-panel-width": `${panelWidth}px` } as CSSProperties}
       >
-        <div className="flex min-h-[540px] flex-col border-r lg:min-h-0 border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-950">
+        <div className="flex min-h-[540px] flex-col border-r lg:min-h-0 border-tk-line-soft bg-tk-bg-2">
           {/* The fixture URL is on hover (and shown on very wide screens) so
               the bar stays one row above the stage. */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-200 px-3 py-1.5 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-tk-line-soft px-3 py-1.5 text-xs text-tk-ink-2">
             <span className="min-w-24 flex-1 basis-0 truncate" title={resolvedSourceUrl}>
               {hostManifest ? `Live stage: ${hostManifest.label}` : "Live synthetic fixture"}
               <span className="ml-3 hidden font-mono 2xl:inline">{resolvedSourceUrl}</span>
             </span>
             {preview ? (
               <div className="ml-auto flex items-center gap-2" data-testid="preview-banner">
-                <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-100">
+                <span className="rounded-full bg-tk-accent-soft px-2 py-0.5 text-[11px] font-semibold text-tk-accent">
                   Previewing {preview.fromStepId ? `from step ${draft.steps.findIndex((step) => step.id === preview.fromStepId) + 1}` : "from the start"} · {TUTORIAL_MODE_LABELS[preview.mode]}
                 </span>
                 <Button size="sm" onClick={() => setPreview((current) => (current ? { ...current, nonce: Date.now() } : current))}>Restart</Button>
@@ -528,7 +528,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
                 title="Tutorial recording fixture"
                 src={resolvedSourceUrl}
                 allow="microphone; autoplay"
-                className="absolute left-0 top-0 origin-top-left border-0 bg-white"
+                className="absolute left-0 top-0 origin-top-left border-0 bg-tk-bg"
                 style={{
                   width: `${100 / zoom}%`,
                   height: `${100 / zoom}%`,
@@ -597,8 +597,8 @@ export function TutorialStudio(props: TutorialStudioProps) {
           />
         </div>
 
-        <aside className={clsx("flex min-h-0 flex-col bg-white dark:bg-slate-900", panelHidden && "lg:hidden")}>
-          <div role="tablist" aria-label="Tutorial panel" className="flex shrink-0 border-b border-slate-200 dark:border-slate-700">
+        <aside className={clsx("flex min-h-0 flex-col bg-tk-bg", panelHidden && "lg:hidden")}>
+          <div role="tablist" aria-label="Tutorial panel" className="flex shrink-0 border-b border-tk-line-soft">
             {PANEL_TABS.map((tab) => {
               const active = panelTab === tab.id;
               const count = tab.id === "steps" ? draft.steps.length : tab.id === "chapters" ? draft.chapters.length : null;
@@ -614,8 +614,8 @@ export function TutorialStudio(props: TutorialStudioProps) {
                   className={clsx(
                     "flex-1 border-b-2 px-2 py-2 text-xs font-semibold",
                     active
-                      ? "border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-200"
-                      : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                      ? "border-tk-accent text-tk-accent"
+                      : "border-transparent text-tk-ink-3 hover:text-tk-ink"
                   )}
                 >
                   {tab.label}
@@ -703,7 +703,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
 
               </div>
               {audioUrl && (
-            <div className="my-4 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+            <div className="my-4 rounded-lg border border-tk-line-soft p-3">
               <div className="flex items-center gap-2">
                 <Button
                   iconOnly
@@ -718,7 +718,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
                 </Button>
                 <div>
                   <div className="text-sm font-semibold">Recorded narration</div>
-                  <div className="text-xs text-slate-500">{formatTime(draft.audio?.durationMs ?? 0)}</div>
+                  <div className="text-xs text-tk-ink-3">{formatTime(draft.audio?.durationMs ?? 0)}</div>
                 </div>
                 <Button
                   className="ml-auto"
@@ -777,7 +777,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
                     onChange={(event) => updateMetadata({ estimatedMinutes: Math.max(1, Math.min(60, Number(event.target.value) || 1)) })}
                   />
                 </Field>
-                <label className="flex items-center gap-2 self-end pb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <label className="flex items-center gap-2 self-end pb-2 text-xs font-semibold text-tk-ink-2">
                   <Checkbox aria-label="Listed in the library" checked={draft.listed} onChange={(event) => updateMetadata({ listed: event.target.checked })} />
                   Listed in the library
                 </label>
@@ -819,13 +819,13 @@ export function TutorialStudio(props: TutorialStudioProps) {
                     options={CARD_SIZES}
                   />
                 </Field>
-                <label className="col-span-2 flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <label className="col-span-2 flex items-center gap-2 text-xs font-semibold text-tk-ink-2">
                   <Checkbox aria-label="Card pointer arrow" checked={draft.card.pointer} onChange={(event) => updateMetadata({ card: { ...draft.card, pointer: event.target.checked } })} />
                   Draw a pointer from the card to the control
                 </label>
               </div>
               {!prerequisiteTutorialsLoading && unknownPrerequisites.length > 0 ? (
-                <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-400">
+                <p className="mt-2 text-[11px] text-tk-warning">
                   Unknown prerequisite id(s): {unknownPrerequisites.join(", ")}.
                 </p>
               ) : null}
@@ -846,7 +846,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
             {panelTab === "steps" ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">Steps</h2>
+                  <h2 className="text-sm font-bold text-tk-ink">Steps</h2>
                   <div className="flex items-center gap-1">
                     <Button size="sm" variant="ghost" aria-pressed={expandAll} onClick={() => setExpandAll((value) => !value)}>
                       {expandAll ? "Focus one" : "Show all"}
@@ -857,7 +857,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
                   </div>
                 </div>
                 {draft.steps.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500 dark:border-slate-600">
+                  <p className="rounded-lg border border-dashed border-tk-line p-5 text-center text-sm text-tk-ink-3">
                     Start recording and interact with the fixture — narrating as you go, or silently with actions only. Semantic actions will become editable steps.
                   </p>
                 ) : expandAll ? (
@@ -910,7 +910,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
                     />
                     {selectedStep ? (
                       <div className="space-y-2" data-testid="focused-step">
-                        <div className="flex items-center justify-between text-xs text-slate-500">
+                        <div className="flex items-center justify-between text-xs text-tk-ink-3">
                           <Button
                             size="sm"
                             variant="ghost"
