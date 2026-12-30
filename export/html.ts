@@ -2,9 +2,7 @@ import { documentStepTitle, stepParagraphs, type TutorialDocument } from "./docu
 import { writeHtmlFragments } from "../vendor/document-kit/runtime/html.mjs";
 import { guideFigure, guideParagraph, guideReference } from "./guide-model";
 import { tutorialReadingHtml } from "./guides";
-
-export const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
+import { escapeHtml } from "../shared/escape-html";
 
 const styles = `
 :root{color-scheme:light;font:17px/1.65 system-ui,-apple-system,Segoe UI,sans-serif;color:#172238;background:#f3f6fa}

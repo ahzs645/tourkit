@@ -1,8 +1,8 @@
 import type { TutorialManifest } from "../core/schema";
 import type { TutorialExportSource } from "./document";
 import type { TutorialExportRuntime } from "./runtime";
-import { escapeHtml } from "./html";
 import { TutorialExportOptionsSchema, type TutorialExportOptions } from "./options";
+import { escapeHtml } from "../shared/escape-html";
 
 export function interactiveTutorialUnavailable(source: TutorialExportSource, runtime?: TutorialExportRuntime): string | null {
   return runtime?.interactive ? runtime.interactive.unavailable(source) : "This application has not supplied an offline interactive tutorial runtime. Export a reading guide instead.";
