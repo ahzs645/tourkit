@@ -61,7 +61,7 @@ from the examples or another host into the application.
 - Provide a deterministic training fixture and an explicit reset for replay.
   Do not reset real user work to satisfy a tutorial.
 - Parse manifests with `parseTutorialManifest`/`TutorialManifestSchema`.
-  Arbitrary outcome paths are allowed; v1 track/view-context keys remain finite.
+  Outcome paths and track IDs are the host's own; v1 view-context keys remain finite.
   Read the schema before using `context` or generalizing its format.
 
 ## Implement one complete vertical slice
@@ -94,7 +94,8 @@ capture, shared links and persistent drafts. `examples/library.tsx` and
    environment alone does not instrument the target application.
 7. Create scoped persistence, action buses and optional review environments
    once per application/account. Pass the same instances to every participating
-   adapter. Select a `TutorialDomPolicy` explicitly for a new host.
+   adapter. Give the player, capture run and Studio environment the
+   same `TutorialDomPolicy` when the app has floating windows or steps that open dialogs.
 
 ## Verify behavior, not just rendering
 

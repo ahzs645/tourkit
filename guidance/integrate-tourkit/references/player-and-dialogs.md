@@ -77,16 +77,16 @@ mark them hidden/inert consistently. Offscreen active content is not closed.
 An unrelated open modal may pause a lesson; a modal targeted by the current or
 next step should remain usable. Give its controls their own stable anchors.
 
-Pass `domPolicy` to `TutorialPlayer` and `TutorialCaptureRun`. New hosts should
+Pass `domPolicy` to `TutorialPlayer` and `TutorialCaptureRun`, and set the same
+policy on `TutorialStudioEnvironment.domPolicy` when the app has Studio. New hosts should
 start from `NEUTRAL_TUTORIAL_DOM_POLICY`, then supply `stepExpectsDialog(step)`
 when an outcome deliberately opens a dialog around an outside control. Its
 `applicationDialogSelector` identifies blocking dialogs; the optional
 `floatingWindowSelector` helps choose an anchor in foreground modeless windows.
 Use the host's actual snapshot vocabulary in the predicate. Omitting the prop
-uses `DEFAULT_TUTORIAL_DOM_POLICY`, currently `LEGACY_TUTORIAL_DOM_POLICY`,
-which recognises `.pb-window` floating windows and treats `surfaces.*` checks as
-dialog-opening; pass a policy explicitly. Policy is
-passed per run, not set globally. Selecting native dialog elements does not
+uses the neutral policy, which knows no host window class or snapshot path.
+Policy is passed per run, not set globally; direct `findTutorialAnchor` and
+`waitForTutorialAnchor` calls take it too. Selecting native dialog elements does not
 solve the browser top-layer limitations below.
 
 When retaining another modal implementation:

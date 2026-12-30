@@ -31,7 +31,8 @@ actions-only recording is available without a microphone.
 
 ## DOM and dialog policy
 
-`TutorialDomPolicy` is supplied per player and capture run:
+`TutorialDomPolicy` is supplied per player and capture run, and to Studio
+through its environment:
 
 | Member or export | Meaning |
 | --- | --- |
@@ -40,13 +41,24 @@ actions-only recording is available without a microphone.
 | `stepExpectsDialog(step)` | Host predicate for a step expected to open a dialog around an outside anchor |
 | `SEMANTIC_APPLICATION_DIALOG_SELECTOR` | Open native dialogs, `aria-modal="true"` and open ARIA dialog surfaces |
 | `NEUTRAL_TUTORIAL_DOM_POLICY` | Semantic dialog discovery with no host window selector or snapshot-key assumptions |
-| `LEGACY_TUTORIAL_DOM_POLICY` | `.pb-modal-layer > .pb-window` floating windows and the `surfaces.*` outcome convention of Tourkit's first host |
-| `DEFAULT_TUTORIAL_DOM_POLICY` | Currently the legacy policy; used when `domPolicy` is omitted |
+| `DEFAULT_TUTORIAL_DOM_POLICY` | The neutral policy; used wherever no policy is passed |
 
-A new host should explicitly select the neutral policy and add its own dialog
-predicate/selector if needed. Pass the policy to `TutorialPlayer`,
-`TutorialCaptureRun` and direct anchor helpers used by the same workflow.
-The full Studio example defines its project policy in one host-owned file.
+A host whose controls repeat across floating windows, or whose steps open a
+dialog around an outside control, spreads the neutral policy and adds its own
+selector or predicate. Define that policy once and pass it everywhere the
+workflow looks for controls:
+
+- `TutorialPlayer` and `TutorialCaptureRun` (`domPolicy`).
+- `TutorialStudioEnvironment.domPolicy`: Studio's stage overlay, focus picker,
+  step navigation and screenshots, and the pictures an export takes.
+- `captureNativeTutorial`/`runNativeCaptureCli` (`domPolicy`, or
+  `defaults.domPolicy` for the CLI wrapper).
+- Direct calls to `findTutorialAnchor`, `waitForTutorialAnchor` and
+  `observeTutorialAnchor`.
+
+A place left out falls back to the neutral policy, so a control repeated in a
+floating window counts as ambiguous there. The full Studio example defines its
+project policy in one host-owned file.
 
 The following are **not guaranteed** by the current implementation:
 
@@ -158,17 +170,26 @@ Other identifiers on the wire or in the DOM:
 
 Review files written before the rename, in the `webforms-review-feedback`
 format (and the matching HTML data id), are still read; they are never written.
+A review picture's confirmation is written as `noSensitiveData: true`; the
+earlier `noPatientData: true` is read as the same thing. See the
+[review contract](review/README.md#file-and-compatibility-contracts) for what an
+older reader does with a new file.
 Tourkit does not read browser storage written under pre-release keys. A host
 with such data migrates it itself.
 
 ## Manifest and protocol compatibility
 
-Manifest version 1 has a fixed track enum and fixed view-context keys (see
+Manifest version 1 has fixed view-context keys (see
 [Current limitations](#current-limitations)); its fixture/path/hash launch
 structure is also fixed.
-Action IDs and snapshot outcome paths are application-defined. A library section
-such as `purchasing` or `observatory` is an independent presentation ID; it does
-not require changing the manifest track.
+Action IDs, snapshot outcome paths and the track are application-defined. A
+track is any identifier (letters, numbers, dots, colons, underscores, hyphens)
+and defaults to `getting-started`. The host lists the tracks Studio offers in
+`TutorialStudioEnvironment.tracks`; a lesson whose track is not listed keeps it,
+and Studio shows its ID. A Tourkit from before tracks were open refuses a
+manifest, draft or shared link that names a track outside its original five. A
+library section such as `purchasing` or `observatory` is an independent
+presentation ID and need not match a track.
 
 Share tokens, draft formats and review bundle fields are kept readable through
 compatibility readers. Changing a wire or storage identifier requires an
@@ -213,18 +234,13 @@ checks against the host's own documentation remain the host's responsibility.
 Some vocabulary from Tourkit's first host is still in the code. These are
 known, and are candidates for a versioned change:
 
-- **Track enum.** `TutorialTrackSchema` accepts only `getting-started`,
-  `building`, `logic`, `clinical-data` and `delivery`, and
-  `DEFAULT_TUTORIAL_STUDIO_ENVIRONMENT.tracks` titles them. Use library
-  sections for your own curriculum categories.
 - **View-context keys.** The v1 keys (`workspace.activeTab`,
   `host.emulator`, `host.module`, `host.node`, `host.view`, `host.tab`,
   `host.page`, `host.menu`, `host.browserTab`, `host.dialog`) are fixed. Map
   your screens onto them.
-- **Default DOM policy.** `DEFAULT_TUTORIAL_DOM_POLICY` is
-  `LEGACY_TUTORIAL_DOM_POLICY`, which recognises `.pb-window` floating windows
-  and treats `surfaces.*` checks as dialog-opening. Pass
-  `NEUTRAL_TUTORIAL_DOM_POLICY` (or your own policy) explicitly.
+- **Capture gradients.** The DOM screenshot renderer corrects cell gradients
+  only in `.pb-dw__table`, a table class of the first host. Other tables are
+  photographed without that correction.
 - **Host-drawn cards.** With `renderCard`, Tourkit leaves the card element
   unstyled apart from its position, and does not scroll or clip it. A card
   taller than the space beside its control is the host's to constrain.
@@ -238,8 +254,6 @@ known, and are candidates for a versioned change:
   from the first host; surfaces can anchor to any `data-*` attribute. The
   built-in subject kinds are `form`, `tutorial` and `emr`; other hosts use their
   own lowercase kind IDs.
-- **Review wire fields.** A picture attachment's confirmation field is named
-  `noPatientData` (it must be `true`), and a bundle describes its subject under
-  a `form` key whatever the subject kind. `createReviewEnvironment({ attachmentConfirmation })`
-  words the confirmation for your domain; the field names are part of the file
-  format.
+- **Review wire fields.** A bundle describes its subject under a `form` key,
+  and its parts under `fields`, `fieldId` and `fieldFingerprint`, whatever the
+  subject kind. The names are part of the file format.

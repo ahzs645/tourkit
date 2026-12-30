@@ -255,10 +255,9 @@ durable.
 `TutorialDomPolicy` supplies `applicationDialogSelector`, an optional
 `floatingWindowSelector` and `stepExpectsDialog(step)`. Start with
 `NEUTRAL_TUTORIAL_DOM_POLICY` and override the dialog-opening predicate for your
-own outcomes. Pass the policy explicitly: when `domPolicy` is omitted the player
-uses `DEFAULT_TUTORIAL_DOM_POLICY`, a legacy policy kept for an existing
-consumer (see [RUNTIME_SUPPORT.md](RUNTIME_SUPPORT.md#current-limitations)).
-Supply the same policy to playback and capture.
+own outcomes. The neutral policy is also what you get when `domPolicy` is
+omitted. Supply the same policy to playback, capture and the Studio environment
+(see [RUNTIME_SUPPORT.md](RUNTIME_SUPPORT.md#dom-and-dialog-policy)).
 
 ### Product tours
 
@@ -376,7 +375,7 @@ The other variables are `--tourkit-ink-3`, `--tourkit-line`,
 ## Published lesson library
 
 The learner library takes plain ordered sections and status records. Section
-IDs are independent of the manifest's fixed track vocabulary.
+IDs are independent of the manifest's `track`, which is also yours to name.
 
 ```tsx
 const sections = [

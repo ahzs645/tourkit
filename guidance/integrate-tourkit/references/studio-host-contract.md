@@ -57,6 +57,9 @@ const environment: TutorialStudioEnvironment = {
   createDraft,
   createDraftStore,
   shareCodec,
+  tracks: [{ id: "getting-started", title: "Getting started" }],
+  // The policy the stage gives its player and capture run, if it has one.
+  domPolicy: HOST_DOM_POLICY,
   inferAnchor,
   suggestions,
   viewContext,

@@ -17,6 +17,39 @@
 - `driver.js` 1.12.1, `docx` 9.16.2, and `html2canvas-pro` 2.6.9, which no
   longer asks for Node 24.
 
+### Tracks, DOM policy and review pictures no longer assume the first host
+
+- A manifest or draft `track` can be any identifier (`TutorialTrack` is a
+  string); it still defaults to `getting-started`, so every existing file stays
+  valid. **Breaking:** the default Studio environment offers only "Getting
+  started". List your own in `TutorialStudioEnvironment.tracks`. A lesson whose
+  track is not listed keeps it. Code that switched over the five old values
+  needs a fallback.
+- **Breaking:** `DEFAULT_TUTORIAL_DOM_POLICY` is now the neutral policy, and
+  `LEGACY_TUTORIAL_DOM_POLICY` is gone. A host that relied on the old default
+  defines it and passes it as `domPolicy` to `TutorialPlayer`,
+  `TutorialCaptureRun`, native capture and its own `findTutorialAnchor`,
+  `waitForTutorialAnchor` and `observeTutorialAnchor` calls:
+
+  ```ts
+  const HOST_DOM_POLICY: TutorialDomPolicy = {
+    ...NEUTRAL_TUTORIAL_DOM_POLICY,
+    floatingWindowSelector: ".pb-modal-layer > .pb-window",
+    stepExpectsDialog: (step) => (step.check?.all ?? []).some((clause) =>
+      clause.path === "surfaces" || clause.path.startsWith("surfaces.")),
+  };
+  ```
+
+- `TutorialStudioEnvironment.domPolicy` gives the same policy to Studio's stage
+  overlay, focus picker, step navigation and screenshots, and to pictures taken
+  for an export. These could not be given one before.
+- A review picture's confirmation is written as `noSensitiveData: true` instead
+  of `noPatientData: true`. Files and stored reviews with the old field are read
+  as before, and unconfirmed pictures are still refused. **Breaking:** code that
+  builds or reads a `ReviewAttachment` uses the new name, and a Tourkit from
+  before this change refuses new review files that contain pictures. Files
+  without pictures still open there.
+
 ### Library lesson summaries
 
 - `TutorialLibrary`, `TutorialLibraryProgress`, the lesson card/row and the
