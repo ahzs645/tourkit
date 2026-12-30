@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { parseTutorialManifest } from "../core/schema";
-import { stampTutorialScreenshot, type TutorialScreenshot } from "../core/screenshot";
-import { createTutorialRecordingDraft, insertDraftStep, tutorialManifestToRecordingDraft, tutorialRecordingDraftToManifest } from "../recording/draft";
-import { serializeTutorialRecordingDraft } from "../recording/serialization";
-import { tutorialStepScreenshotFingerprint } from "../recording/screenshot-freshness";
-import { renderTutorialLessonValidationMarkdown, tutorialLessonFingerprint, validateTutorialLesson } from "./validate-lesson.js";
+import { parseTutorialManifest } from "./core/schema";
+import { stampTutorialScreenshot, type TutorialScreenshot } from "./core/screenshot";
+import { createTutorialRecordingDraft, insertDraftStep, tutorialManifestToRecordingDraft, tutorialRecordingDraftToManifest } from "./recording/draft";
+import { serializeTutorialRecordingDraft } from "./recording/serialization";
+import { tutorialStepScreenshotFingerprint } from "./recording/screenshot-freshness";
+import { renderTutorialLessonValidationMarkdown, tutorialLessonFingerprint, validateTutorialLesson } from "./validation";
 
 const now = new Date("2026-10-26T20:00:00Z");
 const host = { actionIds: ["orders.create", "orders.approve"], fixtureIds: ["empty-orders"] };
@@ -155,7 +155,7 @@ describe("portable validator CLI", () => {
     const inputPath = path.join(directory, "lesson.json");
     const hostPath = path.join(directory, "host.json");
     const outputPath = path.join(directory, "reports", "lesson.md");
-    const cli = fileURLToPath(new URL("./validate-lesson.mjs", import.meta.url));
+    const cli = fileURLToPath(new URL("./tooling/validate-lesson.mjs", import.meta.url));
     const run = (...args: string[]) => {
       const result = spawnSync(process.execPath, [cli, "--input", inputPath, "--host", hostPath, ...args], { encoding: "utf8", timeout: 20_000, maxBuffer: 1_000_000 });
       if (result.error) throw result.error;

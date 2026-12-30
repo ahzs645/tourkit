@@ -37,7 +37,7 @@ try {
     // Load this exact local implementation with the kit's declared TS loader.
     // There are no host aliases, generated application sources or cache writes.
     const jiti = createJiti(import.meta.url, { fsCache: false });
-    const { validateTutorialLesson, renderTutorialLessonValidationMarkdown } = await jiti.import(fileURLToPath(new URL("./validate-lesson.ts", import.meta.url)));
+    const { validateTutorialLesson, renderTutorialLessonValidationMarkdown } = await jiti.import(fileURLToPath(new URL("../validation.ts", import.meta.url)));
     const report = await validateTutorialLesson(lessonText, host, { maxEvidenceAgeDays });
     const output = values.format === "markdown" ? renderTutorialLessonValidationMarkdown(report) : `${JSON.stringify(report, null, 2)}\n`;
     if (values.output) {

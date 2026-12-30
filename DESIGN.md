@@ -162,7 +162,7 @@ Sources: [capture protocol](recording/capture-protocol.ts),
 [capture service](recording/capture-all.ts), [freshness](recording/screenshot-freshness.ts),
 [native CLI](tooling/capture-native.mjs),
 [native browser helper](tooling/native-capture-helper.mjs),
-[portable validation](tooling/validate-lesson.ts).
+[portable validation](validation.ts).
 
 ## Review the subject through a small surface contract
 

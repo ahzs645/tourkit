@@ -22,7 +22,8 @@
 - Every public subpath now has one source entry of the same name, so a host that
   compiles the checkout imports `modules/tourkit/<subpath>` and nothing deeper.
   `session`, `capture` and `validation` gained root files for this. **Breaking:**
-  `recording/capture.ts` moved to `capture.ts`; package imports are unchanged.
+  `recording/capture.ts` moved to `capture.ts` and `tooling/validate-lesson.ts` to `validation.ts`; package
+  imports and the command-line validator are unchanged.
 - Added the `components` subpath: `TutorialHubNav`, `useTutorialHubView`,
   `TutorialCardMenu`, `TutorialBulkExport`, `TutorialSetupDetails` and the
   environment they read, for a lesson-library page that does not load Studio.

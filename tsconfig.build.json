@@ -24,7 +24,6 @@
     "capture.ts",
     "validation.ts",
     "types/**/*.d.ts",
-    "tooling/validate-lesson.ts",
     "browser-capture/**/*",
     "browser-capture-studio/**/*",
     "browser-capture-export/**/*",
