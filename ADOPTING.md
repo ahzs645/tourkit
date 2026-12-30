@@ -15,7 +15,7 @@ tour should also read [MIGRATING_FROM_DRIVER_JS.md](MIGRATING_FROM_DRIVER_JS.md)
 | --- | --- | --- |
 | `npm install github:ahzs645/tourkit` | Built subpaths such as `tourkit/player` and `tourkit/styles.css` | npm, from Tourkit's `package.json`; `prepare` builds `dist/` on install |
 | `pnpm add github:ahzs645/tourkit#<sha>` | The same built subpaths | pnpm, once `tourkit` is listed in `onlyBuiltDependencies` |
-| Git submodule, compiled from source | Source directories such as `modules/tourkit/player` | The host, which lists Tourkit's runtime dependencies in its own `package.json` |
+| Git submodule, compiled from source | The same subpaths in the checkout, such as `modules/tourkit/player` | The host, which lists Tourkit's runtime dependencies in its own `package.json` |
 
 With the built package, `npm run build` has already checked the source and the
 bundled input graph. It writes one ESM entrypoint per
@@ -29,8 +29,17 @@ does not load.
 With a submodule, never run `npm install` inside the Tourkit directory: the
 bundler would resolve a second React from it and hooks would break. Keep the
 host's versions of Tourkit's runtime dependencies compatible with those in
-Tourkit's `package.json` and lockfile. The bundler must compile TypeScript/TSX
+Tourkit's `package.json` and lockfile: exactly the same for `driver.js`,
+`html2canvas-pro` and `@rrweb/*`, whose internals Tourkit relies on, and the same
+major and minor version for the rest. The bundler must compile TypeScript/TSX
 and handle plain and module CSS imports.
+
+Import only `modules/tourkit/<subpath>`, plus `ui/theme.css` and the build tools
+under `tooling/`. Every subpath is a directory or a file at the root of the
+checkout; everything deeper is internal and moves without notice. A lint rule
+against deeper imports keeps an upgrade to a version bump. The entries only
+re-export, and `package.json` declares the package free of side effects, so a
+production bundler drops what a page does not use.
 
 Either way the unit is one package with the subpaths listed in
 [README.md](README.md#public-entrypoints), plus the stylesheet. There is no all-in-one
@@ -47,7 +56,7 @@ entrypoint, and the directories do not promise independent versioning.
 | Review addon | `review/` | Subject/part mapping, labels, scope and optional tutorial/Studio composition |
 | Guide exports and sharing | `export/`, `share.ts` | Optional fonts, permitted launch routes and any offline application bundle |
 | Native capture | `tooling/capture-native.mjs` | A running same-origin stage using the same draft-store and protocol contract |
-| Lesson validation | `tooling/validate-lesson.ts` and CLI | Declared actions/fixtures, optional snapshots and dated evidence |
+| Lesson validation | `validation` and the `tooling/validate-lesson.mjs` CLI | Declared actions/fixtures, optional snapshots and dated evidence |
 | Persistence | Store and environment factories | A stable app/user namespace or explicit storage instance |
 
 The [examples](examples) exercise these contracts without any production host:

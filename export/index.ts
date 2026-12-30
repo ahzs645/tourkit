@@ -82,8 +82,17 @@ export function downloadTutorialFile(blob: Blob, filename: string): void {
 }
 
 
-
-export { createTutorialExportPreferences, TutorialExportOptionsSchema, DEFAULT_TUTORIAL_EXPORT_OPTIONS } from "./options";
-export type { TutorialExportOptions } from "./options";
+/** The document every reading format is written from, for a host format or report of its own. */
+export { stepParagraphs, tutorialDocument } from "./document";
+export type { TutorialDocument, TutorialDocumentStep } from "./document";
+/** Wraps a manifest and a host's prebuilt offline bundle; `TutorialExportRuntime.interactive` adapters use it. */
+export { interactiveTutorialHtml } from "./interactive";
+export type { InteractiveTutorialRuntime } from "./interactive";
+export { createTutorialExportPreferences, TutorialBrandingSchema, TutorialExportOptionsSchema, DEFAULT_TUTORIAL_EXPORT_OPTIONS } from "./options";
+export type { TutorialBranding, TutorialExportOptions } from "./options";
 export { createTutorialExportPresetProfile } from "./presets";
 export type { TutorialExportPresetProfile } from "./presets";
+/** The browser key a preference is saved under, for a host that reads one with its own defaults. */
+export { tutorialStorageKey } from "../shared/storage";
+/** A PDF from any Document Kit document. The writers and fonts load on first use. */
+export { defaultDocumentFonts, layoutDocumentPdf } from "../shared/document-pdf";

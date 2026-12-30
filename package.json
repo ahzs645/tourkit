@@ -45,6 +45,10 @@
       "types": "./dist/types/studio/index.d.ts",
       "import": "./dist/studio.js"
     },
+    "./components": {
+      "types": "./dist/types/components/index.d.ts",
+      "import": "./dist/components.js"
+    },
     "./ui": {
       "types": "./dist/types/ui/index.d.ts",
       "import": "./dist/ui.js"
@@ -67,15 +71,15 @@
     },
     "./styles.css": "./dist/styles.css",
     "./session": {
-      "types": "./dist/types/components/tutorial-session.d.ts",
+      "types": "./dist/types/session.d.ts",
       "import": "./dist/session.js"
     },
     "./capture": {
-      "types": "./dist/types/recording/capture.d.ts",
+      "types": "./dist/types/capture.d.ts",
       "import": "./dist/capture.js"
     },
     "./validation": {
-      "types": "./dist/types/tooling/validate-lesson.d.ts",
+      "types": "./dist/types/validation.d.ts",
       "import": "./dist/validation.js"
     },
     "./browser-capture": {

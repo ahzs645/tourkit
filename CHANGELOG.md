@@ -17,6 +17,24 @@
 - `driver.js` 1.12.1, `docx` 9.16.2, and `html2canvas-pro` 2.6.9, which no
   longer asks for Node 24.
 
+### Public entry points for hosts that compile the source
+
+- Every public subpath now has one source entry of the same name, so a host that
+  compiles the checkout imports `modules/tourkit/<subpath>` and nothing deeper.
+  `session`, `capture` and `validation` gained root files for this. **Breaking:**
+  `recording/capture.ts` moved to `capture.ts`; package imports are unchanged.
+- Added the `components` subpath: `TutorialHubNav`, `useTutorialHubView`,
+  `TutorialCardMenu`, `TutorialBulkExport`, `TutorialSetupDetails` and the
+  environment they read, for a lesson-library page that does not load Studio.
+- Newly public: `Drawer` (`ui`); `topmostApplicationDialog` (`player`);
+  `labelNear` (`review`); the canvas helpers `frameTutorialCanvas`,
+  `normalizeTutorialCaptureGradients`, `restoreCapturePopovers` and `guidePointer`
+  (`capture`); `tutorialDocument`, `stepParagraphs`, `interactiveTutorialHtml`,
+  `TutorialBrandingSchema`, `tutorialStorageKey`, `defaultDocumentFonts` and
+  `layoutDocumentPdf` (`export`).
+- The interactive export no longer loads the Document Kit guide writers (about
+  440 KB) with the export dialog.
+
 ### Library lesson summaries
 
 - `TutorialLibrary`, `TutorialLibraryProgress`, the lesson card/row and the

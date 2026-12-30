@@ -69,9 +69,11 @@ merging, and only navigate to allowed HTTP(S) continuation URLs.
 The package is `tourkit`, installed from `github:ahzs645/tourkit` (its
 `prepare` script builds `dist/`) or consumed from source as a Git submodule.
 It is not on the npm registry. Its public subpaths are `core`, `player`,
-`recording`, `export`, `studio`, `ui`, `library`, `review`, `share`, `session`,
-`capture`, `validation` and `styles.css`. Use the generated declaration files
-for exact APIs. Core can load without React or browser globals. React UI and
+`recording`, `export`, `studio`, `components`, `ui`, `library`, `tips`, `review`,
+`share`, `session`, `capture`, `validation`, `browser-capture`,
+`browser-capture-studio`, `browser-capture-export`, `simulation` and
+`styles.css`. In a submodule import the same names (`modules/tourkit/player`);
+deeper files are internal. Use the generated declaration files for exact APIs. Core can load without React or browser globals. React UI and
 capture need the runtime described in `RUNTIME_SUPPORT.md`.
 
 Installation and builds use the checked-in, pinned share codec and its

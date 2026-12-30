@@ -1,7 +1,7 @@
 export { TutorialPlayer } from "./tutorial-player";
 export { DEFAULT_TUTORIAL_DOM_POLICY, LEGACY_TUTORIAL_DOM_POLICY, NEUTRAL_TUTORIAL_DOM_POLICY, SEMANTIC_APPLICATION_DIALOG_SELECTOR } from "./dom-policy";
 export type { TutorialDomPolicy } from "./dom-policy";
-export { findTutorialAnchor, observeTutorialAnchor, waitForTutorialAnchor } from "./anchor";
+export { findTutorialAnchor, observeTutorialAnchor, topmostApplicationDialog, waitForTutorialAnchor } from "./anchor";
 export { matchesTutorialAction } from "./action-match";
 export {
   createTutorialIframeController,

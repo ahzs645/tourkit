@@ -110,15 +110,17 @@ capture of another host and validation evidence for a new integration.
 ## Public entrypoints
 
 The package exposes the JavaScript subpaths below plus `styles.css`. Source
-consumers use the corresponding directories and files.
+consumers import the same names: subpath `x` is the directory `x/` or the file
+`x.ts` at the root of the checkout. Anything deeper is internal and can move.
 
 | Subpath | Main responsibility and APIs |
 | --- | --- |
 | `core` | React-free manifest/schema validation, `createTutorialActionBus`, action registry, aliases, checks, view comparison and semantic replay |
 | `player` | `TutorialPlayer`, anchor helpers, iframe controller, `TutorialDomPolicy`, scoped progress/completion stores and surface registry |
 | `recording` | Semantic/visual recorders, draft conversion/serialization/storage, content blocks and check-suggestion interfaces |
-| `export` | `exportTutorial`, format metadata, export options/preferences/presets and `TutorialExportRuntime` |
+| `export` | `exportTutorial`, format metadata, export options/preferences/presets, the `tutorialDocument` model, `interactiveTutorialHtml` and `TutorialExportRuntime` |
 | `studio` | `TutorialWorkspace`, `TutorialStudio`, `MyTutorials`, `TutorialStudioEnvironmentProvider`, `TutorialCardMenu` and `TutorialBulkExport` |
+| `components` | Lesson-library page pieces without the Studio editor: `TutorialHubNav`, `TutorialCardMenu`, `TutorialBulkExport`, `TutorialSetupDetails` and the environment they read |
 | `ui` | Shared buttons, inputs, dialogs, tooltips, search and selection controls |
 | `library` | `TutorialLibrary`, lesson cards/rows, progress summaries, status-source adapters and section models |
 | `tips` | `Tip`, `useTip` and the one-tip-at-a-time queue for one-time coachmarks, with per-user dismissal storage |
@@ -401,7 +403,8 @@ Sections can list lesson summaries (`tutorialLessonSummary`) rather than
 manifests, so a large catalog is browsed from lightweight metadata and each
 lesson loads on open. `renderMenu` provides optional host menus, and `tutorialLibraryExportGroups`
 preserves section grouping for export. The supplied `TutorialCardMenu`,
-`TutorialBulkExport` and `TutorialExportGroup` type are exported from `studio`;
+`TutorialBulkExport` and `TutorialExportGroup` type are exported from `components`
+(and from `studio`);
 wrap that UI in the host's `TutorialStudioEnvironmentProvider`. Plain library
 browsing does not require a Studio environment or export dependency.
 

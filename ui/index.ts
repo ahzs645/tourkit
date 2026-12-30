@@ -5,6 +5,7 @@ export * from "./textarea";
 export * from "./checkbox";
 export * from "./modal";
 export * from "./dialog-shell";
+export * from "./drawer";
 export * from "./confirm-dialog";
 export * from "./context-menu";
 export * from "./tooltip";

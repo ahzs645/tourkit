@@ -11,3 +11,4 @@ export * from "./StudioReviewHost";
 export * from "./TutorialReviewLayer";
 export * from "./html";
 export * from "./files";
+export { labelNear } from "./dom";

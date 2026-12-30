@@ -67,3 +67,14 @@ test("README lists every public subpath, and only those", async () => {
   const listed = [...section.slice(0, section.indexOf("\n## ", 5)).matchAll(/^\| `([a-z-]+)` \|/gm)].map((match) => match[1]).sort();
   assert.deepEqual(listed, Object.keys(exports).map((key) => key.slice(2)).filter((key) => !key.endsWith(".css")).sort());
 });
+
+test("every public subpath has one source entry of the same name", async () => {
+  // A host that compiles the checkout imports `<checkout>/<subpath>`, so that path must resolve and stay put.
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const { exports } = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+  const exists = (file) => readFile(path.join(root, file)).then(() => true, () => false);
+  for (const name of Object.keys(exports).map((key) => key.slice(2)).filter((key) => !key.endsWith(".css"))) {
+    const found = (await Promise.all([`${name}/index.ts`, `${name}.ts`].map(exists))).filter(Boolean);
+    assert.equal(found.length, 1, `${name} needs exactly one of ${name}/index.ts and ${name}.ts`);
+  }
+});

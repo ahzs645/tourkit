@@ -15,11 +15,8 @@ const output = path.join(directory, "dist");
 const issues = await tourkitBoundaryIssues(directory);
 if (issues.length) throw new Error(issues.join("\n"));
 await Promise.all([verifyTutorialVendor(directory), verifyDocumentKit(directory)]);
-const entryPoints = Object.fromEntries(["core", "player", "recording", "export", "studio", "ui", "library", "review", "tips", "browser-capture", "browser-capture-studio", "browser-capture-export", "simulation"].map((name) => [name, path.join(directory, name, "index.ts")]));
-entryPoints.share = path.join(directory, "share.ts");
-entryPoints.session = path.join(directory, "components/tutorial-session.ts");
-entryPoints.capture = path.join(directory, "recording/capture.ts");
-entryPoints.validation = path.join(directory, "tooling/validate-lesson.ts");
+const entryPoints = Object.fromEntries(["core", "player", "recording", "export", "studio", "components", "ui", "library", "review", "tips", "browser-capture", "browser-capture-studio", "browser-capture-export", "simulation"].map((name) => [name, path.join(directory, name, "index.ts")]));
+for (const name of ["share", "session", "capture", "validation"]) entryPoints[name] = path.join(directory, `${name}.ts`);
 // esbuild ignores any tsconfig.json under a node_modules directory, which is
 // where pnpm builds git-hosted packages on CI, so the JSX mode must be set here.
 const result = await build({ absWorkingDir: directory, entryPoints, outdir: output, bundle: true, splitting: true, format: "esm", platform: "browser", target: "es2022", packages: "external", jsx: "automatic", metafile: true, write: false, chunkNames: "chunks/[name]-[hash]" });
@@ -30,7 +27,7 @@ if (outside.length) throw new Error(`Package build escaped the Tourkit: ${outsid
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await writeDocumentKitNotices(directory, output);
-const clientEntries = new Set(["player.js", "studio.js", "ui.js", "library.js", "tips.js", "review.js", "session.js", "capture.js", "browser-capture-studio.js"]);
+const clientEntries = new Set(["player.js", "studio.js", "components.js", "ui.js", "library.js", "tips.js", "review.js", "session.js", "capture.js", "browser-capture-studio.js"]);
 for (const file of result.outputFiles) {
   await mkdir(path.dirname(file.path), { recursive: true });
   // Bundling removes source directives. Restore the public React boundary for

@@ -175,7 +175,7 @@ ready && manifest && !locationState.authoring && (
 
 `catalogManifest`, `state`, `ready`, `registry`, `resetFixture` and `finishRun`
 are host responsibilities. Import session hooks from the `session` public
-entrypoint and the capture runner from `capture` (or their located source files), and
+entrypoint and the capture runner from `capture`, and
 player APIs and `TutorialExecutionContext` from `player`; import
 `TutorialSemanticAction` from `core`. In a real component, memoize the executor
 for its registry. In `finishRun`, update host run state/unmount as
