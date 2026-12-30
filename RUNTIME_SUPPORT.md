@@ -109,6 +109,7 @@ namespace URI-encoded first.
 | Interrupted player run (a captured lesson only when given a store) | Session storage, `tourkit:progress:<id>` | `createTutorialProgressStore` |
 | Lesson completion | Local storage, `tourkit:completions` | `createTutorialCompletionStore` |
 | Reusable editorial blocks | Local storage, `tourkit:content-templates` | `createTutorialContentTemplateStore` |
+| Saved step sets | Local storage, `tourkit:step-sets` | `createTutorialStepSetStore` |
 | Export options | Local storage, `tourkit:export-settings` | `createTutorialExportPreferences` |
 | Export presets | Local storage, `tourkit:export-presets` | `createTutorialExportPresetProfile` |
 | Narration recording mode | Local storage, `tourkit:narration` | None |

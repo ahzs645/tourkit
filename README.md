@@ -27,6 +27,11 @@ branch; build locally to try changes that have not been deployed.
 - **Capture Studio**: import `.tourkit`/ZIP/JSON recordings, edit instructions,
   reorder steps, repair targets, replace captured text, review screenshots and
   export a self-contained interactive HTML file.
+- **Written and branching lessons**: turn a pasted procedure into steps, ask
+  scored questions with feedback, and connect paths on a map.
+  [How to write one](CHROME_RECORDER.md#write-a-lesson-or-add-questions).
+- **Lesson checks**: find the steps whose control changed or went missing on the
+  live site. [Check a lesson](CHROME_RECORDER.md#check-a-lesson-against-its-site).
 - **Simulated services**: explicit request fixtures and stateful local CRUD
   collections for a demo frontend, with deterministic reset and no network fallback.
 - **Practice and Watch playback** of one lesson. Practice grades the outcome in
@@ -559,6 +564,7 @@ Create stable service instances for each app/user scope:
 | `createTutorialProgressStore({ namespace, storage?, legacyRevision? })` | Session storage; pass as `progressStore` to `TutorialPlayer` or `BrowserCapturePlayer` |
 | `createTutorialCompletionStore({ namespace, storage? })` | Local storage; call `.mark(id, mode, { revision })` from the host's completion handler |
 | `createTutorialContentTemplateStore({ namespace, storage? })` | Local storage; Studio `contentTemplates` |
+| `createTutorialStepSetStore({ namespace, storage? })` | Local storage; `stepSets` on Studio and `CaptureStudio` |
 | `createTutorialExportPreferences({ namespace, storage? })` | Local storage; Studio `exportPreferences` |
 | `createTutorialExportPresetProfile(schema?, { namespace, storage? })` | Local storage; Studio `exportPresets` |
 | `createDefaultTutorialDraftStore({ databaseName?, storeName? })` | IndexedDB in a browser, otherwise memory; share the selected store with Studio, stage and capture |
@@ -651,10 +657,12 @@ npm run package:advanced    # separate local demo recorder with debugger access
 npm run build:site     # examples plus landing page under site/
 npx playwright install chromium
 npm run test:browser   # Studio, dialog, library, review and native-capture acceptance
-npm run test:capture:browser # DOM isolation, edits, recovery and offline export
+npm run test:capture:browser # DOM isolation, edits, written lessons and offline export
+npm run test:check-capture # lesson checks against a changed site
 npm run test:extension:browser # real MV3 recording against a local fixture
 npm run capture -- --help
 npm run validate:lesson -- --help
+npm run check:capture -- --help
 ```
 
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` can select an existing Chromium binary

@@ -68,6 +68,16 @@ The player converts captured stylesheet links into inline styles, resolves bundl
 CSS imports with bounded recursion, and replaces embedded image/font references.
 Missing resources stay blocked; replay does not fetch the original URL.
 
+## Written steps
+
+A step with `scene` was written instead of recorded. `scene.kind` is `reading`,
+`question` or `feedback`. Its events are a generated snapshot of the step’s own
+title, instruction and answers, so any player shows it like a recorded screen.
+The right answer is the step’s `target`. A wrong answer with a destination is one of its `links`.
+`createWrittenLesson(parseOutline(text))` builds a lesson, and `pathMap(capture)`
+returns every step’s routes with the problems found in them. A `feedback` step is
+never the implicit next step. `scored` hides the target in practice.
+
 ## Replay adapter
 
 The core entry point does not depend on rrweb. Supply a compatible engine factory:

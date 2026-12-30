@@ -20,7 +20,7 @@ const { importBrowserCapture } = await jiti.import("../browser-capture/archive.t
 const { browserCaptureInteractiveHtml } = await jiti.import("../browser-capture-export/interactive.ts");
 const { captureWithOnlyStep } = await jiti.import("./capture-step.ts");
 const capture = await importBrowserCapture(new Uint8Array(await readFile(input)));
-const steps = capture.steps.filter(step => !step.disabled);
+const steps = capture.steps.filter(step => !step.disabled && step.scene?.kind !== "feedback");
 if (!steps.length) throw new Error("Include at least one lesson step.");
 const audioDir = values["audio-dir"] && path.resolve(values["audio-dir"]);
 if (audioDir) for (let i = 1; i <= steps.length; i++) await access(path.join(audioDir, i + ".wav"));
@@ -48,6 +48,9 @@ try {
     await page.goto(url);
     await page.frameLocator('iframe[title$="captured interface"]').frameLocator(".replayer-wrapper > iframe").locator("body").waitFor({ state: "attached" });
     await page.locator(".tk-capture-stage-message").waitFor({ state: "hidden" });
+    // A video has nobody to answer, so it shows what to choose.
+    const answer = page.getByRole("button", { name: "Show me", exact: true });
+    if (await answer.count()) await answer.click();
     if (step.target) await page.locator(".tk-capture-target-ring").waitFor();
     for (const frame of page.frames()) await frame.evaluate(() => document.fonts.ready.then(() => true));
     await page.addStyleTag({ content: `

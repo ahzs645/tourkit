@@ -29,7 +29,7 @@ import {
   ZoomOut,
   MessageSquareText,
 } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import clsx from "clsx";
 import { Button } from "../ui/button";
 import { TutorialExportDialog } from "../components/tutorial-export-dialog";
@@ -64,6 +64,7 @@ import {
 } from "../recording";
 import { LessonSetupEditor } from "./lesson-setup-editor";
 import { CARD_PLACEMENTS, CARD_SIZES, ChaptersEditor, Field, JsonInput, StepEditor, formatTime } from "./step-editor";
+import { OutlineDialog } from "./outline-dialog";
 import { StepRail } from "./step-rail";
 import { Timeline } from "./timeline";
 import {
@@ -136,6 +137,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
   const authoringModel = useStudioDraft(props);
   const recording = useStudioRecording(authoringModel);
   const { className, toolbarStart, toolbarEnd } = props;
+  const [outlineOpen, setOutlineOpen] = useState(false);
   const {
     iframeRef, focusPicker, setDraft, setFocusPicker, setMessage, pickingStepId, setPickingStepId,
     draft, status, preview, environment, stepNavigationRef, pendingStepViewRef, liveView,
@@ -163,6 +165,13 @@ export function TutorialStudio(props: TutorialStudioProps) {
 
   return (
     <section className={clsx("flex flex-col", className)} aria-label="Tutorial studio">
+      {outlineOpen && <OutlineDialog title="Add steps from text" action="Add" store={environment.stepSets} onClose={() => setOutlineOpen(false)} onAdd={({ title, steps }) => {
+        setOutlineOpen(false);
+        if (title && !draft.steps.length && draft.title === "Untitled tutorial") updateMetadata({ title });
+        setPanelTab("steps");
+        insertAndFocus(selectedStep?.id ?? null, steps);
+        setMessage(`${steps.length} ${steps.length === 1 ? "step" : "steps"} added. Attach an action or anchor to each one that needs it.`);
+      }} />}
       {exportOpen && <TutorialExportDialog source={{ draft }} onClose={() => setExportOpen(false)} />}
       {shareOpen && <TutorialShareDialog source={{ draft }} onClose={() => setShareOpen(false)} />}
       {screenshotsOpen && <Modal open size="xl" busy={status === "capturing"} onClose={() => setScreenshotsOpen(false)}>
@@ -375,6 +384,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
           onClose={() => setMoreMenu(null)}
           items={[
             { id: "preview-workspace", label: "Preview in workspace", icon: <Play className="h-3.5 w-3.5" />, onSelect: () => void previewDraft() },
+            { id: "outline", label: "Add steps from text…", icon: <Plus className="h-3.5 w-3.5" />, disabled: status !== "idle" || preview !== null, onSelect: () => setOutlineOpen(true) },
             { id: "copy-ai-prompt", label: "Copy AI prompt", icon: <Copy className="h-3.5 w-3.5" />, onSelect: () => void copyAiEditingPrompt() },
             // Feedback reviewers sent back from review links (Share link… › Review) and from the emulators.
             ...(environment.review?.openInbox ? [{ id: "review-feedback", label: "Review feedback", icon: <MessageSquareText className="h-3.5 w-3.5" />, onSelect: environment.review.openInbox }] : []),

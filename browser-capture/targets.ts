@@ -2,7 +2,7 @@ import type { BrowserCaptureTarget } from "./types";
 
 export const controlSelector = 'button, a, input:not([type=hidden]), select, textarea, summary, [role=button], [role=option], [role=menuitem], [role=checkbox], [role=tab], [contenteditable=true]';
 
-function roleOf(element: Element): string | undefined {
+export function roleOf(element: Element): string | undefined {
   const roles: Record<string, string> = { BUTTON: "button", A: "link", SELECT: "combobox", TEXTAREA: "textbox", INPUT: "textbox" };
   return element.getAttribute("role")?.slice(0, 100) || (element.matches("input[type=checkbox],input[type=radio]") ? element.getAttribute("type")! : roles[element.tagName]);
 }

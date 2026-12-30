@@ -85,6 +85,8 @@ export interface TutorialStudioEnvironment {
   buildAiEditingPrompt?: typeof buildTutorialAiEditingPrompt;
   exportPresets?: TutorialExportPresetProfile;
   contentTemplates?: import("../recording/content-blocks").TutorialContentTemplateStore;
+  /** Steps saved from "Add steps from text". */
+  stepSets?: import("../shared/step-sets").TutorialStepSetStore;
   exportPreferences?: { defaults: TutorialExportOptions; read: () => TutorialExportOptions; save: (options: TutorialExportOptions) => void };
   interactiveExportDescription: string;
   actionExample: string;

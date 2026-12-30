@@ -8,6 +8,7 @@ import { createScreenshotWalkthrough, screenshotFrameForStep } from "../browser-
 import { addWrittenSteps, answerFields, createWrittenLesson, feedbackStep, insertOutline, newAnswer, questionAnswers, SCENE_ACCENT, syncScenes, writtenOutline } from "../browser-capture/scene";
 import type { TutorialScreenshot } from "../core/screenshot";
 import type { Outline } from "../shared/outline";
+import type { TutorialStepSetStore } from "../shared/step-sets";
 import { OutlineDialog } from "../studio/outline-dialog";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
@@ -43,6 +44,8 @@ export interface CaptureStudioProps {
   onCaptureChange?: (capture: BrowserCapturePackage) => void;
   exportInteractive?: (capture: BrowserCapturePackage, mode?: "interface" | "screenshot") => Promise<Blob>;
   exportGuide?: (capture: BrowserCapturePackage, format: "html" | "docx" | "pdf") => Promise<Blob>;
+  /** Where steps saved for reuse are kept. Defaults to this browser. */
+  stepSets?: TutorialStepSetStore;
   className?: string;
 }
 
@@ -82,7 +85,7 @@ function ActionGlyph({ action }: { action: BrowserCaptureStep["action"] }): Reac
   return action === "input" || action === "change" ? <SquarePen size={13} /> : action === "continue" ? <FileText size={13} /> : <MousePointer2 size={13} />;
 }
 
-export function CaptureStudio({ initialCapture, onCaptureChange, exportInteractive, exportGuide = exportCaptureReadingGuide, className = "" }: CaptureStudioProps): ReactElement {
+export function CaptureStudio({ initialCapture, onCaptureChange, exportInteractive, exportGuide = exportCaptureReadingGuide, stepSets, className = "" }: CaptureStudioProps): ReactElement {
   const source = useRef(initialCapture);
   const { capture, current: captureRef, change: commit, reset: resetHistory, travel, canUndo, canRedo } = useCaptureEditHistory(() => initialCapture ? parseBrowserCapture(initialCapture) : null, onCaptureChange);
   const [selectedId, setSelectedId] = useState(initialCapture?.steps[0]?.id ?? "");
@@ -311,10 +314,10 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
         travelEdit(key === "y" || event.shiftKey ? "redo" : "undo");
       }
     }}>
-    {dialog === "lesson" && <OutlineDialog className="tk-capture" title="Write a lesson" action="Create lesson with" questions onClose={() => setDialog(undefined)} onAdd={(outline) => void run(async () => {
+    {dialog === "lesson" && <OutlineDialog className="tk-capture" title="Write a lesson" action="Create lesson with" questions store={stepSets} onClose={() => setDialog(undefined)} onAdd={(outline) => void run(async () => {
       replace(parseBrowserCapture(createWrittenLesson(outline))); setMessage(`Lesson created with ${outline.steps.length} steps.`);
     })} />}
-    {capture && dialog === "outline" && <OutlineDialog className="tk-capture" title="Add steps from text" action="Add" questions currentText={writtenOutline(capture)} onClose={() => setDialog(undefined)}
+    {capture && dialog === "outline" && <OutlineDialog className="tk-capture" title="Add steps from text" action="Add" questions store={stepSets} currentText={writtenOutline(capture)} onClose={() => setDialog(undefined)}
       onAdd={(outline) => { setDialog(undefined); addSteps(outline, `${outline.steps.length} ${outline.steps.length === 1 ? "step" : "steps"} added.`); }} />}
     <ContextMenu open={Boolean(connectMenu)} x={connectMenu?.x ?? 0} y={connectMenu?.y ?? 0} ariaLabel="Which route goes here?" onClose={() => setConnectMenu(undefined)}
       items={(connectMenu?.connections ?? []).map((connection) => ({ id: connection.key, label: connection.label, onSelect: () => { patch(connection.patch(connectMenu!.to)); setMessage("Path changed."); } }))} />

@@ -74,7 +74,10 @@ portable handoff. The bundled extension editor reads its own recordings locally.
 | Change target | A selected real DOM node, its document identity and useful fallback metadata |
 | Edit captured text | A leaf text/input edit applied to matching recorded nodes in that document segment |
 | Replace screenshot, description, review | The publishable screenshot and its review state |
-| Inputs and outcomes | A named field, a check, destinations for success and failure, or an explicit finish |
+| Where this step goes, or Path map | The next step, a correction step, where each answer leads, or an explicit finish |
+| Add step | A text step, a question, or steps from pasted text or a saved set |
+| Score the first try | Practice without a highlight, counted in the learner’s result |
+| Inputs and outcomes | A named field and a check on its answer |
 | Show a learner’s answer | A text-only template on a selected label |
 | Link another control | An alternate route from the current screen |
 | Interaction coverage | A downloadable inventory of visible controls, package warnings and unreachable steps |
@@ -120,14 +123,73 @@ trusted-demo command compares selected results to a local reference.
 See [Reconstructing a practice lesson](RECONSTRUCTION.md) for the setup, data
 sent, supported controls and limits.
 
+## Write a lesson or add questions
+
+A lesson does not need a recording. Choose **Write a lesson** on the first
+screen and paste a procedure, or use **Add step** to put written steps between
+recorded ones. The preview shows the steps before anything is added.
+
+```text
+To add a teammate:
+
+1. Open {{product}}
+2. Which role fits a new member?
+   They write pages.
+   [ ] Administrator | Administrators can delete the site.
+   [x] Editor
+3. Invite the member
+   Enter their address, then select Invite.
+```
+
+- Each numbered or bulleted item is a step. The lines under it are its text.
+- `[x]` marks the right answer and `[ ]` a wrong one. Text after `|` becomes a
+  feedback step that leads back to the question.
+- `{{product}}` asks for a value each time the text is used.
+- **Save these steps as** keeps the text as a set in this browser. Adding a set
+  makes new steps, so changing one lesson never changes another.
+
+**Path map** draws the routes between steps. Drag from the circle under a step
+to connect it, or choose destinations under **Where this step goes**, which
+works from the keyboard. The bar above the map names steps that cannot be
+reached, routes to hidden or deleted steps, and loops with no way to finish.
+
+Questions count the learner’s first try and never highlight the answer. A
+recorded step can do the same with **Score the first try**. The result shows
+when Practice finishes. It is not stored; a host reads it from `onComplete`.
+SCORM packages from Tutorial Studio still report completion only.
+
+## Check a lesson against its site
+
+A site changes after it is recorded. This opens it and looks for the control of
+every step:
+
+```sh
+npm run check:capture -- lesson.tourkit --base-url https://staging.example.org --output report
+```
+
+| Result | Meaning |
+| --- | --- |
+| Found | The control is there under its recorded name |
+| Changed | A control is there, but its name, selector or page differs |
+| Missing | No visible control matches, or the page did not open |
+| Not checked | The step has no control on this page yet, is hidden, or was written in Studio |
+
+The first pass only opens pages, so steps inside a dialog are not checked.
+`--act` does each recorded action to reach them. It changes data, so point it at
+a test site. It fills fields with the value the lesson expects or an obvious
+placeholder. Use `--storage-state` for a site with a sign-in, and `--pages` for
+pages that need a query string, which recordings leave out. The command exits
+with 1 when a step is missing, so it can run in CI. It never edits the lesson:
+repair a step with **Change target** or **Join or replace a recording**.
+
 ## Author a practice path
 
 1. Open `dist-capture-studio/studio.html` after `npm run build:capture-studio`.
    This file includes the editor and player and can work offline. Import a capture.
 2. On an input or change step, open **Inputs and outcomes**, enter a variable
    name such as `title` and apply it. Selects use their visible option text.
-3. On Save, check `title` with **Has a value**. Set **On success** to the result
-   and **On error** to a correction step. Give the correction input the same
+3. On Save, check `title` with **Has a value**. Under **Where this step goes**,
+   set **On success** to the result and **On error** to a correction step. Give the correction input the same
    variable name. A proposed required check only takes effect after acceptance.
 4. Pick a text-only label on the result screen and enter `{{title}} / {{category}}`.
    Only named variables are substituted. Values are rendered as plain text.
@@ -139,7 +201,7 @@ sent, supported controls and limits.
    reconstructed controls and the authored graph. It cannot enumerate routes
    that never appeared. Practice both outcomes before sharing. **Previous**
    follows the actual path. **Retry** clears the current answer. **Watch** follows
-   the included steps in sequence. Reset clears all practice values and history.
+   the included steps in sequence and skips feedback. Reset clears all practice values and history.
 
 Exact redaction removes literal text in JSON string values, including repeated
 rendered copies and fixture values. It discards bundled assets and screenshots.

@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Written, branching and scored lessons
+
+- Capture Studio can start a lesson from text. **Write a lesson** turns a pasted
+  procedure into steps, and **Add step** puts text steps and questions into a
+  recording. Tutorial Studio has **Add steps from text** under More.
+- **Path map** shows where every step leads. Drag from a step to connect it, and
+  see any step that cannot be reached or cannot finish. It edits the same
+  outcomes and links as before, so existing lessons open in it unchanged.
+- A question has two to eight answers, each with its own destination. Feedback
+  for a wrong answer stays off the main path: Watch and reading guides skip it.
+- **Score the first try** works on questions and on recorded steps. Practice
+  gives no highlight, **Show me** replaces Next, and the result appears at the
+  end. `BrowserCapturePlayer` passes `{ correct, total }` as the second argument of
+  `onComplete`.
+- Steps can be saved as a named set with `{{blanks}}` and added to other lessons.
+  `stepSets` on `CaptureStudio` or the Studio environment chooses where they are
+  kept; the default is `createTutorialStepSetStore()`.
+- `npm run check:capture` opens the site a lesson was recorded on and lists the
+  steps whose control changed or went missing.
+- Workshop drafts (`.workshop.json`) can be imported.
+- A step can be duplicated. Deleting a step sends what led to it to the step
+  after it, instead of leaving a broken route.
+- The capture format stays at version 1. Steps gain optional `scene` and `scored`
+  fields; Tourkit versions before this one refuse files that use them.
+
 ### One vocabulary, one colour table
 
 - Every surface calls the playback modes **Practice** and **Watch**
