@@ -11,6 +11,7 @@ import { positionTutorialCard } from "./floating-placement";
 import { tutorialPlacementRegion } from "./placement-region";
 import { boxMinus, cutoutPath, isDegenerateStage, paddedBox, stageOverlayPath, type StageRect } from "./spotlight";
 import { useAnchorlessDialog } from "./use-anchor-visibility";
+import { HIGHLIGHT_RING_PADDING } from "../shared/highlight-ring";
 import { useLatestRef } from "../shared/use-latest-ref";
 import { isTutorialAnchorFullyVisible, visibleClientRect } from "./visibility";
 import type { TutorialOverlayProps } from "./tutorial-overlay";
@@ -704,7 +705,7 @@ export function useTutorialStage({
           // Clamp to the viewport so an anchor hugging a screen edge (the
           // ribbon tabs at the top, for instance) gets a ring that hugs the
           // edge too, instead of bleeding off-page and looking cut.
-          const pad = 6;
+          const pad = HIGHLIGHT_RING_PADDING;
           const inset = 2;
           const left = Math.max(inset, ringRect.left - pad);
           const top = Math.max(inset, ringRect.top - pad);

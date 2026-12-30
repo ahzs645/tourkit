@@ -3,8 +3,8 @@
 ## Learner collections
 
 Use `TutorialLibrarySection[]` with application-owned `id`, `title`, optional
-`description` and `tutorials`. Section IDs are independent of the finite v1
-manifest track enum. `TutorialLibrary` renders search, kind/status filters,
+`description` and `tutorials`. Section IDs are independent of the
+track a manifest names. `TutorialLibrary` renders search, kind/status filters,
 cards or compact rows, section navigation, progress and a suggested next lesson.
 The host supplies navigation, launch callbacks/URLs, fixture links and menu
 slots. `tutorialLibraryExportGroups(sections)` adapts the same collections for

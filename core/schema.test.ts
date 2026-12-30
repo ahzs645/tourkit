@@ -52,6 +52,14 @@ describe("tutorial manifest", () => {
     );
   });
 
+  it("keeps every track earlier manifests could name and accepts a host's own", () => {
+    expect(parseTutorialManifest(manifestInput).track).toBe("getting-started");
+    for (const track of ["getting-started", "building", "logic", "clinical-data", "delivery", "purchasing", "observatory.night-shift"]) {
+      expect(parseTutorialManifest({ ...manifestInput, track }).track).toBe(track);
+    }
+    for (const track of ["", "Two words", "-leading", 3, null]) expect(() => parseTutorialManifest({ ...manifestInput, track }), String(track)).toThrow();
+  });
+
   it("accepts a state check in place of an action, except in autoplay", () => {
     const checked = structuredClone(manifestInput) as Record<string, any>;
     delete checked.chapters[0].steps[0].action;

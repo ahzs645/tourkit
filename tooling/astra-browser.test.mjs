@@ -21,7 +21,7 @@ async function shot(page, name) {
 }
 async function launch(t) {
   const output = await mkdtemp(path.join(tmpdir(), "tourkit-astra-"));
-  const browser = await chromium.launch({ headless:true, args:["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+  const browser = await chromium.launch({ headless:true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args:["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
   const page = await browser.newPage({viewport:{width:1340,height:860}, deviceScaleFactor: artifacts ? 2 : 1, acceptDownloads:true});
   page.setDefaultTimeout(7000);
   const errors = [];

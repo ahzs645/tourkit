@@ -20,12 +20,5 @@ export const NEUTRAL_TUTORIAL_DOM_POLICY: TutorialDomPolicy = Object.freeze({
   stepExpectsDialog: () => false,
 });
 
-/** For desktop emulators that draw `.pb-window` floating windows and report `surfaces.*` outcomes. */
-export const LEGACY_TUTORIAL_DOM_POLICY: TutorialDomPolicy = Object.freeze({
-  ...NEUTRAL_TUTORIAL_DOM_POLICY,
-  floatingWindowSelector: ".pb-modal-layer > .pb-window",
-  stepExpectsDialog: (step: TutorialStep) => (step.check?.all ?? []).some((clause) => clause.path === "surfaces" || clause.path.startsWith("surfaces.")),
-});
-
-/** Existing consumers keep their behavior; new hosts can explicitly select the neutral policy. */
-export const DEFAULT_TUTORIAL_DOM_POLICY = LEGACY_TUTORIAL_DOM_POLICY;
+/** Used wherever a host passes no policy of its own. */
+export const DEFAULT_TUTORIAL_DOM_POLICY = NEUTRAL_TUTORIAL_DOM_POLICY;

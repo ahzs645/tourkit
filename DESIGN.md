@@ -67,8 +67,9 @@ recovery state.
 
 Host-specific foreground windows and dialog-opening checks belong in
 `TutorialDomPolicy`. The neutral policy avoids host CSS/snapshot assumptions;
-the default is still a legacy policy from Tourkit's first host, so new hosts
-pass the neutral one explicitly. Scope this policy per player/capture run. Test actual keyboard and pointer use, because a well-positioned
+it is the default, and each host adds what its own windows and outcomes need.
+Scope this policy per player, capture run and Studio environment. Test actual
+keyboard and pointer use, because a well-positioned
 screenshot does not establish that the learner can operate the control.
 
 Sources: [DOM policy](player/dom-policy.ts), [anchors](player/anchor.ts),
@@ -99,8 +100,17 @@ Sources: [draft conversion](recording/draft.ts),
 A published lesson library accepts ordered sections, manifests and status. It can
 render cards or rows, filters, setup, progress and next-lesson controls without
 knowing a host registry, router or lesson source. Section IDs are arbitrary
-presentation categories even while manifest v1 keeps its fixed track enum.
+presentation categories, separate from the track a manifest names.
 Export menus and launch behavior remain explicit capabilities.
+
+Application lessons and captured websites keep separate file formats, because
+one drives a live interface and the other replays a recording. What they share is
+a derived, read-only `TutorialLesson`: identity, revision and published steps.
+Nothing authors or stores it. The library lists captures as a distinct `kind`
+instead of a manifest with an invented launch path, so an application-only
+menu or export cannot receive one unnoticed. Both players write the same progress
+and completion records. A capture saves its position but never the learner's
+answers, so it reopens only where no lost answer is needed.
 
 Status belongs to the selected persistence scope. The adapter caches by actual
 ordered lesson IDs and source instance, then invalidates for local writes and
@@ -108,7 +118,8 @@ matching browser storage events. Equal catalog lengths do not imply identical
 lessons. Completion wins over stale interrupted progress; a repeated lesson
 counts once in the overall summary.
 
-Sources: [library model](library/model.ts), [status source](library/status-source.ts),
+Sources: [shared lesson view](core/lesson.ts), [captured lesson](browser-capture/lesson.ts),
+[resume rule](browser-capture/resume.ts), [library model](library/model.ts), [status source](library/status-source.ts),
 [library UI](library/tutorial-library.tsx), [two collections](examples/library.tsx).
 
 ## Separate persisted scope while retaining compatibility

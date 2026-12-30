@@ -29,6 +29,42 @@ export function destination(steps: BrowserCaptureStep[], index: number, variable
   return to < 0 ? { index, message: "This path is unavailable. Choose a different action.", blocked: true } : { index: to, message };
 }
 
+/** Steps this one names explicitly: its branch, its retry step, links and simulated hotspots. */
+export function namedRoutes(step: BrowserCaptureStep): string[] {
+  return [step.nextStepId, step.condition?.otherwise, ...(step.links ?? []).map(link => link.stepId),
+    ...(step.rules ?? []).flatMap(rule => rule.kind === "hotspot" ? [rule.destination] : [])].filter(id => id !== undefined);
+}
+
+/** Every step Practice can move to from here, whatever the learner answers. */
+export function practiceRoutes(steps: readonly BrowserCaptureStep[], index: number): number[] {
+  const step = steps[index]!;
+  const routes = namedRoutes(step).map(id => steps.findIndex(candidate => candidate.id === id && !candidate.disabled));
+  if (!step.nextStepId && !step.finishOnSuccess) routes.push(steps.findIndex((candidate, at) => at > index && !candidate.disabled));
+  return routes.filter(at => at >= 0);
+}
+
+/** Practice values a step reads in its condition, bindings and rules. */
+export function variablesUsed(step: BrowserCaptureStep): Set<string> {
+  const used = new Set<string>();
+  if (step.condition) used.add(step.condition.variable);
+  for (const rule of step.rules ?? []) if (rule.kind === "calculate") {
+    for (const operand of [rule.left, rule.right]) if (typeof operand === "string") used.add(operand);
+  }
+  for (const match of JSON.stringify([step.bindings?.map(binding => binding.template), step.rules]).matchAll(/\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g)) used.add(match[1]!);
+  return used;
+}
+
+/** Practice values a step stores from the learner's answer or a rule. */
+export function variablesStored(step: BrowserCaptureStep): Set<string> {
+  const stored = new Set<string>();
+  if (step.variable) stored.add(step.variable);
+  for (const rule of step.rules ?? []) if ("variable" in rule) {
+    stored.add(rule.variable);
+    if (rule.kind === "upload") stored.add(rule.variable + "_content");
+  }
+  return stored;
+}
+
 export function fieldValue(element: Element): string | undefined {
   if (!["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName)) return undefined;
   const field = element as HTMLInputElement;

@@ -1,4 +1,5 @@
 import {
+  DEFAULT_TUTORIAL_TRACK,
   TutorialManifestSchema,
   type TutorialCardLayout,
   type TutorialCheck,
@@ -55,7 +56,7 @@ export function createTutorialRecordingDraft(input: {
     updatedAt: now,
     durationMs: 0,
     syntheticDataOnly: true,
-    track: "getting-started",
+    track: DEFAULT_TUTORIAL_TRACK,
     level: "beginner",
     estimatedMinutes: 5,
     prerequisites: [],
@@ -95,7 +96,7 @@ export function normalizeTutorialRecordingDraft(raw: unknown): TutorialRecording
   return {
     ...(rest as TutorialRecordingDraft),
     chapters,
-    track: legacy.track ?? "getting-started",
+    track: legacy.track ?? DEFAULT_TUTORIAL_TRACK,
     level: legacy.level ?? "beginner",
     estimatedMinutes: legacy.estimatedMinutes ?? 5,
     prerequisites: legacy.prerequisites ?? [],

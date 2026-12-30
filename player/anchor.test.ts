@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { findTutorialAnchor, openListOf, resolveRingElement, topmostApplicationDialog, visibleBoxOf } from "./anchor";
+import { NEUTRAL_TUTORIAL_DOM_POLICY, type TutorialDomPolicy } from "./dom-policy";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -147,6 +148,8 @@ describe("the visible box of a styled checkbox", () => {
   });
 });
 
+const FLOATING_WINDOWS: TutorialDomPolicy = { ...NEUTRAL_TUTORIAL_DOM_POLICY, floatingWindowSelector: ".pb-modal-layer > .pb-window" };
+
 describe("the application dialog an anchorless step lights", () => {
   it("resolves the foreground emulated window above duplicate chart controls and a lower modal", () => {
     document.body.innerHTML = `
@@ -160,12 +163,12 @@ describe("the application dialog an anchorless step lights", () => {
     for (const element of document.querySelectorAll<HTMLElement>(".pb-window, button")) {
       element.getClientRects = () => [{ width: 10, height: 10 }] as unknown as DOMRectList;
     }
-    expect(topmostApplicationDialog(document)?.id).toBe("foreground");
-    expect(findTutorialAnchor(document, "host.mois.lookup.chart")?.id).toBe("lookup");
+    expect(topmostApplicationDialog(document, { domPolicy: FLOATING_WINDOWS })?.id).toBe("foreground");
+    expect(findTutorialAnchor(document, "host.mois.lookup.chart", FLOATING_WINDOWS)?.id).toBe("lookup");
     document.querySelector("#foreground")!.insertAdjacentHTML("beforeend", '<button data-tutorial-id="host.mois.lookup.chart">Duplicate in same window</button>');
     const duplicate = document.querySelector<HTMLElement>("#foreground button:last-child")!;
     duplicate.getClientRects = () => [{ width: 10, height: 10 }] as unknown as DOMRectList;
-    expect(findTutorialAnchor(document, "host.mois.lookup.chart")).toBeNull();
+    expect(findTutorialAnchor(document, "host.mois.lookup.chart", FLOATING_WINDOWS)).toBeNull();
   });
 
   it("is the topmost open modal, never the tutorial's own card", () => {

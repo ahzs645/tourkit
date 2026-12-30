@@ -1,17 +1,20 @@
 /*
  * Default look for <Tip> (class prefix `tourkit-tip`). Plain CSS, no Tailwind,
- * so it does not depend on the host's reset. Override the custom properties
- * to match a host, or pass your own `classPrefix` and style that instead.
+ * so it does not depend on the host's reset. Colours follow the shared
+ * `--tourkit-*` tokens where the page sets them; the fallbacks are the same
+ * table (shared/tokens.ts), so this file also works alone. Override the
+ * `--tourkit-tip-*` properties to restyle tips only, or pass your own
+ * `classPrefix` and style that instead.
  */
 .tourkit-tip {
-  --tourkit-tip-bg: #ffffff;
-  --tourkit-tip-fg: #0f172a;
-  --tourkit-tip-muted: #475569;
-  --tourkit-tip-subtle: #64748b;
-  --tourkit-tip-accent: #2563eb;
-  --tourkit-tip-accent-fg: #ffffff;
-  --tourkit-tip-hover: rgba(15, 23, 42, 0.06);
-  --tourkit-tip-ring: rgba(15, 23, 42, 0.12);
+  --tourkit-tip-bg: var(--tourkit-bg, #ffffff);
+  --tourkit-tip-fg: var(--tourkit-ink, #0f172a);
+  --tourkit-tip-muted: var(--tourkit-ink-2, #334155);
+  --tourkit-tip-subtle: var(--tourkit-ink-3, #64748b);
+  --tourkit-tip-accent: var(--tourkit-accent, #2563eb);
+  --tourkit-tip-accent-fg: var(--tourkit-accent-ink, #ffffff);
+  --tourkit-tip-hover: color-mix(in srgb, var(--tourkit-tip-fg) 7%, transparent);
+  --tourkit-tip-ring: color-mix(in srgb, var(--tourkit-tip-fg) 14%, transparent);
   --tourkit-tip-shadow: 0 0 0 1px var(--tourkit-tip-ring), 0 8px 16px rgba(15, 23, 42, 0.1), 0 14px 24px rgba(15, 23, 42, 0.06);
   --tourkit-tip-radius: 10px;
   --tourkit-tip-z: 40;
@@ -33,13 +36,12 @@
   animation: tourkit-tip-appear 160ms ease-out;
 }
 .dark .tourkit-tip {
-  --tourkit-tip-bg: #1e293b;
-  --tourkit-tip-fg: #f1f5f9;
-  --tourkit-tip-muted: #cbd5e1;
-  --tourkit-tip-subtle: #94a3b8;
-  --tourkit-tip-accent: #3b82f6;
-  --tourkit-tip-hover: rgba(241, 245, 249, 0.08);
-  --tourkit-tip-ring: rgba(241, 245, 249, 0.16);
+  --tourkit-tip-bg: var(--tourkit-bg, #0f172a);
+  --tourkit-tip-fg: var(--tourkit-ink, #e2e8f0);
+  --tourkit-tip-muted: var(--tourkit-ink-2, #cbd5e1);
+  --tourkit-tip-subtle: var(--tourkit-ink-3, #94a3b8);
+  --tourkit-tip-accent: var(--tourkit-accent, #60a5fa);
+  --tourkit-tip-accent-fg: var(--tourkit-accent-ink, #0f172a);
   --tourkit-tip-shadow: 0 0 0 1px var(--tourkit-tip-ring), 0 8px 16px rgba(0, 0, 0, 0.32), 0 14px 24px rgba(0, 0, 0, 0.2);
 }
 @keyframes tourkit-tip-appear {

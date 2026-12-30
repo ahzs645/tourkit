@@ -15,7 +15,7 @@ const MAX_SIDE = 1600;
 const MAX_PER_ITEM = 4;
 
 /** A picked image, downscaled to a JPEG so a review file stays small. */
-async function readPicture(file: File): Promise<Omit<ReviewAttachment, "noPatientData">> {
+async function readPicture(file: File): Promise<Omit<ReviewAttachment, "noSensitiveData">> {
   if (!/^image\/(png|jpe?g|gif|webp|bmp)$/.test(file.type)) throw new Error("Choose a PNG, JPEG, GIF, WebP or BMP picture.");
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
@@ -31,9 +31,9 @@ async function readPicture(file: File): Promise<Omit<ReviewAttachment, "noPatien
 }
 
 /**
- * Pictures on a feedback item: the real EMR screen next to the emulator, a
+ * Pictures on a feedback item: the real screen next to a demonstration, a
  * paper form beside its preview. Each is added only after the reviewer
- * confirms it shows no patient details, because these files are shared.
+ * confirms it shows nothing sensitive, because these files are shared.
  */
 export function ReviewAttachments({
   attachments,
@@ -46,7 +46,7 @@ export function ReviewAttachments({
 }) {
   const environment = useReviewEnvironment();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [pending, setPending] = useState<Omit<ReviewAttachment, "noPatientData"> | null>(null);
+  const [pending, setPending] = useState<Omit<ReviewAttachment, "noSensitiveData"> | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [viewing, setViewing] = useState<ReviewAttachment | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +81,7 @@ export function ReviewAttachments({
           </label>
           <div className="flex gap-1.5">
             <Button size="sm" variant="primary" disabled={!confirmed} onClick={() => {
-              onChange([...attachments, { ...pending, noPatientData: true }]);
+              onChange([...attachments, { ...pending, noSensitiveData: true }]);
               setPending(null);
               setConfirmed(false);
             }}>Add picture</Button>

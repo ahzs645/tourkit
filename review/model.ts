@@ -79,8 +79,11 @@ export type ReviewReply = z.infer<typeof ReplySchema>;
 export const REVIEW_COLORS = ["#dc2626", "#2563eb", "#16a34a", "#111827", "#ca8a04"] as const;
 
 /**
- * A picture the reviewer added (the real EMR screen, a paper form). Only
- * accepted once they confirm it shows no patient details.
+ * A picture the reviewer added (the real screen, a paper original). Only
+ * accepted once they confirm it shows nothing private, such as personal
+ * details. Files written before the confirmation was renamed carry it as
+ * `noPatientData`; it is read as `noSensitiveData` and never written. Either
+ * field being false refuses the picture.
  */
 const AttachmentSchema = z.object({
   id: z.string(),
@@ -89,8 +92,10 @@ const AttachmentSchema = z.object({
   image: z.string().regex(/^data:image\/(jpeg|png);base64,/),
   width: z.number(),
   height: z.number(),
-  noPatientData: z.literal(true),
-});
+  noSensitiveData: z.literal(true).optional(),
+  noPatientData: z.literal(true).optional(),
+}).refine((picture) => picture.noSensitiveData || picture.noPatientData, "The picture was not confirmed free of sensitive information.")
+  .transform(({ noPatientData: _legacy, ...picture }) => ({ ...picture, noSensitiveData: true as const }));
 export type ReviewAttachment = z.infer<typeof AttachmentSchema>;
 
 const ItemSchema = z.object({

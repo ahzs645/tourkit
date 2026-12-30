@@ -1,4 +1,5 @@
 import type { TutorialExportOptions } from "../export/options";
+import type { TutorialDomPolicy } from "../player/dom-policy";
 import { syncStageOverlay } from "../studio/stage-overlay";
 import type { TutorialCaptureStep } from "./capture-all";
 
@@ -25,8 +26,8 @@ export function guidePointer(rect: DOMRect, width: number, height: number, arrow
 }
 
 /** Draw only on the isolated capture frame. Authored focus areas are kept. */
-export function drawGuideOverlay(frame: HTMLIFrameElement, step: TutorialCaptureStep, marks: Marks) {
-  syncStageOverlay(frame, [{ ...step, focused: true, pointer: false }], { highlight: true, markers: false, card: false });
+export function drawGuideOverlay(frame: HTMLIFrameElement, step: TutorialCaptureStep, marks: Marks, domPolicy?: TutorialDomPolicy) {
+  syncStageOverlay(frame, [{ ...step, focused: true, pointer: false }], { highlight: true, markers: false, card: false }, domPolicy);
   const doc = frame.contentDocument;
   const root = doc?.getElementById("tourkit-stage-overlay");
   const ring = root?.querySelector<HTMLElement>("[data-studio-ring]");

@@ -191,9 +191,10 @@ startup, or keeps it by passing the review factories its own key functions.
 
 ## Decisions that remain with the host
 
-- Version changes to manifest tracks, view vocabulary, or wire/storage
-  identifiers need compatibility readers and migration tests. Library sections
-  already permit independent curriculum categories.
+- Track IDs, titles and order (`TutorialStudioEnvironment.tracks`), and which
+  floating windows and dialog-opening outcomes the DOM policy recognises.
+- Version changes to the view vocabulary or wire/storage identifiers need
+  compatibility readers and migration tests.
 - Cross-origin Studio, Shadow DOM, native top-layer overlays, multiple active
   players in one document and an arbitrary host's offline bundle are not
   supported; add and prove support before relying on them.

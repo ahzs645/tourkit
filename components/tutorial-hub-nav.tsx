@@ -47,7 +47,7 @@ export function TutorialHubNav({ area, showEmulators = true, context, views = []
             className={cn(CONTROL_FOCUS, "relative shrink-0 whitespace-nowrap px-3.5 py-3.5 text-sm font-medium transition-colors",
               active ? "text-slate-900 dark:text-white" : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white")}>
             {entry.label}
-            {active ? <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-sky-500 dark:bg-sky-400" /> : null}
+            {active ? <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brand-500 dark:bg-brand-400" /> : null}
           </a>;
         })}
       </nav>
@@ -69,7 +69,7 @@ export function TutorialHubNav({ area, showEmulators = true, context, views = []
               className={cn(CONTROL_FOCUS, "relative shrink-0 whitespace-nowrap px-4 py-3 text-sm font-medium transition-colors",
                 active ? "bg-white text-slate-900 dark:bg-slate-800/70 dark:text-white" : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white")}>
               {entry.label}
-              {active ? <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-sky-500 dark:bg-sky-400" /> : null}
+              {active ? <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-brand-500 dark:bg-brand-400" /> : null}
             </button>;
           })}
         </div> : null}

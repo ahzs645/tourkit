@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createBrowserCaptureReplay } from "../browser-capture/replay";
 import type { BrowserCapturePackage, BrowserCaptureTextEdit } from "../browser-capture/types";
+import { Button } from "../ui/button";
+import { Checkbox } from "../ui/checkbox";
+import { CHECKBOX_ROW } from "../ui/control-styles";
+import { Input } from "../ui/input";
+import { Select } from "../ui/select";
 import { CaptureDialog } from "./capture-dialog";
 import { createStudioReplayer } from "./capture-engine";
 
@@ -79,26 +84,34 @@ export function FindReplace({ capture, currentStepId, onClose, onApply }: {
   const chosen = matches?.filter((_, index) => !excluded.has(index)) ?? [];
   const titles = new Map(capture.steps.map((step, index) => [step.id, `${index + 1}. ${step.title}`]));
   const stale = !!result && result.source !== capture;
-  return <CaptureDialog title="Find and replace" onClose={() => { if (!applying) onClose(); }}>
+  const reviewing = Boolean(matches?.length && matches.length <= resultLimit);
+  const apply = () => {
+    if (!result || stale) return;
+    setApplying(true); setError("");
+    const edits = chosen.map(({ before: _before, ...edit }) => edit);
+    void onApply(result.source, edits).catch((caught: unknown) => { setApplying(false); setError(caught instanceof Error ? caught.message : "The batch could not be saved."); });
+  };
+  return <CaptureDialog title="Find and replace" onClose={() => { if (!applying) onClose(); }}
+    footer={reviewing && <Button variant="primary" disabled={!chosen.length || stale || applying} onClick={apply}>{applying ? "Applying…" : "Apply selected matches"}</Button>}>
     <form className="tk-capture-find" onSubmit={(event) => { event.preventDefault(); void search(); }}>
-      <label className="tk-capture-dialog-field">Find text<input value={query} required maxLength={4000} disabled={busy || applying}
+      <label className="tk-capture-field">Find text<Input value={query} required maxLength={4000} disabled={busy || applying}
         onChange={(event) => { setQuery(event.target.value); clear(); }} /></label>
-      <label className="tk-capture-dialog-field">Replace with<input value={replacement} maxLength={4000} disabled={busy || applying}
+      <label className="tk-capture-field">Replace with<Input value={replacement} maxLength={4000} disabled={busy || applying}
         onChange={(event) => { setReplacement(event.target.value); clear(); }} /></label>
-      <label className="tk-capture-dialog-field">Search in<select value={scope} disabled={busy || applying} onChange={(event) => { setScope(event.target.value); clear(); }}>
+      <label className="tk-capture-field">Search in<Select value={scope} disabled={busy || applying} onChange={(event) => { setScope(event.target.value); clear(); }}>
         <option value="all">All captured steps</option><option value="step">Selected step</option>
-      </select></label>
-      <button className="tk-capture-button" disabled={busy || applying || !query || query === replacement}>Find matches</button>
+      </Select></label>
+      <Button type="submit" disabled={busy || applying || !query || query === replacement}>Find matches</Button>
     </form>
     <p className="tk-capture-help">Matches visible interface text using exact capitalization.</p>
     {status && <p role="status">{status}</p>}
-    {stale && <p role="alert">The editing draft changed. Find matches again before applying.</p>}
+    {stale && <p role="alert" className="tk-capture-error">The editing draft changed. Find matches again before applying.</p>}
     {matches?.length === 0 && <p role="status">No matches in the selected scope.</p>}
-    {matches && matches.length > resultLimit && <p role="alert">More than {resultLimit} matches. Narrow your search to review them.</p>}
-    {matches && matches.length > 0 && matches.length <= resultLimit && <>
+    {matches && matches.length > resultLimit && <p role="alert" className="tk-capture-error">More than {resultLimit} matches. Narrow your search to review them.</p>}
+    {matches && reviewing && <>
       <p role="status">{chosen.length} of {matches.length} matches selected</p>
       <ul className="tk-capture-match-list">{matches.map((match, index) => <li key={`${match.stepId}:${match.nodeId}`}>
-        <label><input type="checkbox" checked={!excluded.has(index)} disabled={applying || stale} onChange={(event) => {
+        <label className={CHECKBOX_ROW}><Checkbox checked={!excluded.has(index)} disabled={applying || stale} onChange={(event) => {
           const checked = event.target.checked;
           setExcluded((previous) => {
             const next = new Set(previous);
@@ -108,13 +121,7 @@ export function FindReplace({ capture, currentStepId, onClose, onApply }: {
         }} /><strong>{titles.get(match.stepId)}</strong></label>
         <dl><div><dt>Before</dt><dd>{match.before}</dd></div><div><dt>After</dt><dd>{match.text || "(empty)"}</dd></div></dl>
       </li>)}</ul>
-      <button type="button" className="tk-capture-button is-primary" disabled={!chosen.length || stale || applying} onClick={() => {
-        if (!result || stale) return;
-        setApplying(true); setError("");
-        const edits = chosen.map(({ before: _before, ...edit }) => edit);
-        void onApply(result.source, edits).catch((caught: unknown) => { setApplying(false); setError(caught instanceof Error ? caught.message : "The batch could not be saved."); });
-      }}>{applying ? "Applying…" : "Apply selected matches"}</button>
     </>}
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" className="tk-capture-error">{error}</p>}
   </CaptureDialog>;
 }

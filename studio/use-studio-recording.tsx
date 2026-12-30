@@ -80,6 +80,7 @@ export function useStudioRecording(authoringModel: ReturnType<typeof useStudioDr
     writeTutorialStageSetting, launchForStage, setPendingStage, setStoredZoom, windowSize,
     setStageEpoch, fitZoom, zoom, setSavedDrafts, setOpenMenu, savedDrafts, BUILT_IN_TUTORIALS,
   } = authoringModel;
+  const { domPolicy } = environment;
 
   // Anchor validation is soft: it reports what the fixture shows *right now*,
   // and an anchor may legitimately live on a surface that is not open.
@@ -132,7 +133,7 @@ export function useStudioRecording(authoringModel: ReturnType<typeof useStudioDr
     preview.style.cssText = "position:fixed;pointer-events:none;background:rgba(250,204,21,.4);border:1px solid #ca8a04;z-index:2147483001;display:none;";
     doc.body.append(preview);
     let start: { x: number; y: number } | null = null;
-    const reference = () => focusPicker.anchor ? findTutorialAnchor(doc, focusPicker.anchor) : null;
+    const reference = () => focusPicker.anchor ? findTutorialAnchor(doc, focusPicker.anchor, domPolicy) : null;
     const point = (event: MouseEvent, rect: DOMRect) => ({ x: Math.max(0, Math.min(1, (event.clientX - rect.x) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.y) / rect.height)) });
     const append = (target: import("../core/schema").TutorialFocusHighlight["target"], toggle = false) => {
       setDraft((current) => {
@@ -180,7 +181,7 @@ export function useStudioRecording(authoringModel: ReturnType<typeof useStudioDr
     doc.addEventListener("keydown", key, true); window.addEventListener("keydown", key);
     setMessage(focusPicker.kind === "element" ? "Select several highlighted controls. Click again to remove one. Select Done or press Escape when finished." : `Drag several focus rectangles inside “${focusPicker.anchor}”. Select Done or press Escape when finished.`);
     return () => { preview.remove(); doc.removeEventListener("pointerdown", down, true); doc.removeEventListener("pointermove", move, true); doc.removeEventListener("pointerup", up, true); doc.removeEventListener("click", click, true); doc.removeEventListener("mousedown", down, true); doc.removeEventListener("mousemove", move, true); doc.removeEventListener("mouseup", up, true); doc.removeEventListener("keydown", key, true); window.removeEventListener("keydown", key); };
-  }, [focusPicker, iframeRef, liveViewRef, setDraft, setFocusPicker, setMessage, tutorialViewContext]);
+  }, [focusPicker, domPolicy, iframeRef, liveViewRef, setDraft, setFocusPicker, setMessage, tutorialViewContext]);
 
   // Click-to-pick: while a step is picking, the next click in the fixture is
   // captured (never delivered to the app) and resolved to the nearest
@@ -297,7 +298,7 @@ export function useStudioRecording(authoringModel: ReturnType<typeof useStudioDr
         const id = step.target ?? step.anchor;
         const doc = iframeRef.current?.contentDocument;
         if (id && doc) {
-          const anchor = await waitForTutorialAnchor(doc, id, { timeoutMs: Math.min(step.anchorWaitMs ?? 5_000, 10_000), signal });
+          const anchor = await waitForTutorialAnchor(doc, id, { timeoutMs: Math.min(step.anchorWaitMs ?? 5_000, 10_000), signal, domPolicy });
           if (!isCurrent() || !tutorialContextMatches(context, liveViewRef.current)) return;
           visibleBoxOf(anchor).scrollIntoView({ block: "center", inline: "center", behavior: "auto" });
         }
@@ -306,7 +307,7 @@ export function useStudioRecording(authoringModel: ReturnType<typeof useStudioDr
         if (isCurrent() && !signal.aborted) setMessage(error instanceof Error ? error.message : "Unable to open this step’s view.");
       }
     });
-  }, [status, preview, pickingStepId, focusPicker, draft.steps, draft.launch, draft.id, environment, stageOfLaunch, selectedStepView, iframeControllerRef, connectedFrameRef, iframeRef, liveViewRef, pendingStepViewRef, stepNavigationRef, setMessage, setStatus, seekedRef]);
+  }, [status, preview, pickingStepId, focusPicker, draft.steps, draft.launch, draft.id, environment, domPolicy, stageOfLaunch, selectedStepView, iframeControllerRef, connectedFrameRef, iframeRef, liveViewRef, pendingStepViewRef, stepNavigationRef, setMessage, setStatus, seekedRef]);
 
   // A timeline can be selected before the newly imported fixture has hydrated.
   // Keep that intent until the new frame reports its first structural snapshot.
@@ -356,8 +357,8 @@ export function useStudioRecording(authoringModel: ReturnType<typeof useStudioDr
     } catch {
       return;
     }
-    if (doc) findTutorialAnchor(doc, id)?.scrollIntoView({ block: "center", inline: "center", behavior: "auto" });
-  }, [selectedStep?.id, selectedStep?.anchor, selectedStep?.target, selectedStep?.context, liveView, iframeRef]);
+    if (doc) findTutorialAnchor(doc, id, domPolicy)?.scrollIntoView({ block: "center", inline: "center", behavior: "auto" });
+  }, [selectedStep?.id, selectedStep?.anchor, selectedStep?.target, selectedStep?.context, liveView, domPolicy, iframeRef]);
 
   // The stage overlay: markers on every step's control, a ring on the focused
   // one, optionally its card and arrow. Redrawn on every change and on a short
@@ -378,14 +379,14 @@ export function useStudioRecording(authoringModel: ReturnType<typeof useStudioDr
       clearStageOverlay(frame);
       return;
     }
-    const sync = () => syncStageOverlay(frame, overlaySteps.filter((entry) => tutorialContextMatches(draft.steps[entry.index]?.context, liveViewRef.current)), overlay);
+    const sync = () => syncStageOverlay(frame, overlaySteps.filter((entry) => tutorialContextMatches(draft.steps[entry.index]?.context, liveViewRef.current)), overlay, domPolicy);
     sync();
     const timer = window.setInterval(sync, 300);
     return () => {
       window.clearInterval(timer);
       clearStageOverlay(frame);
     };
-  }, [draft.steps, draft.card.pointer, selectedStep?.id, overlay, preview, stageFrameKey, iframeRef, liveViewRef]);
+  }, [draft.steps, draft.card.pointer, selectedStep?.id, overlay, preview, stageFrameKey, domPolicy, iframeRef, liveViewRef]);
 
   const insertAndFocus = (afterStepId: string | null) => {
     // Create the id once in the event handler. React may evaluate an updater
@@ -530,12 +531,12 @@ export function useStudioRecording(authoringModel: ReturnType<typeof useStudioDr
       await captureMissingTutorialScreenshots({ draft: replay }, {
         ...environment.captureRuntime, draftStore: store,
         signal: controller.signal, onProgress: setMessage, framing: "step",
-        drawOverlay: (frame, step) => syncStageOverlay(frame, [{ ...step, focused: true, pointer: false }], { highlight: true, markers: false, card: false }),
+        drawOverlay: (frame, step) => syncStageOverlay(frame, [{ ...step, focused: true, pointer: false }], { highlight: true, markers: false, card: false }, domPolicy),
         focus: (doc, step) => {
-          const anchor = step.anchorId ? findTutorialAnchor(doc, step.anchorId) : null;
-          const target = step.targetId ? findTutorialAnchor(doc, step.targetId) : null;
+          const anchor = step.anchorId ? findTutorialAnchor(doc, step.anchorId, domPolicy) : null;
+          const target = step.targetId ? findTutorialAnchor(doc, step.targetId, domPolicy) : null;
           const base = target ?? anchor;
-          return base ? [visibleBoxOf(base), resolveRingElement(anchor ?? base, step.targetId)] : [];
+          return base ? [visibleBoxOf(base), resolveRingElement(anchor ?? base, step.targetId, domPolicy)] : [];
         },
         onScreenshot: (stepId, image) => {
           const screenshot = stampTutorialScreenshot(image, { engine: "dom", capturedAt: new Date().toISOString(),

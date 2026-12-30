@@ -739,9 +739,13 @@ export function TutorialStudio(props: TutorialStudioProps) {
                   <BuilderSelect
                     aria-label="Library track"
                     value={draft.track}
-                    onChange={(nextValue) => updateMetadata({ track: nextValue as TutorialRecordingDraft["track"] })}
+                    onChange={(nextValue) => updateMetadata({ track: nextValue })}
                     controlClassName="h-8 text-xs"
-                    options={TUTORIAL_TRACKS.map((track) => ({ value: track.id, label: track.title }))}
+                    options={[
+                      ...TUTORIAL_TRACKS.map((track) => ({ value: track.id, label: track.title })),
+                      // A lesson from another host or an older list keeps its own track.
+                      ...(TUTORIAL_TRACKS.some((track) => track.id === draft.track) ? [] : [{ value: draft.track, label: draft.track }]),
+                    ]}
                   />
                 </Field>
                 <Field label="Level">

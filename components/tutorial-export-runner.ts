@@ -5,6 +5,7 @@ import type { TutorialExportOptions } from "../export/options";
 import { tutorialScreenshotFingerprint, type TutorialScreenshot } from "../core/screenshot";
 import type { TutorialCaptureStep } from "../recording/capture-all";
 import { findTutorialAnchor, resolveRingElement, visibleBoxOf } from "../player/anchor";
+import type { TutorialDomPolicy } from "../player/dom-policy";
 import type { TutorialStudioEnvironment } from "../studio/environment";
 import { drawGuideOverlay } from "../recording/guide-overlay";
 
@@ -54,12 +55,12 @@ function withScreenshots(source: TutorialExportSource, taken: Record<string, Tut
 }
 
 /** What a step rings, and the list it has open, so a crop shows both. */
-function focusOf(doc: Document, step: TutorialCaptureStep): Element[] {
-  const anchor = step.anchorId ? findTutorialAnchor(doc, step.anchorId) : null;
-  const target = step.targetId ? findTutorialAnchor(doc, step.targetId) : null;
+function focusOf(doc: Document, step: TutorialCaptureStep, domPolicy?: TutorialDomPolicy): Element[] {
+  const anchor = step.anchorId ? findTutorialAnchor(doc, step.anchorId, domPolicy) : null;
+  const target = step.targetId ? findTutorialAnchor(doc, step.targetId, domPolicy) : null;
   const base = target ?? anchor;
   if (!base) return [];
-  return [visibleBoxOf(base), resolveRingElement(anchor ?? base, step.targetId)];
+  return [visibleBoxOf(base), resolveRingElement(anchor ?? base, step.targetId, domPolicy)];
 }
 
 /**
@@ -74,7 +75,7 @@ export async function runTutorialExport({ source, format, options, cache, signal
   cache: TutorialScreenshotCache;
   signal: AbortSignal;
   onProgress: (message: string) => void;
-  environment?: Pick<TutorialStudioEnvironment, "exportRuntime" | "captureRuntime"> & Partial<Pick<TutorialStudioEnvironment, "createDraftStore">>;
+  environment?: Pick<TutorialStudioEnvironment, "exportRuntime" | "captureRuntime" | "domPolicy"> & Partial<Pick<TutorialStudioEnvironment, "createDraftStore">>;
 }): Promise<{ blob: Blob; filename: string }> {
   const entry = tutorialExportFormat(format);
   let input = source;
@@ -87,8 +88,8 @@ export async function runTutorialExport({ source, format, options, cache, signal
         await captureMissingTutorialScreenshots(withScreenshots(source, taken), {
           ...environment?.captureRuntime,
           draftStore: environment?.captureRuntime?.draftStore ?? environment?.createDraftStore?.(),
-          signal, onProgress, timing: options.screenshotTiming, focus: focusOf, framing: options.screenshotFraming,
-          drawOverlay: (frame, step) => drawGuideOverlay(frame, step, options),
+          signal, onProgress, timing: options.screenshotTiming, focus: (doc, step) => focusOf(doc, step, environment?.domPolicy), framing: options.screenshotFraming,
+          drawOverlay: (frame, step) => drawGuideOverlay(frame, step, options, environment?.domPolicy),
           onScreenshot: (stepId, screenshot) => { taken[stepId] = screenshot; },
         });
       } finally {

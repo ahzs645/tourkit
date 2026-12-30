@@ -1,4 +1,5 @@
 import { exportBrowserCaptureZip } from "../../browser-capture/index";
+import { followSystemColorScheme } from "../system-color-scheme";
 import { CHANNEL, type RecordingSession } from "./protocol";
 import { deleteSession, getSession, sessionCapture, updateSession } from "./storage";
 
@@ -177,5 +178,6 @@ async function render() {
   app.append(element("p", "Recorded pages are reconstructed with Tourkit controls. Original app scripts and backend services do not run in this capture mode.", "fine-print"));
 }
 
+followSystemColorScheme();
 void render();
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !busy) void render(); });

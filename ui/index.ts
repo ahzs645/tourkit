@@ -2,6 +2,7 @@ export * from "./button";
 export * from "./icon-button";
 export * from "./input";
 export * from "./textarea";
+export * from "./select";
 export * from "./checkbox";
 export * from "./modal";
 export * from "./dialog-shell";

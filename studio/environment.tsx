@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { buildTutorialLaunchUrl, type TutorialLaunch, type TutorialManifest, type TutorialMode, type TutorialSemanticAction, type TutorialViewContext } from "../core/schema";
+import { buildTutorialLaunchUrl, DEFAULT_TUTORIAL_TRACK, type TutorialLaunch, type TutorialManifest, type TutorialMode, type TutorialSemanticAction, type TutorialTrack, type TutorialViewContext } from "../core/schema";
 import { tutorialActionChangesView, type TutorialViewState } from "../core/view-context";
+import type { TutorialDomPolicy } from "../player/dom-policy";
 import { createTutorialRecordingDraft } from "../recording/draft";
 import { createDefaultTutorialDraftStore, type TutorialDraftStore } from "../recording/draft-store";
 import type { TutorialRecordingDraft, TutorialRecordingStep } from "../recording/types";
@@ -41,7 +42,11 @@ export interface TutorialReviewHostProps {
  */
 export interface TutorialStudioEnvironment {
   builtInTutorials: readonly TutorialManifest[];
-  tracks: readonly { id: TutorialManifest["track"]; title: string }[];
+  /**
+   * The learning paths Studio offers, in order. A lesson whose track is not
+   * listed keeps it, and Studio shows its id.
+   */
+  tracks: readonly { id: TutorialTrack; title: string }[];
   isDeferredTutorialId: (id: string | null | undefined) => boolean;
   isBuiltInTutorialId: (id: string) => boolean;
   peekTutorial: (id: string | null | undefined) => TutorialManifest | null;
@@ -71,6 +76,11 @@ export interface TutorialStudioEnvironment {
   selectedStepView: (step: TutorialRecordingStep, preceding: readonly TutorialRecordingStep[]) => TutorialViewContext | undefined;
   suggestions?: TutorialCheckSuggestionProvider;
   inferAnchor?: TutorialAnchorResolver;
+  /**
+   * How Studio finds controls on the stage and in export screenshots. Pass the
+   * policy the stage gives its player and capture run; omitted, it is neutral.
+   */
+  domPolicy?: TutorialDomPolicy;
   exportRuntime?: TutorialExportRuntime;
   buildAiEditingPrompt?: typeof buildTutorialAiEditingPrompt;
   exportPresets?: TutorialExportPresetProfile;
@@ -94,13 +104,7 @@ const DEFAULT_LAUNCH: TutorialLaunch = { fixture: "tutorial-fixture", path: "/",
 
 export const DEFAULT_TUTORIAL_STUDIO_ENVIRONMENT: TutorialStudioEnvironment = {
   builtInTutorials: EMPTY_TUTORIALS,
-  tracks: [
-    { id: "getting-started", title: "Getting started" },
-    { id: "building", title: "Building" },
-    { id: "logic", title: "Logic" },
-    { id: "clinical-data", title: "Data" },
-    { id: "delivery", title: "Delivery" },
-  ],
+  tracks: [{ id: DEFAULT_TUTORIAL_TRACK, title: "Getting started" }],
   isDeferredTutorialId: () => false,
   isBuiltInTutorialId: () => false,
   peekTutorial: () => null,

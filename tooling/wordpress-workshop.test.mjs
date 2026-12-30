@@ -54,7 +54,7 @@ test("Capture Studio downloads Document Kit reading guides and playable formats 
     async function download(option, suffix) {
       if (option !== "Save package") await page.getByRole("button", { name: "More export options" }).click();
       const incoming = page.waitForEvent("download", { timeout: 8000 });
-      await page.getByRole("button", { name: option, exact: true }).click();
+      await page.getByRole(option === "Save package" ? "button" : "menuitem", { name: option, exact: true }).click();
       const file = await incoming;
       assert.ok(file.suggestedFilename().endsWith(suffix));
       if (process.env.TOURKIT_GUIDE_ARTIFACTS) {
@@ -158,6 +158,7 @@ test("the static workshop serves local queries and renders each plugin's admin i
       assert.match(rendered.glyph, /^[\uE000-\uF8FF]$/);
       assert.ok(rendered.loaded, "Browser must decode the bundled font for the actual menu glyph");
       const ring = page.locator(".tk-capture-target-ring");
+      const heading = page.getByTestId("tutorial-card-heading");
       const button = name => page.getByRole("button", { name, exact: true });
       const clickTarget = async () => {
         await expect(ring).toBeVisible();
@@ -166,28 +167,28 @@ test("the static workshop serves local queries and renders each plugin's admin i
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       };
       await clickTarget();
-      await expect(page.locator(".tk-capture-step-number")).toHaveText("2");
+      await expect(heading).toContainText("2 of");
       if (slug === "research-team") {
         await expect(frame.locator("input[name=rtm_starter_name]")).toBeVisible();
         await frame.locator('form:has(input[name=rtm_starter_name]) input[type=submit]').click();
-        await expect(page.locator(".tk-capture-step-number")).toHaveText("3");
+        await expect(heading).toContainText("3 of");
         await expect(frame.locator("input[name=rtm_starter_name]")).toHaveCount(0);
         await expect(frame.locator(".wrap")).toContainText("Multiple teams");
         await expect(frame.locator(".wrap")).toContainText("Field Station Lab");
-        await expect(page.locator(".tk-capture-lesson-copy")).toContainText("Field Station Lab");
+        await expect(page.locator(".tourkit-step-card")).toContainText("Field Station Lab");
       } else {
         await expect(frame.locator(".wrap")).toContainText("Import endpoint");
       }
-      await button("Finish").click();
+      await button("Finish tutorial").click();
       await expect(button("Practice again")).toBeVisible();
       await button("Reset").click();
-      await expect(page.locator(".tk-capture-step-number")).toHaveText("1");
+      await expect(heading).toContainText("1 of");
       await expect(ring).toBeVisible();
       assert.deepEqual(requests.filter(url => /^https?:/.test(url)), [url]);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(async () => {
-      const copy = await page.locator(".tk-capture-lesson-copy").boundingBox();
+      const copy = await page.locator(".tourkit-step-card h2 + p").boundingBox();
       const controls = await page.getByRole("button", { name: "Watch demonstration" }).boundingBox();
       return Boolean(copy && controls && copy.width >= 240 && controls.y >= copy.y + copy.height);
     }, { message: "Narrow layouts should keep instructions readable with controls below" }).toBe(true);

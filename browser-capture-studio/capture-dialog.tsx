@@ -1,20 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
-import { X } from "lucide-react";
+import type { ReactNode } from "react";
+import { Modal } from "../ui/modal";
 
-export function CaptureDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
-  return <dialog ref={dialog} aria-labelledby={titleId} className="tk-capture-dialog" onCancel={(event) => { event.preventDefault(); onClose(); }}>
-    <div className="tk-capture-dialog-header"><h2 id={titleId}>{title}</h2>
-      <button type="button" className="tk-capture-button is-icon" aria-label="Close dialog" onClick={onClose}><X size={16} /></button>
-    </div>
-    {children}
-  </dialog>;
+/** `tk-capture` on the panel: dialogs open under <body>, outside the Studio's own colour tokens. */
+export function CaptureDialog({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  return <Modal open onClose={onClose} size="lg" dismissOnBackdrop={false} className="tk-capture">
+    <Modal.Header title={title} />
+    <Modal.Body className="tk-capture-dialog-body">{children}</Modal.Body>
+    {footer && <Modal.Footer>{footer}</Modal.Footer>}
+  </Modal>;
 }

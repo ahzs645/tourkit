@@ -1,0 +1,127 @@
+// @vitest-environment happy-dom
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { BrowserCapturePackage, BrowserCaptureStep } from "../browser-capture/types";
+import { createTutorialProgressStore } from "../player/progress";
+import { captureResumeStepId, useCaptureProgress, type CaptureProgressOptions } from "./use-capture-progress";
+
+(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+function capture(ids: string[], edits: Record<string, Partial<BrowserCaptureStep>> = {}): BrowserCapturePackage {
+  return { id: "supplier-site", title: "Supplier site", steps: ids.map((id) => ({ id, title: id, instruction: `Do ${id}.`, atMs: 0, action: "click", ...edits[id] })) } as BrowserCapturePackage;
+}
+const lesson = capture(["open", "name", "save", "done"]);
+const progressStore = createTutorialProgressStore({ namespace: "capture-test", storage: () => localStorage });
+afterEach(() => localStorage.clear());
+
+/** Drives the hook the way the player does, without a replay. */
+async function play(options: CaptureProgressOptions, source = lesson) {
+  let run!: ReturnType<typeof useCaptureProgress>;
+  function Player({ stepIndex, watching }: { stepIndex: number; watching: boolean }) {
+    run = useCaptureProgress({ ...options, capture: source, stepIndex, watching });
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  const show = (stepIndex: number, watching = false) => act(async () => root.render(<Player stepIndex={stepIndex} watching={watching} />));
+  const opened = captureResumeStepId(source, options);
+  await show(opened ? source.steps.findIndex((step) => step.id === opened) : 0, options.mode === "autoplay");
+  return { show, opened, run: () => run, leave: () => act(async () => root.unmount()) };
+}
+
+describe("captured lesson progress", () => {
+  it("reopens an interrupted run by step ID, including after the lesson is revised", async () => {
+    const first = await play({ progressStore });
+    await first.show(1);
+    await first.show(2);
+    await first.leave();
+    expect(progressStore.peek("supplier-site")).toMatchObject({ stepId: "save", stepIndex: 2, mode: "practice" });
+    expect(captureResumeStepId(lesson, { progressStore })).toBe("save");
+    expect(captureResumeStepId(capture(["intro", "open", "name", "save"]), { progressStore })).toBe("save");
+    expect(captureResumeStepId(capture(["open", "name", "done"]), { progressStore })).toBe("name");
+    expect(captureResumeStepId(capture(["open", "name", "save"], { save: { disabled: true } }), { progressStore })).toBe("name");
+  });
+
+  it("clears the record at the start and on completion, and reports Practice", async () => {
+    const onComplete = vi.fn();
+    const player = await play({ progressStore, onComplete });
+    await player.show(2);
+    await player.show(0);
+    expect(progressStore.peek("supplier-site")).toBeNull();
+    await player.show(3);
+    await act(async () => player.run().completed());
+    expect(progressStore.peek("supplier-site")).toBeNull();
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith("practice");
+    await player.leave();
+  });
+
+  it("keeps the last step that can be reopened once a typed answer is needed later", async () => {
+    const branched = capture(["open", "name", "save", "done"], {
+      name: { variable: "name" }, done: { bindings: [{ target: { nodeId: 1 }, template: "Hello {{name}}" }] },
+    });
+    const player = await play({ progressStore }, branched);
+    await player.show(1);
+    await player.show(2);
+    await player.leave();
+    expect(captureResumeStepId(branched, { progressStore })).toBe("name");
+    // A record from before the answer mattered starts over instead.
+    const earlier = await play({ progressStore });
+    await earlier.show(3);
+    await earlier.leave();
+    expect(captureResumeStepId(branched, { progressStore })).toBeUndefined();
+  });
+
+  it("does not credit or save steps that Watch performed, until the learner starts again", async () => {
+    const onComplete = vi.fn();
+    const player = await play({ progressStore, onComplete });
+    await player.show(1);
+    await player.show(2, true);
+    await player.show(3);
+    expect(progressStore.peek("supplier-site")).toMatchObject({ stepId: "name" });
+    await act(async () => player.run().completed());
+    expect(onComplete).toHaveBeenLastCalledWith("autoplay");
+    expect(progressStore.peek("supplier-site")).toBeNull();
+    await act(async () => player.run().restarted());
+    await player.show(0);
+    await player.show(3);
+    await act(async () => player.run().completed());
+    expect(onComplete).toHaveBeenLastCalledWith("practice");
+    await player.leave();
+  });
+
+  it("opens Watch at the start and leaves an interrupted Practice run alone", async () => {
+    const practice = await play({ progressStore });
+    await practice.show(2);
+    await practice.leave();
+    const watch = await play({ progressStore, mode: "autoplay" });
+    expect(watch.opened).toBeUndefined();
+    await watch.show(3, true);
+    await act(async () => watch.run().completed());
+    expect(captureResumeStepId(lesson, { progressStore })).toBe("save");
+    await watch.leave();
+  });
+
+  it("stores nothing without a store and reports each step shown", async () => {
+    const onStepChange = vi.fn();
+    const player = await play({ onStepChange }, capture(["open", "name", "save"], { name: { disabled: true } }));
+    await player.show(2);
+    await act(async () => player.run().completed());
+    expect(onStepChange.mock.calls).toEqual([
+      [{ id: "open", title: "open", instructions: "Do open.", completion: "outcome" }, 0],
+      [{ id: "save", title: "save", instructions: "Do save.", completion: "outcome" }, 1],
+    ]);
+    expect(localStorage.length).toBe(0);
+    await player.leave();
+  });
+
+  it("never writes a run into a store supplied after it began", async () => {
+    const other = createTutorialProgressStore({ namespace: "someone-else", storage: () => localStorage });
+    const options: CaptureProgressOptions = { progressStore };
+    const player = await play(options);
+    options.progressStore = other;
+    await player.show(2);
+    expect(other.peek("supplier-site")).toBeNull();
+    expect(progressStore.peek("supplier-site")).toMatchObject({ stepId: "save" });
+    await player.leave();
+  });
+});

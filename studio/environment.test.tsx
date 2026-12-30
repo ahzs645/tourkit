@@ -3,8 +3,10 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TutorialManifestSchema } from "../core/schema";
+import { NEUTRAL_TUTORIAL_DOM_POLICY } from "../player/dom-policy";
 import { MemoryTutorialDraftStore } from "../recording/draft-store";
 import { createTutorialRecordingDraft } from "../recording/draft";
+import type { TutorialRecordingStep } from "../recording/types";
 import { TutorialHubNav } from "../components/tutorial-hub-nav";
 import { MyTutorials } from "./my-tutorials";
 import { TutorialStudio } from "./tutorial-studio";
@@ -58,6 +60,47 @@ describe("application-provided Studio environment", () => {
     const frame = container.querySelector('iframe[title="Tutorial recording fixture"]');
     expect(frame?.getAttribute("src")).toBe("/sample-stage/#tutorialAuthor=1&tab=board&fixture=empty-board");
     expect(createDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers the host's tracks and keeps a lesson's own track when the host does not list it", async () => {
+    expect(defaults.tracks).toEqual([{ id: "getting-started", title: "Getting started" }]);
+    const store = new MemoryTutorialDraftStore();
+    const createDraft = () => ({ ...createTutorialRecordingDraft({ title: "From another host" }), track: "clinical-data" });
+    const environment = { ...defaults, createDraft, createDraftStore: () => store, tracks: [{ id: "buying", title: "Buying supplies" }] };
+    await render(<TutorialStudioEnvironmentProvider environment={environment}><TutorialStudio /></TutorialStudioEnvironmentProvider>);
+    const click = async (element: Element | null | undefined) => { await act(async () => { (element as HTMLElement).click(); }); };
+    await click([...container.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "Library"));
+    const picker = () => container.querySelector('[aria-label="Library track"]')!;
+    const options = () => [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent);
+    expect(picker().textContent).toContain("clinical-data");
+    await click(picker());
+    expect(options()).toEqual(["Buying supplies", "clinical-data"]);
+    await click(document.querySelector('[role="option"]'));
+    expect(picker().textContent).toContain("Buying supplies");
+    await click(picker());
+    expect(options()).toEqual(["Buying supplies"]);
+  });
+
+  it("finds stage controls through the host's DOM policy", async () => {
+    const step: TutorialRecordingStep = { id: "save", atMs: 0, mode: "practice", title: "Save", instruction: "Save it.", anchor: "save" };
+    const createDraft = () => ({ ...createTutorialRecordingDraft({ title: "Windows" }), steps: [step] });
+    const store = new MemoryTutorialDraftStore();
+    const environment = { ...defaults, createDraft, createDraftStore: () => store };
+    const stageMarkers = async (value: TutorialStudioEnvironment) => {
+      await render(<TutorialStudioEnvironmentProvider environment={value}><TutorialStudio key={String(Boolean(value.domPolicy))} /></TutorialStudioEnvironmentProvider>);
+      const frame = container.querySelector<HTMLIFrameElement>('iframe[title="Tutorial recording fixture"]')!;
+      const stage = document.implementation.createHTMLDocument();
+      stage.body.innerHTML = '<button data-tutorial-id="save">Page</button><section class="app-window"><button data-tutorial-id="save">Window</button></section>';
+      stage.querySelectorAll<HTMLElement>("button, section").forEach((element) => {
+        element.getBoundingClientRect = () => new DOMRect(10, 10, 80, 30);
+        element.getClientRects = () => [element.getBoundingClientRect()] as unknown as DOMRectList;
+      });
+      Object.defineProperty(frame, "contentDocument", { configurable: true, value: stage });
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 350)); });
+      return stage.querySelectorAll("[data-studio-marker]").length;
+    };
+    expect(await stageMarkers(environment)).toBe(0);
+    expect(await stageMarkers({ ...environment, domPolicy: { ...NEUTRAL_TUTORIAL_DOM_POLICY, floatingWindowSelector: ".app-window" } })).toBe(1);
   });
 
   it("uses the supplied draft factory, launch path, store and editor route", async () => {

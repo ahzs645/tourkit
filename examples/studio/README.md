@@ -53,9 +53,9 @@ to the controlled `TutorialWorkspace`; the reusable shell has no router import.
 
 `project-dom-policy.ts` explicitly selects the neutral ARIA/native-dialog policy
 and identifies the project's own dialog-opening outcome. The player, overlay,
-anchor resolver and capture runner receive that policy. The kit's default keeps
-the legacy `.pb-window` floating-window and `surfaces.*` behavior for compatibility;
-another host can supply its own selectors and snapshot predicate per player.
+anchor resolver, capture runner and Studio environment receive that policy. The
+kit's default is the neutral policy alone; another host can supply its own
+selectors and snapshot predicate.
 
 The project example is same-origin, uses one active player per stage document,
 and keeps all application data temporary. Offline interactive application export

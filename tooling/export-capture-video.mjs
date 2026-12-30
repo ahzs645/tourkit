@@ -50,10 +50,10 @@ try {
     if (step.target) await page.locator(".tk-capture-target-ring").waitFor();
     for (const frame of page.frames()) await frame.evaluate(() => document.fonts.ready.then(() => true));
     await page.addStyleTag({ content: `
-      .tk-capture-player-footer,.tk-capture-lesson-actions,.tk-capture-player-header button,.tk-capture-step-number{display:none}
+      .tk-capture-player-footer,.tourkit-step-actions,.tk-capture-player-header button{display:none!important}
       .tk-capture-player>.tk-capture-replay-viewport{max-height:none}
     ` });
-    await page.locator(".tk-capture-lesson-copy .tk-capture-eyebrow").evaluate((label, text) => { label.textContent = text; }, `Step ${n} of ${steps.length}`);
+    await page.getByTestId("tutorial-card-heading").evaluate((label, text) => { label.textContent = text; }, `Step ${n} of ${steps.length}`);
     // Normalize the actual slide canvas before concatenating. A longer
     // instruction can change the player height between successive steps.
     await page.locator(".tk-capture-player").evaluate(player => {

@@ -1,5 +1,6 @@
 import { buildTutorialLaunchUrl } from "../../core/schema";
 import { DEFAULT_TUTORIAL_STUDIO_ENVIRONMENT, type TutorialStudioEnvironment } from "../../studio/environment";
+import { PROJECT_DOM_POLICY } from "./project-dom-policy";
 import { createProjectDraftStore, createProjectIntegration } from "./integration";
 import { PROJECT_FIXTURES, projectActionChangesView, projectAnchor, projectCheckSuggestions, projectContextActions, projectViewContext } from "./project-model";
 
@@ -22,6 +23,7 @@ export function createProjectStudioEnvironment(pageUrl: string): TutorialStudioE
     stages: [], getStage: (id) => id === stage.id ? stage : null,
     stageOfLaunch: () => stage.id, readPreferredStage: () => stage.id, writePreferredStage: () => {},
     launchForStage: (_id, current) => ({ ...current, path: stage.path, fixture: stage.defaultFixture, hash: { ...current.hash, tutorialAuthor: 1 } }),
+    domPolicy: PROJECT_DOM_POLICY,
     canSeek: (id) => id === stage.id, defaultSnapshotPaths: stage.snapshotPaths,
     createDraft: integration.createDraft, createDraftStore: createProjectDraftStore,
     resolvePath: (path) => path, studioPath: integration.paths.studio,

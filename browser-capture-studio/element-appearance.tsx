@@ -3,6 +3,9 @@
 import { useId, useState } from "react";
 import type { BrowserCaptureElementEdit, BrowserCaptureTarget } from "../browser-capture/types";
 import type { TutorialScreenshot } from "../core/screenshot";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Textarea } from "../ui/textarea";
 import { captureTargetLabel } from "./model";
 
 export interface AppearanceSelection {
@@ -74,8 +77,8 @@ function AppearanceFields({ selection, existing, readImage, onSave, onRemove }: 
     }
     onSave(fields);
   }}>
-    {originalText !== undefined && <div><label htmlFor={textId}>Element text</label><textarea id={textId} name="text" rows={2} maxLength={4000} defaultValue={originalText} /></div>}
-    {selection.tag === "img" && <label>Replacement image (PNG)<input type="file" accept="image/png" onChange={async (event) => {
+    {originalText !== undefined && <div className="tk-capture-field"><label htmlFor={textId}>Element text</label><Textarea size="sm" id={textId} name="text" rows={2} maxLength={4000} defaultValue={originalText} /></div>}
+    {selection.tag === "img" && <label className="tk-capture-field">Replacement image (PNG)<Input size="sm" type="file" className="h-auto" accept="image/png" onChange={async (event) => {
       const file = event.currentTarget.files?.[0];
       if (!file) return;
       setError(""); setLoading(true);
@@ -83,14 +86,14 @@ function AppearanceFields({ selection, existing, readImage, onSave, onRemove }: 
       catch (caught) { setError(caught instanceof Error ? caught.message : "This image could not be read."); }
       finally { setLoading(false); }
     }} /></label>}
-    {image && <div className="tk-capture-appearance-image"><img src={image.dataUrl} alt="" /><label>Image description<input key={image.alt} name="alt" required maxLength={500} defaultValue={image.alt} /></label>
-      <button type="button" className="tk-capture-button" onClick={() => { setImage(undefined); setError(""); }}>Clear image</button></div>}
+    {image && <div className="tk-capture-appearance-image"><img src={image.dataUrl} alt="" /><label className="tk-capture-field">Image description<Input size="sm" key={image.alt} name="alt" required maxLength={500} defaultValue={image.alt} /></label>
+      <Button size="sm" onClick={() => { setImage(undefined); setError(""); }}>Clear image</Button></div>}
     <div className="tk-capture-appearance-fields">
-      {colors.map(([name, label]) => <label key={name}>{label}<input name={name} pattern="#[0-9a-fA-F]{6}" placeholder="#000000" title="Use a six-digit hex color" defaultValue={existing?.[name]} /></label>)}
-      {sizes.map(([name, label, min]) => <label key={name}>{label}<input name={name} type="number" min={min} max={120} step="any" defaultValue={existing?.[name]} /></label>)}
+      {colors.map(([name, label]) => <label key={name} className="tk-capture-field">{label}<Input size="sm" name={name} pattern="#[0-9a-fA-F]{6}" placeholder="#000000" title="Use a six-digit hex color" defaultValue={existing?.[name]} /></label>)}
+      {sizes.map(([name, label, min]) => <label key={name} className="tk-capture-field">{label}<Input size="sm" name={name} type="number" min={min} max={120} step="any" defaultValue={existing?.[name]} /></label>)}
     </div>
-    {error && <p role="alert" className="tk-capture-help">{error}</p>}
-    <div className="tk-capture-inline-actions"><button className="tk-capture-button" disabled={loading}>Save element edit</button>
-      {onRemove && <button type="button" className="tk-capture-button" onClick={onRemove}>Remove edit</button>}</div>
+    {error && <p role="alert" className="tk-capture-error">{error}</p>}
+    <div className="tk-capture-inline-actions"><Button size="sm" variant="primary" type="submit" disabled={loading}>Save element edit</Button>
+      {onRemove && <Button size="sm" onClick={onRemove}>Remove edit</Button>}</div>
   </form>;
 }

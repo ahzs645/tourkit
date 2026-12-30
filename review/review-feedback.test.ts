@@ -2,6 +2,8 @@ import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 
 import { extractReviewBundleFromHtml, reviewFeedbackHtml, reviewHandoffUrl } from "./html";
+import { createReviewInboxStore } from "./inbox-store";
+import { createReviewStorage } from "./review-storage";
 import { isReviewFeedbackFile, readReviewFeedbackFile, reviewChecklistMarkdown, reviewFeedbackZip, reviewWebAnnotations, REVIEW_ANNOTATIONS_FILE } from "./files";
 import {
   addReviewItem,
@@ -129,14 +131,44 @@ describe("review subjects", () => {
     expect(reviewItemState(parsed.items[0], new Map([["intro", { id: "intro", label: "Welcome", type: "tutorial-step", options: ["Welcome", "Start here, then open the menu"] }]]))).toBe("changed");
   });
 
-  it("accepts a picture only when it is confirmed free of patient details", () => {
+  const picture = { id: "p1", name: "real.png", image: "data:image/jpeg;base64,AAAA", width: 2, height: 2 };
+  /** A saved bundle whose one picture carries exactly these confirmation fields. */
+  function savedWithPicture(confirmation: Record<string, unknown>) {
     const { bundle, firstId } = sample();
-    const picture = { id: "p1", name: "real.png", image: "data:image/jpeg;base64,AAAA", width: 2, height: 2 };
-    const withPicture = updateReviewItem(bundle, firstId, { attachments: [{ ...picture, noPatientData: true }] });
-    expect(parseReviewBundle(withPicture).items[0].attachments).toHaveLength(1);
-    const unconfirmed = JSON.parse(JSON.stringify(withPicture));
-    unconfirmed.items[0].attachments[0].noPatientData = false;
-    expect(() => parseReviewBundle(unconfirmed)).toThrow();
+    const saved = JSON.parse(JSON.stringify(updateReviewItem(bundle, firstId, { attachments: [{ ...picture, noSensitiveData: true }] })));
+    saved.items[0].attachments = [{ ...picture, ...confirmation }];
+    return saved;
+  }
+
+  it("accepts a picture only when it is confirmed free of sensitive information", () => {
+    expect(parseReviewBundle(savedWithPicture({ noSensitiveData: true })).items[0].attachments).toEqual([{ ...picture, noSensitiveData: true }]);
+    for (const refused of [
+      {}, { noSensitiveData: false }, { noPatientData: false }, { noSensitiveData: "true" }, { noPatientData: null },
+      { noSensitiveData: true, noPatientData: false }, { noSensitiveData: false, noPatientData: true },
+    ]) expect(() => parseReviewBundle(savedWithPicture(refused)), JSON.stringify(refused)).toThrow(/not a review feedback/);
+  });
+
+  it("reads pictures confirmed under the earlier field name from every file kind and from storage, and writes only the new name", async () => {
+    const legacy = savedWithPicture({ noPatientData: true });
+    const expected = [{ ...picture, noSensitiveData: true }];
+    const text = JSON.stringify(legacy);
+    const files = [
+      Object.assign(new Blob([text], { type: "application/json" }), { name: "old.json" }),
+      Object.assign(new Blob([reviewFeedbackHtml(legacy)], { type: "text/html" }), { name: "old.html" }),
+      Object.assign(await reviewFeedbackZip(legacy), { name: "old.zip" }),
+    ];
+    for (const file of files) expect((await readReviewFeedbackFile(file)).items[0].attachments, file.name).toEqual(expected);
+
+    const store = new Map([["review", text], ["tourkit-review:inbox:form", text]]);
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); } };
+    const stored = createReviewStorage({ storage }).readStoredReview("review")!;
+    expect(stored.items[0].attachments).toEqual(expected);
+    expect(createReviewInboxStore({ storage, kinds: ["form"] }).getSnapshot().bundles.form?.items[0].attachments).toEqual(expected);
+    // Merging an old returned file into it leaves one spelling, and so does what is written next.
+    const merged = mergeReviewBundles(stored, parseReviewBundle(legacy));
+    expect(merged.items[0].attachments).toEqual(expected);
+    expect(merged.version).toBe(1);
+    expect(reviewFeedbackHtml(merged)).not.toContain("noPatientData");
   });
 
   it("writes a checklist: one box per item by page, resolved ones ticked", () => {

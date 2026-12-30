@@ -22,8 +22,8 @@
 - Every public subpath now has one source entry of the same name, so a host that
   compiles the checkout imports `modules/tourkit/<subpath>` and nothing deeper.
   `session`, `capture` and `validation` gained root files for this. **Breaking:**
-  `recording/capture.ts` moved to `capture.ts` and `tooling/validate-lesson.ts` to `validation.ts`; package
-  imports and the command-line validator are unchanged.
+  `recording/capture.ts` moved to `capture.ts` and `tooling/validate-lesson.ts`
+  to `validation.ts`; package imports and the command-line validator are unchanged.
 - Added the `components` subpath: `TutorialHubNav`, `useTutorialHubView`,
   `TutorialCardMenu`, `TutorialBulkExport`, `TutorialSetupDetails` and the
   environment they read, for a lesson-library page that does not load Studio.
@@ -35,6 +35,106 @@
   `layoutDocumentPdf` (`export`).
 - The interactive export no longer loads the Document Kit guide writers (about
   440 KB) with the export dialog.
+
+### Tracks, DOM policy and review pictures no longer assume the first host
+
+- A manifest or draft `track` can be any identifier (`TutorialTrack` is a
+  string); it still defaults to `getting-started`, so every existing file stays
+  valid. **Breaking:** the default Studio environment offers only "Getting
+  started". List your own in `TutorialStudioEnvironment.tracks`. A lesson whose
+  track is not listed keeps it. Code that switched over the five old values
+  needs a fallback.
+- **Breaking:** `DEFAULT_TUTORIAL_DOM_POLICY` is now the neutral policy, and
+  `LEGACY_TUTORIAL_DOM_POLICY` is gone. A host that relied on the old default
+  defines it and passes it as `domPolicy` to `TutorialPlayer`,
+  `TutorialCaptureRun`, native capture and its own `findTutorialAnchor`,
+  `waitForTutorialAnchor` and `observeTutorialAnchor` calls:
+
+  ```ts
+  const HOST_DOM_POLICY: TutorialDomPolicy = {
+    ...NEUTRAL_TUTORIAL_DOM_POLICY,
+    floatingWindowSelector: ".pb-modal-layer > .pb-window",
+    stepExpectsDialog: (step) => (step.check?.all ?? []).some((clause) =>
+      clause.path === "surfaces" || clause.path.startsWith("surfaces.")),
+  };
+  ```
+
+- `TutorialStudioEnvironment.domPolicy` gives the same policy to Studio's stage
+  overlay, focus picker, step navigation and screenshots, and to pictures taken
+  for an export. These could not be given one before.
+- A review picture's confirmation is written as `noSensitiveData: true` instead
+  of `noPatientData: true`. Files and stored reviews with the old field are read
+  as before, and unconfirmed pictures are still refused. **Breaking:** code that
+  builds or reads a `ReviewAttachment` uses the new name, and a Tourkit from
+  before this change refuses new review files that contain pictures. Files
+  without pictures still open there.
+
+### Captured websites in the lesson library
+
+- `TutorialLibrary`, `TutorialLibraryProgress` and the section model list captured
+  websites beside application lessons. Build an entry with
+  `capturedLessonSummary(browserCaptureLesson(capture), details)`, and tell the
+  two apart in callbacks with `isCapturedLesson`. Sections of manifests or
+  summaries keep their types and behavior. `TutorialCardMenu` does not accept
+  captures and `tutorialLibraryExportGroups` leaves them out.
+- `BrowserCapturePlayer` accepts `mode`, `progressStore`, `onStepChange` and
+  `onComplete(mode)`. With a store it reopens an interrupted Practice run by step
+  ID, or at the question when a later step needs an answer typed earlier; answers
+  are never stored. Without one it stores nothing, as before.
+- `core` exports `TutorialLesson`, a read-only view of either format, with
+  `tutorialManifestLesson`; `browser-capture` exports `browserCaptureLesson`. The
+  revision and progress functions accept it as well as a manifest. Neither file
+  format changed.
+
+### One step card and one highlight in both players
+
+- Lessons on the live application and lessons on a captured website show the
+  same step card (`player/step-card.tsx`) and the same yellow ring
+  (`shared/highlight-ring.ts`). The screenshot marker and the live guide
+  (`guideCapturedLesson`) use that ring too, and it stops pulsing for people
+  who ask for reduced motion.
+- `BrowserCapturePlayer` and `ScreenshotWalkthroughPlayer` accept `labels`, the
+  same set the application player takes. The set gained `completeTitle` and
+  `practiceAgain`; code that builds a complete `TutorialPlayerLabels` object
+  must add them.
+- **Breaking:** the captured players' card has the application player's words
+  and names. The heading is "Practice · 1 of 4" instead of "Step 1 of 4". The
+  buttons are named "Previous tutorial step", "Next tutorial step", "Finish
+  tutorial" and "Pause tutorial" for assistive technology and tests ("Watch
+  demonstration" is unchanged), the retry button reads "Retry", and the last
+  card says "Nice work — you did it!".
+- **Breaking:** the `tk-capture-lesson-*` and `tk-capture-complete-icon`
+  classes are gone. Theme the card with `--tourkit-*` on `.tk-capture`; find it
+  with `.tourkit-step-card` and its position with
+  `data-testid="tutorial-card-heading"`.
+- A captured card is placed by the application player's placement code. It
+  tries a narrower width before it moves under the page.
+- The application player's card sets its own title weight and box sizing, so it
+  no longer changes with the host's CSS reset. Its step buttons are 44 px tall
+  on touch screens. Resume, recovery and completion buttons follow
+  `--tourkit-accent` instead of a fixed blue.
+- Tip colours default to the shared `--tourkit-*` variables. The
+  `--tourkit-tip-*` overrides work as before.
+
+### Capture Studio looks and works like Tutorial Studio
+
+- Capture Studio uses the shared buttons, fields, dialogs and menus, and takes
+  its colours from the `--tourkit-*` tokens, so it is blue instead of purple.
+  It has a dark mode: under a host's `.dark` ancestor, and following the system
+  setting in the standalone Studio, the Chrome extension's pages and the
+  WordPress editor page. The captured page keeps its recorded colours.
+- **Breaking:** the options under **More export options** are menu items, as in
+  Tutorial Studio. Host tests that find "Interactive HTML" and the guides by
+  role need `menuitem` instead of `button`.
+- **Breaking:** hosts must load `tourkit/styles.css` (or scan the source with
+  Tailwind) for Capture Studio's controls. The learner's player still needs only
+  its own rules, and `player-runtime.json` did not grow. The CSS variables
+  `--tk-ink`, `--tk-purple` and similar are gone; set `--tourkit-*`.
+- On a phone the header and toolbars take one row each, so the captured page
+  starts about a third higher.
+- Added `Select` to `ui`: a native select styled like `BuilderSelect`.
+- The lesson library, export, review and Studio panels use `brand-*` for their
+  accent in place of `sky-*`.
 
 ### Library lesson summaries
 

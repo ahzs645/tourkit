@@ -1,7 +1,9 @@
-import { tutorialLessonRevision, tutorialLessonStepIds } from "../core/lesson-revision";
-import { TutorialModeSchema, type TutorialManifest } from "../core/schema";
+import { tutorialLessonRevision, tutorialLessonStepIds, type TutorialProgressLesson, type TutorialProgressPosition } from "../core/lesson-revision";
+import { TutorialModeSchema } from "../core/schema";
 import { browserTutorialStorage, createTutorialStorageChannel, tutorialStorageKey, type TutorialStorageOptions } from "../shared/storage";
 import type { TutorialMode } from "./types";
+
+export { tutorialProgressPosition, type TutorialProgressLesson, type TutorialProgressPosition } from "../core/lesson-revision";
 
 /**
  * Mid-run progress persistence, the way multi-page onboarding flows keep their
@@ -17,17 +19,6 @@ import type { TutorialMode } from "./types";
  * that still exists, or to the start of the lesson. A learner is never put
  * on a different step that happens to share the old number.
  */
-export interface TutorialProgressPosition {
-  /** Stable ID of the step reached. */
-  stepId: string;
-  /** Revision of the lesson the position was saved against (`tutorialLessonRevision`). */
-  revision: string;
-  /** 0-based position of `stepId` in that revision. Display only; resuming uses the ID. */
-  stepIndex: number;
-  /** IDs of the steps before `stepId` in that revision, in lesson order: the fallback when `stepId` is removed. */
-  previousStepIds: string[];
-}
-
 export interface TutorialSavedProgress extends TutorialProgressPosition {
   /** Launch mode; saved progress from a different mode is ignored. */
   mode: TutorialMode;
@@ -60,9 +51,6 @@ export interface TutorialResumePoint {
   savedRevision?: string;
 }
 
-/** The lesson a position is resolved against: a manifest, or any object with its chapters and optional revision. */
-export type TutorialProgressLesson = Pick<TutorialManifest, "chapters"> & { revision?: string };
-
 export interface TutorialProgressStoreOptions extends TutorialStorageOptions {
   /**
    * Records written before positions carried a step ID hold only a step
@@ -77,20 +65,6 @@ export interface TutorialProgressStoreOptions extends TutorialStorageOptions {
 }
 
 const RECORD_VERSION = 2;
-
-/** The position of `stepIndex` in `lesson`, ready to save. */
-export function tutorialProgressPosition(lesson: TutorialProgressLesson, stepIndex: number): TutorialProgressPosition {
-  const stepIds = tutorialLessonStepIds(lesson);
-  if (!Number.isInteger(stepIndex) || stepIndex < 0 || stepIndex >= stepIds.length) {
-    throw new RangeError(`Step ${stepIndex} is not in this lesson.`);
-  }
-  return {
-    stepId: stepIds[stepIndex],
-    revision: tutorialLessonRevision(lesson),
-    stepIndex,
-    previousStepIds: stepIds.slice(0, stepIndex),
-  };
-}
 
 type StoredRecord =
   | { kind: "current"; record: TutorialSavedProgress }
@@ -183,7 +157,7 @@ export function createTutorialProgressStore(options: TutorialProgressStoreOption
    * used another mode or nothing past the first step can be resumed safely.
    */
   function read(tutorialId: string, mode: TutorialMode, lesson: TutorialProgressLesson): TutorialResumePoint | null {
-    if (!lesson || !Array.isArray(lesson.chapters)) return null;
+    if (!lesson || typeof lesson !== "object" || !Array.isArray("steps" in lesson ? lesson.steps : lesson.chapters)) return null;
     const record = stored(tutorialId);
     if (!record) return null;
     const recordMode = record.kind === "current" ? record.record.mode : record.mode;

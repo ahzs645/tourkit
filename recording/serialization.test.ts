@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { applyCaptureToDraft, createTutorialRecordingDraft, insertDraftStep } from "./draft";
+import {
+  applyCaptureToDraft,
+  createTutorialRecordingDraft,
+  insertDraftStep,
+  normalizeTutorialRecordingDraft,
+  tutorialManifestToRecordingDraft,
+  tutorialRecordingDraftToManifest,
+} from "./draft";
 import {
   deserializeTutorialRecordingDraft,
   serializeTutorialRecordingDraft
@@ -20,6 +27,22 @@ describe("tutorial recording serialization", () => {
     const legacyText = await serializeTutorialRecordingDraft(draft);
     expect(JSON.parse(legacyText).steps[0]).not.toHaveProperty("completion");
     expect((await deserializeTutorialRecordingDraft(legacyText)).steps[0]).not.toHaveProperty("completion");
+  });
+
+  it("reads drafts with a listed, unknown or missing track and keeps it through the manifest", async () => {
+    const draft = insertDraftStep(createTutorialRecordingDraft(), null);
+    Object.assign(draft.steps[0], { title: "Read", instruction: "Read this.", completion: "continue" });
+    const saved = JSON.parse(await serializeTutorialRecordingDraft(draft));
+    for (const track of ["clinical-data", "delivery", "observatory"]) {
+      const imported = await deserializeTutorialRecordingDraft(JSON.stringify({ ...saved, track }));
+      expect(imported.track).toBe(track);
+      expect(normalizeTutorialRecordingDraft(structuredClone(imported)).track).toBe(track);
+      const manifest = tutorialRecordingDraftToManifest(imported);
+      expect(manifest.track).toBe(track);
+      expect(tutorialManifestToRecordingDraft(manifest).track).toBe(track);
+    }
+    const { track: _track, ...older } = saved;
+    expect((await deserializeTutorialRecordingDraft(JSON.stringify(older))).track).toBe("getting-started");
   });
 
   it("round trips a portable draft with narration audio", async () => {
