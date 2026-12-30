@@ -81,6 +81,9 @@ export interface TutorialPlayerLabels {
   anchorOutOfView: string;
   bringIntoView: string;
   watchPacing: string;
+  /** Beside the seconds a step stays up in Watch. */
+  readingTime: string;
+  readingTimePaused: string;
   watchPreparing: string;
   errorTitle: string;
   errorAnchorHelp: string;
@@ -93,6 +96,12 @@ export interface TutorialPlayerLabels {
   completeTitle: string;
   /** Starts a finished captured lesson over. */
   practiceAgain: string;
+  /** On a question of a captured lesson, in place of the instruction its page shows. */
+  chooseAnswer: string;
+  /** Points out the control on a step that gives no hint. */
+  showMe: string;
+  /** Score on the finished card, for example "{correct} of {total} right on the first try". */
+  score: string;
 }
 
 export const DEFAULT_TUTORIAL_PLAYER_LABELS: TutorialPlayerLabels = {
@@ -112,6 +121,8 @@ export const DEFAULT_TUTORIAL_PLAYER_LABELS: TutorialPlayerLabels = {
   anchorOutOfView: "The highlighted control is out of view. Scroll to it, or select Bring it into view.",
   bringIntoView: "Bring it into view",
   watchPacing: "Read at your pace — this continues automatically, or select Next when you are ready.",
+  readingTime: "Time to read",
+  readingTimePaused: "Auto-advance paused",
   watchPreparing: "Preparing this step…",
   errorTitle: "Tutorial paused",
   errorAnchorHelp: "Head back to where you were working and it continues by itself — or skip this step. Your progress is kept.",
@@ -122,6 +133,9 @@ export const DEFAULT_TUTORIAL_PLAYER_LABELS: TutorialPlayerLabels = {
   stopTutorial: "Stop tutorial",
   completeTitle: "Nice work — you did it!",
   practiceAgain: "Practice again",
+  chooseAnswer: "Choose an answer on the page.",
+  showMe: "Show me",
+  score: "{correct} of {total} right on the first try",
 };
 
 /** Fills `{name}` placeholders in a label. */

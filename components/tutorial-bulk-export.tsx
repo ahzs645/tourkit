@@ -115,7 +115,7 @@ export function TutorialBulkExport({ area, groups }: { area: string; groups: rea
 
   return <div className="grid gap-8 md:grid-cols-[22rem_minmax(0,1fr)]">
     <aside className="md:sticky md:top-6 md:self-start">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="rounded-2xl border border-tk-line-soft bg-tk-bg p-5 shadow-xs">
         <h2 className="text-base font-semibold">Format and options</h2>
         <div className="mt-4">
           <TutorialExportSettings format={format} options={options} disabled={busy} onOptionsChange={updateOptions}
@@ -138,9 +138,9 @@ export function TutorialBulkExport({ area, groups }: { area: string; groups: rea
         <Button size="sm" disabled={busy || !selected.size} onClick={() => setSelected(new Set())}>Clear</Button>
       </div>
 
-      <div className="sticky top-0 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          {chosen.length ? <><strong className="text-slate-900 dark:text-white">{chosen.length}</strong> selected · {chosen.length === 1 ? `one ${entry.extension} file` : `a ZIP of ${entry.label} files`}</> : "Select the tutorials to export."}
+      <div className="sticky top-0 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tk-line-soft bg-tk-bg/95 px-4 py-3 backdrop-blur">
+        <p className="text-sm text-tk-ink-2">
+          {chosen.length ? <><strong className="text-tk-ink">{chosen.length}</strong> selected · {chosen.length === 1 ? `one ${entry.extension} file` : `a ZIP of ${entry.label} files`}</> : "Select the tutorials to export."}
         </p>
         <div className="flex gap-2">
           {busy ? <Button size="sm" onClick={() => controller.current?.abort()}>Cancel</Button> : null}
@@ -148,14 +148,14 @@ export function TutorialBulkExport({ area, groups }: { area: string; groups: rea
             Export {chosen.length || ""} {chosen.length === 1 ? "tutorial" : "tutorials"}
           </Button>
         </div>
-        {message ? <p role="status" className="w-full text-sm text-slate-600 dark:text-slate-300">{message}</p> : null}
-        {failures.length ? <div role="alert" className="w-full text-sm text-red-700 dark:text-red-300">
+        {message ? <p role="status" className="w-full text-sm text-tk-ink-2">{message}</p> : null}
+        {failures.length ? <div role="alert" className="w-full text-sm text-tk-danger">
           <p>{failures.length} tutorial{failures.length === 1 ? " was" : "s were"} skipped:</p>
           <ul className="mt-1 list-disc pl-5">{failures.map((failure) => <li key={failure.title}>{failure.title}: {failure.error}</li>)}</ul>
         </div> : null}
       </div>
 
-      {shown.length === 0 ? <p className="mt-6 text-sm text-slate-500">No tutorials match.</p> : null}
+      {shown.length === 0 ? <p className="mt-6 text-sm text-tk-ink-3">No tutorials match.</p> : null}
       {shown.map((group) => {
         const ids = group.shown.map((tutorial) => tutorial.id);
         const count = ids.filter((id) => selected.has(id)).length;
@@ -166,14 +166,14 @@ export function TutorialBulkExport({ area, groups }: { area: string; groups: rea
                 onChange={(event) => toggle(ids, event.target.checked)} aria-label={`Select every tutorial in ${group.title}`} />
               {group.title}
             </label>
-            <span className="text-xs text-slate-500">{count ? `${count} of ${ids.length}` : ids.length}</span>
+            <span className="text-xs text-tk-ink-3">{count ? `${count} of ${ids.length}` : ids.length}</span>
           </legend>
-          <ul className="mt-2 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+          <ul className="mt-2 divide-y divide-tk-line-soft overflow-hidden rounded-xl border border-tk-line-soft bg-tk-bg">
             {group.shown.map((tutorial) => <li key={tutorial.id}>
-              <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60">
+              <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-tk-fill">
                 <Checkbox checked={selected.has(tutorial.id)} disabled={busy} onChange={(event) => toggle([tutorial.id], event.target.checked)} />
                 <span className="min-w-0 flex-1 truncate text-sm">{tutorial.title}</span>
-                <span className="shrink-0 text-xs text-slate-500">{stepCount(tutorial)} steps</span>
+                <span className="shrink-0 text-xs text-tk-ink-3">{stepCount(tutorial)} steps</span>
               </label>
             </li>)}
           </ul>

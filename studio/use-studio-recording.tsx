@@ -15,6 +15,7 @@ import {
   buildTutorialAiEditingPrompt,
   clearDraftRecording,
   deserializeTutorialRecordingDraft,
+  insertDraftOutline,
   insertDraftStep,
   normalizeTutorialRecordingDraft,
   serializeTutorialRecordingDraft,
@@ -26,6 +27,7 @@ import {
   type TutorialRecordingDraft,
   type TutorialRecordingPlacement,
 } from "../recording";
+import type { OutlineStep } from "../shared/outline";
 import { clearStageOverlay, syncStageOverlay } from "./stage-overlay";
 import type { AnchorRect } from "./step-rail";
 import { createBlankStudioDraft, STUDIO_VERSION_PREFIX, studioHref } from "./studio-drafts";
@@ -213,7 +215,7 @@ export function useStudioRecording(authoringModel: ReturnType<typeof useStudioDr
       clearHover();
       hovered = next;
       if (hovered) {
-        hovered.style.outline = "2px solid #0284c7";
+        hovered.style.outline = "2px solid var(--tourkit-accent, #2563eb)";
         hovered.style.outlineOffset = "2px";
       }
     };
@@ -388,12 +390,12 @@ export function useStudioRecording(authoringModel: ReturnType<typeof useStudioDr
     };
   }, [draft.steps, draft.card.pointer, selectedStep?.id, overlay, preview, stageFrameKey, domPolicy, iframeRef, liveViewRef]);
 
-  const insertAndFocus = (afterStepId: string | null) => {
+  const insertAndFocus = (afterStepId: string | null, outline?: readonly OutlineStep[]) => {
     // Create the id once in the event handler. React may evaluate an updater
     // more than once; generating ids and scheduling focus there can select a
     // discarded step, leaving the panel on its first step.
     const current = latestDraftRef.current;
-    const next = insertDraftStep(current, afterStepId);
+    const next = outline ? insertDraftOutline(current, outline, afterStepId) : insertDraftStep(current, afterStepId);
     const known = new Set(current.steps.map((step) => step.id));
     const added = next.steps.find((step) => !known.has(step.id));
     setDraft(next);

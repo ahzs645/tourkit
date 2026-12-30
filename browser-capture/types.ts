@@ -1,5 +1,6 @@
 import type { TutorialResponseFixture, TutorialSimulatedCollection } from "../simulation";
 import type { TutorialScreenshot } from "../core/screenshot";
+import type { TutorialTranslation } from "../core/translation";
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
@@ -62,6 +63,34 @@ export interface BrowserCaptureScreenshotGuide {
   focus?: BrowserCaptureImagePoint;
 }
 
+/**
+ * A step written in Studio instead of recorded. Its screen is drawn from the
+ * step's title, instruction and answers; the answers' routes are the step's
+ * own target and links, as on a recorded screen.
+ */
+export interface BrowserCaptureScene {
+  /** `feedback` follows a wrong answer, so it is never simply the next step. */
+  kind: "reading" | "question" | "feedback";
+  /** In the order shown. The step's target is the right one. */
+  answers?: { nodeId: number; label: string }[];
+  accent?: string;
+}
+
+/** Part of a video, played before the learner takes the step. */
+export interface BrowserCaptureClip { mediaId: string; startMs: number; endMs: number }
+
+export interface BrowserCaptureMedia {
+  id: string;
+  /** The author's file name. */
+  name: string;
+  mime: "video/mp4" | "video/webm";
+  dataUrl: string;
+  durationMs: number;
+  width: number;
+  height: number;
+  captions?: { startMs: number; endMs: number; text: string }[];
+}
+
 export interface BrowserCaptureStep {
   id: string;
   title: string;
@@ -91,6 +120,10 @@ export interface BrowserCaptureStep {
   bindings?: CaptureBinding[];
   links?: CaptureLink[];
   rules?: import("./reconstruction/rules").PracticeRule[];
+  scene?: BrowserCaptureScene;
+  clip?: BrowserCaptureClip;
+  /** Practice gives no hint here and counts whether the first try was right. */
+  scored?: boolean;
 }
 
 export interface BrowserCaptureAsset {
@@ -141,6 +174,9 @@ export interface BrowserCapturePackage {
   version: 1;
   id: string;
   title: string;
+  /** BCP 47 tag of the language the lesson is written in; English when omitted. */
+  language?: string;
+  translations?: TutorialTranslation[];
   createdAt: string;
   updatedAt: string;
   engine: { name: "rrweb"; version: string };
@@ -156,7 +192,10 @@ export interface BrowserCapturePackage {
   pages?: BrowserCapturePage[];
   events: BrowserCaptureEvent[];
   steps: BrowserCaptureStep[];
+  /** Learners can save their results as a file when they finish. */
+  resultsFile?: boolean;
   assets?: BrowserCaptureAsset[];
+  media?: BrowserCaptureMedia[];
   elementEdits?: BrowserCaptureElementEdit[];
   textEdits?: BrowserCaptureTextEdit[];
   warnings: BrowserCaptureWarning[];

@@ -1,0 +1,78 @@
+/* The Studio's path map. Apart from capture-studio.css, which exported lessons carry. */
+.tk-capture-path-map{flex:1;min-height:200px;display:flex;flex-direction:column}
+.tk-capture-path-check{max-height:40%;overflow:auto;padding:9px 16px;font-size:12px;color:var(--tourkit-success);background:var(--tourkit-success-soft)}
+.tk-capture-path-check>span{display:flex;align-items:center;gap:6px}
+.tk-capture-path-check>.tk-capture-path-count{float:right;margin-left:12px;color:var(--tourkit-ink-2)}
+.tk-capture-path-check.has-issues{color:var(--tourkit-danger);background:var(--tourkit-danger-soft)}
+.tk-capture-path-check ul{list-style:none;margin:4px 0 0;padding:0}
+.tk-capture-path-check li button{padding:2px 0;text-align:left;text-decoration:underline;text-underline-offset:2px;color:inherit}
+.tk-capture-path-canvas{position:relative;flex:1;min-height:0}
+/* React Flow follows the operating system unless its colours are set. */
+.tk-capture-path-canvas .react-flow{color-scheme:inherit;--xy-background-color:transparent;--xy-edge-stroke:var(--tourkit-ink-3);--xy-edge-stroke-width:1.5;--xy-connectionline-stroke:var(--tourkit-accent);--xy-connectionline-stroke-width:2;--xy-attribution-background-color:transparent;--xy-background-pattern-color:var(--tourkit-line-soft);--xy-minimap-background-color:var(--tourkit-bg);--xy-minimap-mask-background-color:color-mix(in srgb,var(--tourkit-track) 60%,transparent);--xy-minimap-node-background-color:var(--tourkit-ink-3)}
+.tk-capture-path-canvas marker path{fill:var(--tourkit-ink-3)}
+.tk-capture-path-canvas marker path.is-active{fill:var(--tourkit-accent)}
+.tk-capture-path-canvas marker path.is-back{fill:var(--tourkit-warning)}
+.tk-capture-path-canvas .react-flow__edge.is-side path{stroke-dasharray:5 4}
+.tk-capture-path-canvas .react-flow__edge.is-entering{--xy-edge-stroke:var(--tourkit-accent)}
+.tk-capture-path-canvas .react-flow__edge.is-selected{--xy-edge-stroke:var(--tourkit-accent);--xy-edge-stroke-width:2.5}
+.tk-capture-path-canvas .react-flow__edge.is-loop{--xy-edge-stroke:var(--tourkit-warning)}
+.tk-capture-path-canvas .react-flow__edge.is-loop path{stroke-dasharray:4 4}
+.tk-capture-path-canvas .react-flow__controls{border:1px solid var(--tourkit-line);border-radius:8px;overflow:hidden}
+.tk-capture-path-canvas .react-flow__controls-button{color:var(--tourkit-ink-2);background:var(--tourkit-bg)}
+.tk-capture-path-canvas .react-flow__controls-button:hover{background:var(--tourkit-bg-2)}
+.tk-capture-path-canvas .react-flow__minimap{border:1px solid var(--tourkit-line);border-radius:8px;overflow:hidden}
+.tk-capture-path-canvas .react-flow__minimap-node.is-recorded{fill:color-mix(in srgb,var(--tourkit-accent) 55%,var(--tourkit-bg))}
+.tk-capture-path-canvas .react-flow__minimap-node.is-question{fill:var(--tourkit-question)}
+.tk-capture-path-canvas .react-flow__minimap-node.is-feedback{fill:color-mix(in srgb,var(--tourkit-warning) 55%,var(--tourkit-bg))}
+.tk-capture-path-canvas .react-flow__minimap-node.is-selected{fill:var(--tourkit-accent)}
+.tk-capture-path-canvas .react-flow__minimap-node.has-issue{fill:var(--tourkit-danger)}
+.tk-capture-path-canvas .react-flow__attribution a{color:var(--tourkit-ink-3)}
+/* Above the lines, which a selected step brings forward. */
+.tk-capture-path-canvas .react-flow__edgelabel-renderer{z-index:2}
+.tk-capture-path-on-line{position:absolute;display:flex;align-items:center;gap:4px;pointer-events:none}
+.tk-capture-path-label{display:flex;align-items:center;gap:3px;max-width:150px;padding:1px 8px;border:1px solid var(--tourkit-line);border-radius:99px;font-size:11px;font-weight:600;line-height:1.5;white-space:nowrap;color:var(--tourkit-ink-2);background:var(--tourkit-bg);pointer-events:none}
+.tk-capture-path-label b{padding-left:4px;font-weight:700;font-variant-numeric:tabular-nums}
+.tk-capture-path-label>span{overflow:hidden;text-overflow:ellipsis}
+.tk-capture-path-label.is-right{color:var(--tourkit-success);border-color:currentcolor;background:var(--tourkit-success-soft)}
+.tk-capture-path-label.is-back{color:var(--tourkit-warning);border-color:currentcolor;background:var(--tourkit-warning-soft)}
+.tk-capture-path-step{display:flex;flex-direction:column;gap:3px;width:100%;height:100%;padding:8px 11px;text-align:left;color:var(--tourkit-ink);background:var(--tourkit-bg);border:1px solid var(--tourkit-line);border-radius:9px}
+.tk-capture-path-step:hover{border-color:var(--tourkit-ink-3)}
+/* Red is only for what is wrong. Amber is feedback and the way back from it. */
+.tk-capture-path-step.has-issue{border-color:var(--tourkit-danger)}
+.tk-capture-path-step.is-disabled{opacity:.6;border-style:dashed}
+.tk-capture-path-step.is-selected{border-color:var(--tourkit-accent);box-shadow:0 0 0 1px var(--tourkit-accent)}
+.tk-capture-path-step:focus-visible,.tk-capture-path-check button:focus-visible{outline:2px solid var(--tourkit-accent);outline-offset:2px}
+.tk-capture-path-step strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:13px;line-height:1.35;font-weight:600;overflow:hidden;overflow-wrap:anywhere}
+.tk-capture-path-top,.tk-capture-path-ends{display:flex;align-items:center;gap:6px;font-size:11px;line-height:1.4;color:var(--tourkit-ink-3);white-space:nowrap}
+.tk-capture-path-top>svg{color:var(--tourkit-danger)}
+.tk-capture-path-number{display:flex;gap:6px;margin-left:auto;font-variant-numeric:tabular-nums}
+.tk-capture-path-number em{font-style:normal;font-weight:600;color:var(--tourkit-ink-2)}
+/* The colour repeats what the icon and word say. */
+.tk-capture-path-kind{display:flex;align-items:center;gap:4px;padding:1px 6px;border-radius:5px;font-weight:600;color:var(--tourkit-ink-2);background:var(--tourkit-track)}
+.tk-capture-path-kind.is-recorded{color:var(--tourkit-accent);background:var(--tourkit-accent-soft)}
+.tk-capture-path-kind.is-question{color:var(--tourkit-question);background:var(--tourkit-question-soft)}
+.tk-capture-path-kind.is-feedback{color:var(--tourkit-warning);background:var(--tourkit-warning-soft)}
+.tk-capture-path-ends{gap:9px;overflow:hidden;margin-top:auto}
+.tk-capture-path-ends>span{display:flex;align-items:center;gap:4px;font-weight:600}
+.tk-capture-path-ends .is-back{color:var(--tourkit-warning)}
+.tk-capture-path-ends .is-finish{color:var(--tourkit-success)}
+.tk-capture-path-ends .is-seen{gap:8px;margin-left:auto;flex-shrink:0;color:var(--tourkit-ink-2);font-variant-numeric:tabular-nums}
+.tk-capture-path-ends .is-seen>span{display:flex;align-items:center;gap:3px}
+.tk-capture-path-add,.tk-capture-path-play{display:grid;place-items:center;flex:none;padding:0;border:1px solid var(--tourkit-line);border-radius:50%;color:var(--tourkit-ink-3);background:var(--tourkit-bg);pointer-events:all;cursor:pointer}
+.tk-capture-path-add{position:relative;width:16px;height:16px}
+/* The small button is easier to hit than it looks. */
+.tk-capture-path-add::after{content:"";position:absolute;inset:-5px;border-radius:50%}
+.tk-capture-path-play{position:absolute;top:-10px;right:-10px;width:22px;height:22px;opacity:0}
+.react-flow__node:is(:hover,:focus-within) .tk-capture-path-play,.is-selected~.tk-capture-path-play{opacity:1}
+.tk-capture-path-canvas :is(.tk-capture-path-add,.tk-capture-path-play):is(:hover,:focus-visible){color:var(--tourkit-accent-ink);border-color:var(--tourkit-accent);background:var(--tourkit-accent);outline:none;box-shadow:0 0 0 2px var(--tourkit-accent-soft)}
+.is-connecting :is(.tk-capture-path-add,.tk-capture-path-play){pointer-events:none}
+.tk-capture-path-results{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;padding:3px 8px 3px 16px;font-size:12px;color:var(--tourkit-ink-2);border-bottom:1px solid var(--tourkit-line-soft)}
+.tk-capture-path-results>button:not(:last-child){max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-underline-offset:2px;color:inherit}
+.tk-capture-path-results>:last-child{margin-left:auto}
+/* A step takes a line anywhere on it, but only while one is being drawn. */
+.tk-capture-path-in{inset:0;width:100%;height:100%;transform:none;border:0;border-radius:9px;background:none;pointer-events:none}
+.is-connecting .tk-capture-path-in{z-index:1;pointer-events:all}
+.tk-capture-path-in.connectingto.valid{box-shadow:0 0 0 2px var(--tourkit-accent);background:color-mix(in srgb,var(--tourkit-accent) 12%,transparent)}
+.tk-capture-path-out{width:16px;height:16px;border-radius:50%;background:var(--tourkit-bg);border:2px solid var(--tourkit-ink-3);cursor:grab}
+.tk-capture-path-out:is(:hover,.connectingfrom){border-color:var(--tourkit-accent);background:var(--tourkit-accent)}
+.tk-capture-path-note{font-size:12px;color:var(--tourkit-ink-2)}

@@ -447,7 +447,7 @@ export function TutorialOverlay(props: TutorialOverlayProps) {
           </p>
         ) : null}
         {!suspended && mode === "autoplay" && autoplayDurationMs && autoplayProgressActive ? (
-          <StepReadingTime durationMs={autoplayDurationMs} paused={playbackPaused} />
+          <StepReadingTime durationMs={autoplayDurationMs} paused={playbackPaused} labels={labels} />
         ) : null}
     </>
   );

@@ -177,10 +177,10 @@ function optionClass(active: boolean, selected: boolean, disabled?: boolean) {
   return clsx(
     "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition",
     disabled
-      ? "cursor-not-allowed text-slate-400 dark:text-slate-600"
-      : "cursor-pointer text-slate-700 dark:text-slate-200",
-    active && !disabled && "bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-100",
-    selected && !active && "bg-slate-50 font-semibold dark:bg-slate-800",
+      ? "cursor-not-allowed text-tk-ink-3"
+      : "cursor-pointer text-tk-ink-2",
+    active && !disabled && "bg-tk-accent-soft text-tk-accent",
+    selected && !active && "bg-tk-bg-2 font-semibold",
   );
 }
 
@@ -218,16 +218,16 @@ function PickerModal({
         onKeyDown={onKeyDown}
         className={`${PANEL_SURFACE} flex max-h-[78vh] w-full flex-col overflow-hidden shadow-xl`}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+        <div className="flex items-center justify-between gap-3 border-b border-tk-line-soft px-4 py-3">
           <h3
             id={titleId}
-            className="text-sm font-semibold text-slate-900 dark:text-slate-100"
+            className="text-sm font-semibold text-tk-ink"
           >
             {title}
           </h3>
           <button
             type="button"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-tk-ink-3 hover:bg-tk-fill hover:text-tk-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-tk-accent"
             aria-label="Close picker"
             onClick={onClose}
           >
@@ -368,11 +368,11 @@ export function BuilderSelect({
       >
         <span className="flex min-w-0 items-center gap-2 pr-6">
           {selectedOption?.icon ? <span className="shrink-0">{selectedOption.icon}</span> : null}
-          <span className={clsx("truncate", !selectedOption && "text-slate-400")}>
+          <span className={clsx("truncate", !selectedOption && "text-tk-ink-3")}>
             {selectedOption?.triggerLabel ?? selectedOption?.label ?? placeholder}
           </span>
         </span>
-        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-tk-ink-3">
           <Chevron />
         </span>
       </button>
@@ -404,13 +404,13 @@ export function BuilderSelect({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{option.menuLabel ?? option.label}</span>
                     {option.description ? (
-                      <span className="block truncate text-xs font-normal text-slate-500 dark:text-slate-400">
+                      <span className="block truncate text-xs font-normal text-tk-ink-3">
                         {option.description}
                       </span>
                     ) : null}
                   </span>
                   {selected && showSelectedIndicator ? (
-                    <Check className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden="true" />
+                    <Check className="h-4 w-4 shrink-0 text-tk-accent" aria-hidden="true" />
                   ) : null}
                 </button>
               );
@@ -453,13 +453,13 @@ export function BuilderSelect({
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{option.label}</span>
                         {option.description ? (
-                          <span className="block truncate text-xs font-normal text-slate-500 dark:text-slate-400">
+                          <span className="block truncate text-xs font-normal text-tk-ink-3">
                             {option.description}
                           </span>
                         ) : null}
                       </span>
                       {selected && showSelectedIndicator ? (
-                        <Check className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden="true" />
+                        <Check className="h-4 w-4 shrink-0 text-tk-accent" aria-hidden="true" />
                       ) : null}
                     </button>
                   );
@@ -634,7 +634,7 @@ export function BuilderCombobox({
         placeholder={placeholder}
         className={cn(controlBaseClass, controlSizeClass, controlClassName, "pr-9")}
       />
-      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">
+      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-tk-ink-3">
         <Chevron />
       </span>
       {open && listboxVariant === "modal" ? (
@@ -645,7 +645,7 @@ export function BuilderCombobox({
           portalRef={portalRef}
           initialFocusRef={searchInputRef}
         >
-          <div className="border-b border-slate-100 p-3 dark:border-slate-800">
+          <div className="border-b border-tk-line-soft p-3">
             <input
               ref={searchInputRef}
               value={query}
@@ -682,19 +682,19 @@ export function BuilderCombobox({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{option.label}</span>
                       {option.description ? (
-                        <span className="block truncate text-xs font-normal text-slate-500 dark:text-slate-400">
+                        <span className="block truncate text-xs font-normal text-tk-ink-3">
                           {option.description}
                         </span>
                       ) : null}
                     </span>
                     {selected ? (
-                      <Check className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden="true" />
+                      <Check className="h-4 w-4 shrink-0 text-tk-accent" aria-hidden="true" />
                     ) : null}
                   </button>
                 );
               })
             ) : (
-              <div className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400">
+              <div className="px-3 py-2 text-sm text-tk-ink-3">
                 No matches
               </div>
             )}
@@ -738,19 +738,19 @@ export function BuilderCombobox({
                         <span className="min-w-0 flex-1">
                         <span className="block truncate">{option.menuLabel ?? option.label}</span>
                           {option.description ? (
-                            <span className="block truncate text-xs font-normal text-slate-500 dark:text-slate-400">
+                            <span className="block truncate text-xs font-normal text-tk-ink-3">
                               {option.description}
                             </span>
                           ) : null}
                         </span>
                         {selected ? (
-                          <Check className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden="true" />
+                          <Check className="h-4 w-4 shrink-0 text-tk-accent" aria-hidden="true" />
                         ) : null}
                       </button>
                     );
                   })
                 ) : (
-                  <div className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400">
+                  <div className="px-3 py-2 text-sm text-tk-ink-3">
                     No matches
                   </div>
                 )}

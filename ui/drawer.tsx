@@ -50,10 +50,10 @@ export function Drawer({
       initialFocusRef={initialFocusRef}
       backdropClassName={backdropClassName}
       panelClassName={clsx(
-        "flex h-full max-w-md flex-col bg-white shadow-2xl dark:bg-slate-950",
+        "flex h-full max-w-md flex-col bg-tk-bg shadow-2xl",
         side === "right"
-          ? "border-l border-slate-200 dark:border-slate-700"
-          : "border-r border-slate-200 dark:border-slate-700",
+          ? "border-l border-tk-line-soft"
+          : "border-r border-tk-line-soft",
         className
       )}
     >

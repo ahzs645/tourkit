@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { publishedScreenshot, TutorialScreenshotSchema } from "../core/screenshot";
+import { captureLanguages, capturePlayerStrings, translateBrowserCapture } from "./translation";
 import { DEFAULT_BROWSER_CAPTURE_LIMITS, type BrowserCaptureHotspot, type BrowserCaptureImagePoint, type BrowserCapturePackage, type BrowserCaptureStep } from "./types";
 
 export const browserCaptureImagePointSchema = z.strictObject({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
@@ -16,6 +17,9 @@ const screenshotView = {
 const screenshotWalkthroughSchema = z.strictObject({
   version: z.literal(1),
   title: z.string().min(1).max(300),
+  /** BCP 47 tag, with the player's own words in that language. */
+  language: z.string().max(40).optional(),
+  words: z.record(z.string(), z.string()).optional(),
   frames: z.record(z.string(), TutorialScreenshotSchema.transform(publishedScreenshot)),
   steps: z.array(z.strictObject({
     id: stepId.optional(), title: z.string().min(1).max(300), instruction: z.string().max(20_000),
@@ -46,8 +50,10 @@ export function screenshotFrameForStep(capture: BrowserCapturePackage, step: Bro
   return preceding;
 }
 
-/** The screenshot edition contains the published pixels and learner copy only. */
-export function createScreenshotWalkthrough(capture: BrowserCapturePackage): ScreenshotWalkthrough {
+/** The screenshot edition contains the published pixels and learner copy only, in one language. */
+export function createScreenshotWalkthrough(source: BrowserCapturePackage, language = captureLanguages(source)[0]!): ScreenshotWalkthrough {
+  const capture = translateBrowserCapture(source, language);
+  const words = capturePlayerStrings(source, language);
   const frames: ScreenshotWalkthrough["frames"] = Object.create(null);
   const published = capture.steps.filter((step) => !step.disabled);
   const publishedIds = new Set(published.map((step) => step.id));
@@ -62,5 +68,5 @@ export function createScreenshotWalkthrough(capture: BrowserCapturePackage): Scr
     return { ...copy, frameId: frame.id, hotspot: guide.hotspot, hotspots: publishedHotspots, zoom: guide.zoom, focus: guide.focus };
   });
   if (!Object.keys(frames).length) throw new Error("Attach a screenshot to at least one published step before exporting screenshot HTML.");
-  return { version: 1, title: capture.title, steps, frames };
+  return { version: 1, title: capture.title, ...(capture.language ? { language: capture.language } : {}), ...(words ? { words } : {}), steps, frames };
 }

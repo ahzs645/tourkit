@@ -90,17 +90,17 @@ export function ReviewLoadedDialog({
     <Modal open onClose={onClose} size="sm">
       <Modal.Header title="Review opened" description={`${incoming.form.name}: ${count} item${count === 1 ? "" : "s"} over ${incoming.rounds.length} round${incoming.rounds.length === 1 ? "" : "s"}.`} />
       <Modal.Body className="space-y-2 text-sm">
-        <ul className="space-y-1 text-slate-600 dark:text-slate-300">
+        <ul className="space-y-1 text-tk-ink-2">
           {incoming.rounds.map((round) => (
             <li key={round.number}>Round {round.number}: {personLabel(round.reviewer)}{round.closedAt ? " (closed)" : ""}</li>
           ))}
         </ul>
         {loaded.mismatch ? (
-          <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1.5 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+          <p role="alert" className="rounded-lg border border-tk-warning/40 bg-tk-warning-soft px-2 py-1.5 text-tk-warning">
             This feedback was given on “{incoming.form.name}”. Comments on parts absent from this view are listed but not pinned.
           </p>
         ) : null}
-        {canMerge ? <p className="text-slate-600 dark:text-slate-300">It will be merged with the feedback already in this browser.</p> : null}
+        {canMerge ? <p className="text-tk-ink-2">It will be merged with the feedback already in this browser.</p> : null}
       </Modal.Body>
       <Modal.Footer className="justify-between">
         <Button variant="secondary" onClick={continueRound}>Add to round {last.number}</Button>

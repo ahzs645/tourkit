@@ -10,3 +10,4 @@ export * from "./visual-recorder";
 
 
 export * from "./content-blocks";
+export { createTutorialStepSetStore, type TutorialStepSet, type TutorialStepSetStore } from "../shared/step-sets";

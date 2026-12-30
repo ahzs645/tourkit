@@ -2,6 +2,98 @@
 
 ## Unreleased
 
+### Written, branching and scored lessons
+
+- Capture Studio can start a lesson from text. **Write a lesson** turns a pasted
+  procedure into steps, and **Add step** puts text steps and questions into a
+  recording. Tutorial Studio has **Add steps from text** under More.
+- **Path map** shows where every step leads. Drag from a step to connect it, and
+  see any step that cannot be reached or cannot finish. It edits the same
+  outcomes and links as before, so existing lessons open in it unchanged. Paths
+  that meet again are drawn as one, and only real loops say "Back to". Arrow keys
+  move along the map, and long lessons have an overview and can be fitted to the
+  window. Colours tell questions, feedback, recorded steps and text apart, lines
+  back to an earlier step are always drawn, and the map counts its steps,
+  questions and finishes. The map uses React Flow and dagre, which load when it is first opened.
+  **An app that compiles Tourkit from source and shows Capture Studio needs
+  `@xyflow/react` and `@dagrejs/dagre`**; the versions are in `package.json`.
+- Steps can be added on the path map: **+** on a line, or drag from a step to an
+  empty spot. Dragging from a question can also give it a new answer.
+- Preview starts at any step from the map, can play that part again, and warns
+  when a later step needs something typed earlier.
+- **Learner results** shows on the map which answers people choose. Learners can
+  save a results file when the author offers it, or a host passes
+  `BrowserCapturePlayer`'s `onRun` records to Capture Studio's `results`. They hold
+  no names and nothing typed. The optional `resultsFile` field of a lesson is
+  refused by earlier Tourkit versions.
+- A question has two to eight answers, each with its own destination. Feedback
+  for a wrong answer stays off the main path: Watch and reading guides skip it.
+- **Score the first try** works on questions and on recorded steps. Practice
+  gives no highlight, **Show me** replaces Next, and the result appears at the
+  end. `BrowserCapturePlayer` passes `{ correct, total }` as the second argument of
+  `onComplete`.
+- Steps can be saved as a named set with `{{blanks}}` and added to other lessons.
+  `stepSets` on `CaptureStudio` or the Studio environment chooses where they are
+  kept; the default is `createTutorialStepSetStore()`.
+- `npm run check:capture` opens the site a lesson was recorded on and lists the
+  steps whose control changed or went missing.
+- Workshop drafts (`.workshop.json`) can be imported.
+- A step can be duplicated. Deleting a step sends what led to it to the step
+  after it, instead of leaving a broken route.
+- The capture format stays at version 1. Steps gain optional `scene` and `scored`
+  fields; Tourkit versions before this one refuse files that use them.
+
+### Interactive video
+
+- Capture Studio makes a lesson from an MP4 or WebM that stops for questions and
+  notes, with captions and a transcript to find the moments.
+- Any step can start with a clip, and wrong answers can replay the part that
+  explains them. The offline player plays clips without a connection.
+- The capture format stays at version 1 with optional `media` and step `clip`;
+  earlier Tourkit versions refuse files that use them.
+- Fixed: a written question whose wrong answers have no feedback could not be
+  added.
+
+### Translations
+
+- **Translations** in Capture Studio holds a lesson in several languages, with
+  CSV export and import. Text is keyed by its original, so a repeated sentence is
+  translated once, and editing the original asks for its translation again.
+- Interactive HTML opens in the learner's language and offers the others.
+  `BrowserCapturePlayer` takes `language`. Right-to-left languages are supported.
+- `translateTutorial`, `tutorialTexts` and `reviewTranslation` in `core` do the
+  same for live lessons, and `npm run translations` keeps one spreadsheet for a
+  whole catalogue.
+- `TutorialPlayerLabels` gains `readingTime` and `readingTimePaused`.
+- The capture format stays at version 1 with optional `language` and
+  `translations`; earlier Tourkit versions refuse files that use them.
+
+### One theme for every screen
+
+- The `--tourkit-*` variables now colour the lesson library, Tutorial Studio,
+  review and every dialog and menu, as well as the players and Capture Studio.
+  Set them once on `:root`. Before, those screens followed only the Tailwind
+  `--color-brand-*` colours, and their backgrounds could not be changed.
+- Setting `--tourkit-accent` is enough for a brand colour: the hover and soft
+  shades are made from it. `--tourkit-primary`, with `-hover` and `-ink`, gives
+  filled buttons a colour of their own.
+- The defaults sit on the page's root instead of on Tourkit's elements. Rules on
+  `.tourkit-surface`, `.tourkit-overlay` and `.tk-capture` keep working for those
+  elements. `ui/theme.css` now includes `ui/tokens.css`.
+- **Changed:** `--color-brand-*`, `--color-danger-*` and `--color-success-*` no
+  longer colour Tourkit's screens or the shared `ui/` controls. They remain in
+  `ui/theme.css` for a host's own classes. A host that restyled Tourkit through
+  them sets `--tourkit-accent` instead.
+- **Changed:** in dark mode, filled buttons are light with dark text, like the
+  step card's, which makes them easier to read. For the earlier look, set
+  `--tourkit-primary: #2563eb`, `--tourkit-primary-hover: #1d4ed8` and
+  `--tourkit-primary-ink: #fff` on `.dark`.
+
+- **Changed:** shared `ui/` controls have one colour class where they had a light
+  and a `dark:` one. An app that passes only a light colour, such as
+  `className="text-slate-700"` on `Input`, now gets it in dark mode too. Use a
+  `tk-*` class or add the `dark:` one.
+
 ### One vocabulary, one colour table
 
 - Every surface calls the playback modes **Practice** and **Watch**

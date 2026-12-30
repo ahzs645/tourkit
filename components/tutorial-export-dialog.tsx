@@ -88,13 +88,13 @@ export function TutorialExportDialog({ source, onClose }: { source: TutorialExpo
       <div className="space-y-5">
       <TutorialExportSettings format={format} options={options} disabled={busy} unavailable={unavailable} screenshotNote={screenshotNote}
         onFormatChange={(value) => { setFormat(value); setMessage(""); setError(""); }} onOptionsChange={updateOptions} />
-      {message && <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{message}</p>}
-      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+      {message && <p role="status" className="text-sm text-tk-ink-2">{message}</p>}
+      {error && <p role="alert" className="text-sm text-tk-danger">{error}</p>}
       </div>
       {previewVisible && prepared && <div className="min-w-0 space-y-2">
-        <p className="text-xs text-slate-500">This is the generated PDF. Download uses the same file until you change a setting.</p>
-        <iframe title="PDF export preview" src={prepared.url} className="h-[65vh] w-full rounded-lg border border-slate-200 bg-slate-100" />
-        <a href={prepared.url} target="_blank" rel="noopener noreferrer" className="text-sm text-brand-700 underline">Open PDF preview in a new tab</a>
+        <p className="text-xs text-tk-ink-3">This is the generated PDF. Download uses the same file until you change a setting.</p>
+        <iframe title="PDF export preview" src={prepared.url} className="h-[65vh] w-full rounded-lg border border-tk-line-soft bg-tk-fill" />
+        <a href={prepared.url} target="_blank" rel="noopener noreferrer" className="text-sm text-tk-accent underline">Open PDF preview in a new tab</a>
       </div>}
     </Modal.Body>
     <Modal.Footer>

@@ -1,4 +1,5 @@
 import type { BrowserCapturePackage } from "../browser-capture/types";
+import type { CaptureRun } from "../browser-capture/results";
 import { parseBrowserCapture } from "../browser-capture/validation";
 
 const DATABASE = "tourkit-capture-studio";
@@ -15,7 +16,7 @@ export interface CaptureRestorePoint {
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === "undefined") { reject(new Error("This browser does not provide local draft storage.")); return; }
-    const request = indexedDB.open(DATABASE, 2);
+    const request = indexedDB.open(DATABASE, 3);
     request.onupgradeneeded = (event) => {
       if (event.oldVersion < 1) {
         request.result.createObjectStore("drafts", { keyPath: "id" });
@@ -24,6 +25,7 @@ function openDatabase(): Promise<IDBDatabase> {
       if (event.oldVersion < 2) {
         request.result.createObjectStore("restorePoints", { keyPath: "id" }).createIndex("captureId", "captureId");
       }
+      if (event.oldVersion < 3) request.result.createObjectStore("runs", { keyPath: "id" }).createIndex("captureId", "captureId");
     };
     request.onerror = () => reject(request.error ?? new Error("Local draft storage could not open."));
     request.onsuccess = () => resolve(request.result);
@@ -93,3 +95,26 @@ export async function readCaptureStudioDraft(id?: string): Promise<BrowserCaptur
     transaction.onerror = () => { database.close(); reject(transaction.error ?? new Error("Saved edits could not be loaded.")); };
   });
 }
+
+/** Learners' results stay beside the lesson, in this browser. They are not part of its package. */
+async function onCaptureRuns<T>(mode: IDBTransactionMode, work: (runs: IDBObjectStore) => IDBRequest<T> | undefined): Promise<T | undefined> {
+  const database = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction("runs", mode);
+    const request = work(transaction.objectStore("runs"));
+    transaction.oncomplete = () => { database.close(); resolve(request?.result); };
+    transaction.onabort = () => { database.close(); reject(transaction.error ?? new Error("The learner results could not be stored in this browser.")); };
+  });
+}
+
+export const listCaptureRuns = async (captureId: string): Promise<CaptureRun[]> =>
+  await onCaptureRuns<CaptureRun[]>("readonly", (runs) => runs.index("captureId").getAll(captureId)) ?? [];
+
+export const saveCaptureRuns = (added: readonly CaptureRun[]): Promise<unknown> =>
+  onCaptureRuns("readwrite", (runs) => { for (const run of added) runs.put(run); return undefined; });
+
+export const clearCaptureRuns = (captureId: string): Promise<unknown> => onCaptureRuns("readwrite", (runs) => {
+  const keys = runs.index("captureId").getAllKeys(captureId);
+  keys.onsuccess = () => { for (const key of keys.result) runs.delete(key); };
+  return undefined;
+});

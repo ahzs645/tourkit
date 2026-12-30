@@ -2,7 +2,9 @@
 
 import { forwardRef, useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { createBrowserCaptureReplay } from "../browser-capture/replay";
-import type { BrowserCapturePackage, BrowserCaptureTarget } from "../browser-capture/types";
+import { sceneAnchor } from "../browser-capture/scene";
+import type { CaptureMove } from "../browser-capture/results";
+import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "../browser-capture/types";
 import { HIGHLIGHT_RING_CLASS, HIGHLIGHT_RING_CSS, HIGHLIGHT_RING_PADDING as RING_PADDING, HIGHLIGHT_RING_STYLE } from "../shared/highlight-ring";
 import { AnchoredCaptureCard, type CaptureAnchor } from "./anchored-card";
 import { createStudioReplayer } from "./capture-engine";
@@ -28,6 +30,8 @@ export interface CaptureReplaySurfaceProps {
   viewport?: Pick<BrowserCapturePackage["viewport"], "width" | "height">;
   stepIndex: number;
   autoAdvance?: boolean;
+  /** Let the learner find the control: no ring, and no card beside it. */
+  targetHidden?: boolean;
   picking?: boolean;
   onPickElement?: (target: BrowserCaptureTarget, element: Element) => void;
   editor?: { target: BrowserCaptureTarget; content: ReactNode };
@@ -37,28 +41,31 @@ export interface CaptureReplaySurfaceProps {
   onWarning?: (message: string) => void;
   onReady?: () => void;
   onFiles?: (files: ReadonlyMap<string,string>) => void;
+  onAttempt?: (step: BrowserCaptureStep, right: boolean) => void;
+  onMove?: (move: CaptureMove) => void;
   onComplete?: () => void;
 }
 
 /** The instructions stay outside rrweb's script-disabled replay document. */
 export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, CaptureReplaySurfaceProps>(function CaptureReplaySurface(
-  { capture, viewport, stepIndex, autoAdvance = false, picking, onPickElement, editor, lesson, onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles }, ref,
+  { capture, viewport, stepIndex, autoAdvance = false, targetHidden = false, picking, onPickElement, editor, lesson, onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onAttempt, onMove }, ref,
 ) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<ReplayController | null>(null);
-  const callbacks = useRef({ onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onPickElement, editorTarget: editor?.target });
-  callbacks.current = { onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onPickElement, editorTarget: editor?.target };
+  const callbacks = useRef({ onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onAttempt, onMove, onPickElement, targetHidden, editorTarget: editor?.target });
+  callbacks.current = { onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onAttempt, onMove, onPickElement, targetHidden, editorTarget: editor?.target };
   const selectedRef = useRef(stepIndex);
   selectedRef.current = stepIndex;
+  const ringRect = (controller: ReplayController) => callbacks.current.targetHidden ? null : controller.getTargetRect();
   // A tall recording may extend behind the instruction panel. Reveal each
   // new target once, then leave scrolling under the learner's control.
   function reveal(controller: ReplayController) {
     const view = viewportRef.current;
     const root = rootRef.current;
     if (!view || !root) return;
-    const box = controller.getTargetRect();
+    const box = ringRect(controller);
     setRect(box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null);
     if (!box) { view.scrollTop = 0; return; }
     const y = root.getBoundingClientRect().top - view.getBoundingClientRect().top + box.top;
@@ -72,7 +79,7 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
   const { width, height } = viewport ?? capture.viewport;
   const fixedViewport = viewport !== undefined;
   // Copy edits need not recreate the replay engine; structural edits must.
-  const replayKey = JSON.stringify([capture.manifest, capture.steps.map(({ title, instruction, screenshot, screenshotGuide, ...behavior }) => behavior)]);
+  const replayKey = JSON.stringify([capture.manifest, capture.steps.map(({ title, instruction, screenshot, screenshotGuide, clip, ...behavior }) => behavior)]);
 
   useImperativeHandle(ref, () => ({
     next: () => { controllerRef.current?.next(); },
@@ -100,7 +107,8 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
 
   // Edits to the narrative leave the replay running. Timing, events and
   // assets below determine when to rebuild it. Playback mode updates separately.
-  const replayOptions = useEffectEvent(() => ({ capture, autoAdvance }));
+  // The player shows clips itself, and the replay checks and copies all it is given.
+  const replayOptions = useEffectEvent(() => ({ capture: withoutVideo(capture), autoAdvance }));
   useEffect(() => {
     const root = rootRef.current;
     const surface = surfaceRef.current;
@@ -123,6 +131,8 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
           if (active) callbacks.current.onVariablesChange?.(controller.getVariables());
         },
         onWarning: (warning) => { if (active) callbacks.current.onWarning?.(warning); },
+        onAttempt: (step, right) => { if (active) callbacks.current.onAttempt?.(step, right); },
+        onMove: (move) => { if (active) callbacks.current.onMove?.(move); },
         onComplete: () => { if (active) callbacks.current.onComplete?.(); },
       });
       controllerRef.current = controller;
@@ -149,7 +159,10 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
     const draw = () => {
       if (!active) return;
       const target = callbacks.current.editorTarget;
-      const box = target ? controller.getElementRect(target) : controller.getTargetRect();
+      const box = target ? controller.getElementRect(target) : ringRect(controller);
+      const current = controller.getCurrentStep();
+      // A card beside the right answer would point it out.
+      const beside = !target && current?.scene && !controller.isComplete() ? controller.getElementRect(sceneAnchor(current)) : box;
       const bounds = root.getBoundingClientRect();
       const parent = surface.getBoundingClientRect();
       const viewBox = viewportElement.getBoundingClientRect();
@@ -157,7 +170,7 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
       const nextPlacement = {
         area: { left: bounds.left - parent.left, top: Math.max(bounds.top, viewBox.top) - parent.top, width: bounds.width,
           height: Math.max(0, Math.min(viewBox.bottom, bounds.bottom) - Math.max(bounds.top, viewBox.top)) },
-        anchor: box && { left: bounds.left - parent.left + box.left, top: bounds.top - parent.top + box.top, width: box.width, height: box.height },
+        anchor: beside && { left: bounds.left - parent.left + beside.left, top: bounds.top - parent.top + beside.top, width: beside.width, height: beside.height },
       };
       setRect((previous) => equalBox(previous, nextRect) ? previous : nextRect);
       setPlacement((previous) => previous && equalBox(previous.area, nextPlacement.area) && equalBox(previous.anchor, nextPlacement.anchor) ? previous : nextPlacement);
@@ -174,6 +187,7 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
   }, [capture.id, capture.events, capture.assets, capture.elementEdits, capture.textEdits, width, height, fixedViewport, replayKey]);
 
   useEffect(() => { controllerRef.current?.setAutoAdvance(autoAdvance); }, [autoAdvance]);
+  useEffect(() => { if (!targetHidden && !loading && controllerRef.current) reveal(controllerRef.current); }, [targetHidden]);
   useEffect(() => {
     const controller = controllerRef.current;
     if (!controller || !onPickElement) return;
@@ -205,6 +219,10 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
       area={placement?.area ?? { left: 0, top: 0, width: 0, height: 0 }}>{editor?.content ?? lesson}</AnchoredCaptureCard>}
   </div>;
 });
+
+function withoutVideo({ media, ...capture }: BrowserCapturePackage): BrowserCapturePackage {
+  return media ? { ...capture, steps: capture.steps.map(({ clip: _clip, ...step }) => step) } : capture;
+}
 
 function equalBox(left: CaptureAnchor | null, right: CaptureAnchor | null) {
   return left === right || Boolean(left && right && left.left === right.left && left.top === right.top && left.width === right.width && left.height === right.height);

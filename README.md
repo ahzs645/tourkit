@@ -27,6 +27,12 @@ branch; build locally to try changes that have not been deployed.
 - **Capture Studio**: import `.tourkit`/ZIP/JSON recordings, edit instructions,
   reorder steps, repair targets, replace captured text, review screenshots and
   export a self-contained interactive HTML file.
+- **Written and branching lessons**: turn a pasted procedure into steps, ask
+  scored questions with feedback, build paths on a map, and see learners' results
+  on it.
+  [How to write one](CHROME_RECORDER.md#write-a-lesson-or-add-questions).
+- **Lesson checks**: find the steps whose control changed or went missing on the
+  live site. [Check a lesson](CHROME_RECORDER.md#check-a-lesson-against-its-site).
 - **Simulated services**: explicit request fixtures and stateful local CRUD
   collections for a demo frontend, with deterministic reset and no network fallback.
 - **Practice and Watch playback** of one lesson. Practice grades the outcome in
@@ -357,13 +363,15 @@ renderCard={(card) => (
 }
 ```
 
-The captured-website players show the same step card and ring. Theme them with
-CSS variables on `.tourkit-surface` and `.tourkit-overlay` for the application
-player and `.tk-capture` for captured lessons. Tourkit's defaults have zero
-specificity, so a host rule wins in any stylesheet order:
+### Colours
+
+One set of CSS variables colours every Tourkit screen: the players, tips, lesson
+library, Tutorial Studio, review, Capture Studio, and their dialogs and menus.
+Set them once on `:root`. Tourkit's defaults have zero specificity, so your rule
+wins in any stylesheet order:
 
 ```css
-.tourkit-surface, .tourkit-overlay, .tk-capture {
+:root {
   --tourkit-bg: var(--card);
   --tourkit-ink: var(--card-foreground);
   --tourkit-ink-2: var(--muted-foreground);
@@ -374,8 +382,28 @@ specificity, so a host rule wins in any stylesheet order:
 }
 ```
 
-The other variables are `--tourkit-ink-3`, `--tourkit-line`,
-`--tourkit-line-soft` and `--tourkit-track`.
+| Variable | Colours |
+| --- | --- |
+| `--tourkit-bg`, `--tourkit-bg-2` | Cards, fields and dialogs; the page behind them |
+| `--tourkit-ink`, `-ink-2`, `-ink-3` | Text, from strongest to quietest |
+| `--tourkit-line`, `-line-soft`, `-track` | Field borders; card borders; progress and slider tracks |
+| `--tourkit-accent`, `-accent-ink` | Links, selection and buttons, and the text on them |
+| `--tourkit-accent-hover`, `-accent-soft` | Made from the accent unless set |
+| `--tourkit-primary`, `-primary-hover`, `-primary-ink` | Filled buttons only, when they should differ from the accent. Set all three |
+| `--tourkit-success`, `-warning`, `-danger`, each with `-soft` | Status text and buttons, and the panel behind it |
+| `--tourkit-question` | Questions on the path map; its `-soft` shade is made from it unless set |
+| `--tourkit-ring` | The highlight around the control a step is about |
+
+If your own colours change with a `.dark` class, variables that point at them,
+as above, need nothing more. Fixed colours need a second value. When `.dark` is
+on `<html>`, `:root` also applies in dark mode, so set the dark values on
+`:root.dark`; when it is on another element, set them on `.dark`. A value set on
+a wrapper colours what is inside it, but dialogs and menus open at the end of
+`<body>` and take theirs from `:root`.
+
+Three things keep their own colours: a recorded page, the chapters of a video
+timeline, and review pins, whose colour the reviewer picks. The recorder
+extension has no host and uses the defaults.
 
 ## Published lesson library
 
@@ -559,6 +587,7 @@ Create stable service instances for each app/user scope:
 | `createTutorialProgressStore({ namespace, storage?, legacyRevision? })` | Session storage; pass as `progressStore` to `TutorialPlayer` or `BrowserCapturePlayer` |
 | `createTutorialCompletionStore({ namespace, storage? })` | Local storage; call `.mark(id, mode, { revision })` from the host's completion handler |
 | `createTutorialContentTemplateStore({ namespace, storage? })` | Local storage; Studio `contentTemplates` |
+| `createTutorialStepSetStore({ namespace, storage? })` | Local storage; `stepSets` on Studio and `CaptureStudio` |
 | `createTutorialExportPreferences({ namespace, storage? })` | Local storage; Studio `exportPreferences` |
 | `createTutorialExportPresetProfile(schema?, { namespace, storage? })` | Local storage; Studio `exportPresets` |
 | `createDefaultTutorialDraftStore({ databaseName?, storeName? })` | IndexedDB in a browser, otherwise memory; share the selected store with Studio, stage and capture |
@@ -592,7 +621,9 @@ Import the built `styles.css` once for the complete theme, utilities, preflight
 and component CSS. A source consumer that already owns Tailwind v4 preflight can
 instead import `ui/theme.css` after Tailwind, add the Tourkit source to
 Tailwind's `@source` list and support CSS-module imports for shared controls.
-Source player imports include Driver's CSS. The theme uses a `.dark` ancestor
+Source player imports include Driver's CSS. Theme it with the variables under
+[Colours](#colours). An app that compiles the source can also use them as Tailwind classes, such
+as `bg-tk-bg` and `text-tk-ink`. The theme uses a `.dark` ancestor
 for dark mode. Capture Studio follows the same class; a recording keeps the
 colours it was captured with. The standalone Studio and the extension set the
 class from the system's colour scheme.
@@ -651,10 +682,14 @@ npm run package:advanced    # separate local demo recorder with debugger access
 npm run build:site     # examples plus landing page under site/
 npx playwright install chromium
 npm run test:browser   # Studio, dialog, library, review and native-capture acceptance
-npm run test:capture:browser # DOM isolation, edits, recovery and offline export
+npm run test:capture:browser # DOM isolation, edits, written lessons and offline export
+npm run test:translations # one spreadsheet for many lessons
+npm run test:check-capture # lesson checks against a changed site
 npm run test:extension:browser # real MV3 recording against a local fixture
 npm run capture -- --help
 npm run validate:lesson -- --help
+npm run check:capture -- --help
+npm run translations -- --help
 ```
 
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` can select an existing Chromium binary

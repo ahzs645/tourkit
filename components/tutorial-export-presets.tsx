@@ -37,7 +37,7 @@ export function TutorialExportPresets({ options, onChange, disabled }: {
       setSelected(preset.id); setMessage(`Saved ${preset.name}.`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The preset could not be saved."); }
   };
-  return <details className="border-t border-slate-200 pt-3 dark:border-slate-700">
+  return <details className="border-t border-tk-line-soft pt-3">
     <summary className="cursor-pointer text-sm font-semibold">Reusable export presets</summary>
     <div className="mt-3 space-y-3">
       <div className={FIELD_LABEL}>Saved preset</div>
@@ -48,7 +48,7 @@ export function TutorialExportPresets({ options, onChange, disabled }: {
           const preset = presets.find((item) => item.id === id);
           if (preset) { setName(preset.name); onChange(preset.options); }
         }} />
-      <p className="text-xs text-slate-500">Presets remember reading settings and PDF appearance, including an embedded logo. They do not change the tutorial.</p>
+      <p className="text-xs text-tk-ink-3">Presets remember reading settings and PDF appearance, including an embedded logo. They do not change the tutorial.</p>
       <label className="block space-y-1.5"><span className={FIELD_LABEL}>Preset name</span>
         <Input aria-label="Export preset name" value={name} maxLength={80} disabled={disabled} onChange={(event) => setName(event.target.value)} />
       </label>
@@ -77,8 +77,8 @@ export function TutorialExportPresets({ options, onChange, disabled }: {
             setMessage(`Imported ${preset.name}.`);
           } catch (cause) { setError(cause instanceof Error ? cause.message : "The preset could not be imported."); }
         }} />
-      {message && <p className="text-xs text-slate-500">{message}</p>}
-      {error && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{error}</p>}
+      {message && <p className="text-xs text-tk-ink-3">{message}</p>}
+      {error && <p role="alert" className="text-xs text-tk-danger">{error}</p>}
     </div>
   </details>;
 }

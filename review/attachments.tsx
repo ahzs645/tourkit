@@ -57,12 +57,12 @@ export function ReviewAttachments({
         <ul className="flex flex-wrap gap-1.5" aria-label="Pictures">
           {attachments.map((attachment) => (
             <li key={attachment.id} className="relative">
-              <button type="button" onClick={() => setViewing(attachment)} className={`block overflow-hidden rounded-md border border-slate-200 dark:border-slate-700 ${CONTROL_FOCUS}`} aria-label={`View picture ${attachment.name}`}>
+              <button type="button" onClick={() => setViewing(attachment)} className={`block overflow-hidden rounded-md border border-tk-line-soft ${CONTROL_FOCUS}`} aria-label={`View picture ${attachment.name}`}>
                 <img src={attachment.image} alt={attachment.name} className="h-14 w-20 object-cover" />
               </button>
               {editable ? (
                 <button type="button" aria-label={`Remove picture ${attachment.name}`} onClick={() => onChange(attachments.filter((entry) => entry.id !== attachment.id))}
-                  className={`absolute -right-1.5 -top-1.5 rounded-full bg-slate-900 p-0.5 text-white ${CONTROL_FOCUS}`}>
+                  className={`absolute -right-1.5 -top-1.5 rounded-full bg-tk-ink p-0.5 text-tk-bg ${CONTROL_FOCUS}`}>
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               ) : null}
@@ -72,7 +72,7 @@ export function ReviewAttachments({
       ) : null}
 
       {pending ? (
-        <div className="space-y-1.5 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100" data-testid="review-picture-confirm">
+        <div className="space-y-1.5 rounded-lg border border-tk-warning/40 bg-tk-warning-soft p-2 text-xs text-tk-warning" data-testid="review-picture-confirm">
           <img src={pending.image} alt={pending.name} className="max-h-32 w-full rounded-sm object-contain" />
           <p>This picture goes into the review file and to everyone it is shared with.</p>
           <label className={CHECKBOX_ROW}>
@@ -93,7 +93,7 @@ export function ReviewAttachments({
           Add a picture
         </Button>
       ) : null}
-      {error ? <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{error}</p> : null}
+      {error ? <p role="alert" className="text-xs text-tk-danger">{error}</p> : null}
       <input
         ref={inputRef}
         type="file"

@@ -74,7 +74,12 @@ portable handoff. The bundled extension editor reads its own recordings locally.
 | Change target | A selected real DOM node, its document identity and useful fallback metadata |
 | Edit captured text | A leaf text/input edit applied to matching recorded nodes in that document segment |
 | Replace screenshot, description, review | The publishable screenshot and its review state |
-| Inputs and outcomes | A named field, a check, destinations for success and failure, or an explicit finish |
+| Where this step goes, or Path map | The next step, a correction step, where each answer leads, or an explicit finish |
+| Add step | A text step, a question, or steps from pasted text or a saved set |
+| Video clip | Part of a video, played before the step |
+| Translations | The lesson and the player in other languages |
+| Score the first try | Practice without a highlight, counted in the learner’s result |
+| Inputs and outcomes | A named field and a check on its answer |
 | Show a learner’s answer | A text-only template on a selected label |
 | Link another control | An alternate route from the current screen |
 | Interaction coverage | A downloadable inventory of visible controls, package warnings and unreachable steps |
@@ -120,14 +125,161 @@ trusted-demo command compares selected results to a local reference.
 See [Reconstructing a practice lesson](RECONSTRUCTION.md) for the setup, data
 sent, supported controls and limits.
 
+## Write a lesson or add questions
+
+A lesson does not need a recording. Choose **Write a lesson** on the first
+screen and paste a procedure, or use **Add step** to put written steps between
+recorded ones. The preview shows the steps before anything is added.
+
+```text
+To add a teammate:
+
+1. Open {{product}}
+2. Which role fits a new member?
+   They write pages.
+   [ ] Administrator | Administrators can delete the site.
+   [x] Editor
+3. Invite the member
+   Enter their address, then select Invite.
+```
+
+- Each numbered or bulleted item is a step. The lines under it are its text.
+- `[x]` marks the right answer and `[ ]` a wrong one. Text after `|` becomes a
+  feedback step that leads back to the question.
+- `{{product}}` asks for a value each time the text is used.
+- **Save these steps as** keeps the text as a set in this browser. Adding a set
+  makes new steps, so changing one lesson never changes another.
+
+**Path map** draws the routes between steps, and you can build a lesson on it:
+
+- **+** on a line adds a step there: text, a question, or feedback on a wrong
+  answer. Every other route goes on leading where it did.
+- Drag from the circle under a step to another step to connect them, or to an
+  empty spot to make a new step. From a question, choose which answer goes there,
+  or **New answer**. **Where this step goes** does the same from the keyboard.
+- The play button on a step starts **Preview** there. **Play again** repeats that
+  part, and **Start at** changes to the beginning. If a later step needs something
+  typed earlier, Preview says so.
+- Scroll to move, pinch or hold Ctrl or Cmd and scroll to zoom, and use the
+  overview in the corner to cross a long lesson.
+
+Each step has a coloured tag: blue for recorded, purple for a question, amber for
+feedback and grey for text. An amber dashed line leads back to an earlier step, a
+green answer is the right one of a scored question, and red marks a step that
+needs attention. Steps that no path reaches wait beside the map. The bar above it
+names steps that cannot be reached, routes to hidden or deleted steps, and loops
+with no way to finish.
+
+**Learner results…** shows on the map how people did: how many runs came to each
+step, how often the first try was right, and how many took each answer. Thicker
+lines were taken more often.
+
+1. Tick **Let learners save a results file when they finish**, and export the
+   Interactive HTML again.
+2. Learners select **Save my results** at the end and send you the file.
+3. Choose **Add results files…** and select as many as you like. A file added
+   twice counts once.
+
+The file holds answers and steps, with no name and nothing typed. Results stay in
+your browser and are never part of the lesson's package. Only people who finish
+can save a file; an app that shows the lesson can also report
+[who stops, and where](browser-capture/README.md#learners-results).
+
+Questions count the learner’s first try and never highlight the answer. A
+recorded step can do the same with **Score the first try**. The result shows
+when Practice finishes. A host reads it from `onComplete`.
+SCORM packages from Tutorial Studio still report completion only.
+
+## Make a video interactive
+
+**Start from a video**, or **Add step → From a video…**, turns an MP4 or WebM
+into steps. Play or drag to a moment, then ask a question or show a note there.
+The lesson plays the video to each stop, waits for the learner, and goes on.
+
+- Answers, scoring, feedback and paths are the same as for written questions.
+  Give a feedback step its own clip to replay the part that explains the answer.
+- Any step can start with a clip, recorded ones included: the learner watches
+  the part, then does it on the recorded page. Set **From** and **To** under
+  **Video clip** in the step panel.
+- **Add captions** reads `.vtt` or `.srt`. Clicking a line in the transcript goes
+  to its end, where a question about it belongs. Captions are translated with the
+  lesson; sound and picture are not.
+
+A video can be up to 40 MB and is kept inside the lesson, which has a limit of
+64 MiB. Clips play in the interactive player and its HTML. Reading guides show
+the frame at each stop, and `npm run export:video` still makes plain MP4,
+which cannot ask questions and leaves clips out.
+
+## Translate a lesson
+
+**Translations** puts every text of a lesson beside its translation: titles,
+instructions, answers, feedback, image descriptions and the player's own
+buttons. French, Spanish and German start with those buttons done.
+
+- A text is translated once, wherever it appears. Editing the original asks for
+  its translation again and offers the earlier one; until then learners see the
+  original.
+- **Export CSV** makes a spreadsheet for a translator, and **Import CSV** reads
+  it back. Rows whose original has since changed are left out and counted.
+- The recorded page stays in the language it was recorded in. To teach a French
+  interface, record it in French.
+
+The package holds all its languages. Interactive HTML opens in the learner's
+browser language and has a language menu; `lesson.html#lang=fr` chooses one.
+Reading guides and the screenshot walkthrough hold one language, chosen under
+**Preview and export in**. PDF guides cover Latin, Greek and Cyrillic scripts;
+for others, use the Word or HTML guide.
+
+For many lessons, keep one spreadsheet per language. It accepts `.tourkit`
+packages and Tourkit manifests, and running it again keeps what is translated:
+
+```sh
+npm run translations -- fr.csv lessons/
+npm run translations -- fr.csv lessons/ --language fr --apply lessons-fr
+```
+
+A React host translates a manifest itself, from a dictionary it already loaded:
+
+```tsx
+import { translateTutorial } from "tourkit/core";
+
+<TutorialPlayer manifest={translateTutorial(manifest, french)} labels={frenchLabels} />;
+```
+
+Step IDs do not change, so saved progress carries over between languages.
+
+## Check a lesson against its site
+
+A site changes after it is recorded. This opens it and looks for the control of
+every step:
+
+```sh
+npm run check:capture -- lesson.tourkit --base-url https://staging.example.org --output report
+```
+
+| Result | Meaning |
+| --- | --- |
+| Found | The control is there under its recorded name |
+| Changed | A control is there, but its name, selector or page differs |
+| Missing | No visible control matches, or the page did not open |
+| Not checked | The step has no control on this page yet, is hidden, or was written in Studio |
+
+The first pass only opens pages, so steps inside a dialog are not checked.
+`--act` does each recorded action to reach them. It changes data, so point it at
+a test site. It fills fields with the value the lesson expects or an obvious
+placeholder. Use `--storage-state` for a site with a sign-in, and `--pages` for
+pages that need a query string, which recordings leave out. The command exits
+with 1 when a step is missing, so it can run in CI. It never edits the lesson:
+repair a step with **Change target** or **Join or replace a recording**.
+
 ## Author a practice path
 
 1. Open `dist-capture-studio/studio.html` after `npm run build:capture-studio`.
    This file includes the editor and player and can work offline. Import a capture.
 2. On an input or change step, open **Inputs and outcomes**, enter a variable
    name such as `title` and apply it. Selects use their visible option text.
-3. On Save, check `title` with **Has a value**. Set **On success** to the result
-   and **On error** to a correction step. Give the correction input the same
+3. On Save, check `title` with **Has a value**. Under **Where this step goes**,
+   set **On success** to the result and **On error** to a correction step. Give the correction input the same
    variable name. A proposed required check only takes effect after acceptance.
 4. Pick a text-only label on the result screen and enter `{{title}} / {{category}}`.
    Only named variables are substituted. Values are rendered as plain text.
@@ -139,7 +291,7 @@ sent, supported controls and limits.
    reconstructed controls and the authored graph. It cannot enumerate routes
    that never appeared. Practice both outcomes before sharing. **Previous**
    follows the actual path. **Retry** clears the current answer. **Watch** follows
-   the included steps in sequence. Reset clears all practice values and history.
+   the included steps in sequence and skips feedback. Reset clears all practice values and history.
 
 Exact redaction removes literal text in JSON string values, including repeated
 rendered copies and fixture values. It discards bundled assets and screenshots.
@@ -289,8 +441,8 @@ const exportInteractive = createDefaultBrowserCaptureInteractiveExporter(
 <CaptureStudio initialCapture={capture} exportInteractive={exportInteractive}
   onCaptureChange={(edited) => saveToYourOwnStore(edited)} />;
 
-// Read-only learner view
-<BrowserCapturePlayer capture={capture} />;
+// Read-only learner view. `language` picks one of the lesson's translations.
+<BrowserCapturePlayer capture={capture} language="fr" />;
 ```
 
 The learner can also open in Watch, keep its place and report completion through

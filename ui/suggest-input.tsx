@@ -180,11 +180,11 @@ export default function SuggestInput({
       {label && (
         <label
           htmlFor={inputId}
-          className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+          className="mb-1 block text-xs font-semibold text-tk-ink-2"
         >
           {label}
           {required && (
-            <span className="ml-0.5 text-danger-600 dark:text-danger-400" aria-hidden="true">
+            <span className="ml-0.5 text-tk-danger" aria-hidden="true">
               *
             </span>
           )}
@@ -228,18 +228,18 @@ export default function SuggestInput({
       />
 
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-xs text-danger-600 dark:text-danger-400">
+        <p id={errorId} role="alert" className="mt-1 text-xs text-tk-danger">
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p id={hintId} className="mt-1 text-xs text-tk-ink-3">
           {hint}
         </p>
       ) : null}
 
       {isOpen && (hasVisibleSuggestions || showNoResults) && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-600 dark:bg-slate-800">
-          <p className="border-b border-slate-100 px-3 py-1.5 text-2xs font-semibold uppercase tracking-wide text-slate-400 dark:border-slate-700 dark:text-slate-500">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-tk-line-soft bg-tk-bg shadow-lg">
+          <p className="border-b border-tk-line-soft px-3 py-1.5 text-2xs font-semibold uppercase tracking-wide text-tk-ink-3">
             {suggestionsLabel}
           </p>
           {hasVisibleSuggestions ? (
@@ -258,8 +258,8 @@ export default function SuggestInput({
                     className={clsx(
                       "cursor-pointer px-3 py-1.5 text-xs",
                       highlightedIndex === index
-                        ? "bg-brand-50 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300"
-                        : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/50"
+                        ? "bg-tk-accent-soft text-tk-accent"
+                        : "text-tk-ink-2 hover:bg-tk-fill"
                     )}
                     onClick={() => selectSuggestion(suggestion)}
                     onMouseEnter={() => setHighlightedIndex(index)}
@@ -271,12 +271,12 @@ export default function SuggestInput({
               {scoredSuggestions.length >= maxSuggestions && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-5 rounded-b-xl bg-linear-to-t from-white to-transparent dark:from-slate-800"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-5 rounded-b-xl bg-linear-to-t from-tk-bg to-transparent"
                 />
               )}
             </div>
           ) : (
-            <p className="px-3 py-3 text-xs text-slate-500 dark:text-slate-400">
+            <p className="px-3 py-3 text-xs text-tk-ink-3">
               No suggestions match &ldquo;{value}&rdquo;.
             </p>
           )}
@@ -306,7 +306,7 @@ function HighlightMatch({ text, query }: { text: string; query: string }) {
   return (
     <>
       {before}
-      <span className="font-semibold text-brand-600 dark:text-brand-400">{match}</span>
+      <span className="font-semibold text-tk-accent">{match}</span>
       {after}
     </>
   );

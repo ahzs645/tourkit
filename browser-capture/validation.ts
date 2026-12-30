@@ -3,6 +3,8 @@ import { ruleSchema } from "./reconstruction/rules";
 import { z } from "zod";
 import { readingScreenshot, TutorialScreenshotSchema } from "../core/screenshot";
 import { screenshotGuideSchema } from "./screenshot-walkthrough";
+import { captureLanguages } from "./translation";
+import { LANGUAGE_TAG } from "../core/translation";
 import {
   DEFAULT_BROWSER_CAPTURE_LIMITS,
   type BrowserCaptureLimits,
@@ -61,10 +63,16 @@ function limitsFor(overrides: Partial<BrowserCaptureLimits> = {}): BrowserCaptur
 
 const embeddedAsset = /^data:(image\/(?:png|jpeg|webp|gif)|font\/(?:woff|woff2|ttf|otf)|application\/(?:font-woff|font-sfnt)|text\/css);base64,[A-Za-z0-9+/]+={0,2}$/i;
 
+const languageTag = z.string().max(40).regex(LANGUAGE_TAG, "Use a language tag such as fr or pt-BR.");
+
+const embeddedVideo = /^data:video\/(?:mp4|webm);base64,[A-Za-z0-9+/]+={0,2}$/;
+
 function packageSchema(limits: BrowserCaptureLimits) {
   return z.strictObject({
     format: z.literal("tourkit-browser-capture"), version: z.literal(1), id,
     title: z.string().min(1).max(300),
+    language: languageTag.optional(),
+    translations: z.array(z.strictObject({ language: languageTag, strings: z.record(z.string().min(1).max(20_000), z.string().max(20_000)) })).max(100).optional(),
     createdAt: z.string().datetime(), updatedAt: z.string().datetime(),
     engine: z.strictObject({ name: z.literal("rrweb"), version: z.string().min(1).max(100) }),
     viewport: z.strictObject({
@@ -104,8 +112,20 @@ function packageSchema(limits: BrowserCaptureLimits) {
       target: target.optional(), sourceDocumentId: id.optional(),
       screenshot: TutorialScreenshotSchema.transform(readingScreenshot).optional(), screenshotAtMs: time.optional(), screenshotGuide: screenshotGuideSchema.optional(),
       value: z.string().max(20_000).optional(), disabled: z.boolean().optional(),
+      scored: z.boolean().optional(),
+      clip: z.strictObject({ mediaId: id, startMs: time, endMs: time }).optional(),
+      scene: z.strictObject({
+        kind: z.enum(["reading", "question", "feedback"]), accent: appearanceColor,
+        answers: z.array(z.strictObject({ nodeId: z.number().int().nonnegative(), label: z.string().max(500) })).max(20).optional(),
+      }).optional(),
     })).max(limits.maxSteps),
+    resultsFile: z.boolean().optional(),
     assets: z.array(z.strictObject({ id, url: z.string().min(1).max(8_192), mime: z.string().max(100), dataUrl: z.string().max(16_000_000).regex(embeddedAsset) })).max(limits.maxAssets).optional(),
+    media: z.array(z.strictObject({
+      id, name: z.string().max(300), mime: z.enum(["video/mp4", "video/webm"]), dataUrl: z.string().max(60_000_000).regex(embeddedVideo),
+      durationMs: time.positive(), width: z.number().int().min(1).max(16_384), height: z.number().int().min(1).max(16_384),
+      captions: z.array(z.strictObject({ startMs: time, endMs: time, text: z.string().min(1).max(2_000) })).max(10_000).optional(),
+    })).max(50).optional(),
     elementEdits: z.array(z.strictObject({ id, target, stepId: id.optional(), text: z.string().max(4000).optional(),
       image: TutorialScreenshotSchema.transform(readingScreenshot).optional(), color: appearanceColor, backgroundColor: appearanceColor,
       borderColor: appearanceColor, borderRadius: z.number().min(0).max(120).optional(), fontSize: z.number().min(6).max(120).optional(),
@@ -161,12 +181,21 @@ export function parseBrowserCapture(input: unknown, overrides: Partial<BrowserCa
     }
     textKeys.add(key);
   }
+  uniqueIds(captureLanguages(capture).map((language) => ({ id: language.toLowerCase() })), "language");
   uniqueIds(capture.assets ?? [], "asset");
   const assetUrls = new Set<string>();
   for (const asset of capture.assets ?? []) {
     if (assetUrls.has(asset.url)) throw new Error(`Duplicate asset URL: ${asset.url}.`);
     assetUrls.add(asset.url);
     if (asset.dataUrl.slice(5, asset.dataUrl.indexOf(";")) !== asset.mime) throw new Error(`Asset MIME type does not match its data URL: ${asset.id}.`);
+  }
+  uniqueIds(capture.media ?? [], "video");
+  for (const item of capture.media ?? []) if (!item.dataUrl.startsWith(`data:${item.mime};`)) throw new Error(`Video type does not match its data URL: ${item.id}.`);
+  for (const { id: stepId, clip } of capture.steps) {
+    if (!clip) continue;
+    const video = capture.media?.find((item) => item.id === clip.mediaId);
+    if (!video) throw new Error(`A step plays a video that is not in the package: ${stepId}.`);
+    if (clip.endMs <= clip.startMs || clip.startMs >= video.durationMs) throw new Error(`A clip must end after it starts, within its video: ${stepId}.`);
   }
   for (const page of capture.pages ?? []) {
     const sanitized = sanitizeCaptureSourceUrl(page.origin + page.path);
@@ -224,6 +253,13 @@ export function parseBrowserCapture(input: unknown, overrides: Partial<BrowserCa
     }
     for (const point of [step.atMs, step.afterMs, step.screenshotAtMs]) {
       if (point !== undefined && point > duration + 1) throw new Error(`Step lies outside the recording: ${step.id}.`);
+    }
+    if (step.scene) {
+      if (step.snapshotIndex === undefined) throw new Error(`A written step needs its own screen: ${step.id}.`);
+      const answers = new Set(step.scene.answers?.map(answer => answer.nodeId));
+      if (step.scene.kind === "question" && ![step.target, ...(step.links ?? []).map(link => link.target)].every(item => item && answers.has(item.nodeId))) {
+        throw new Error(`A question route needs one of its answers: ${step.id}.`);
+      }
     }
     if (step.afterMs !== undefined && step.afterMs < step.atMs) throw new Error(`Result precedes its action: ${step.id}.`);
     for (const documentId of [step.sourceDocumentId, step.target?.documentId, ...(step.links ?? []).map(l => l.target.documentId), ...(step.bindings ?? []).map(b => b.target.documentId)]) {

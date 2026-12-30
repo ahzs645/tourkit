@@ -23,26 +23,21 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const BASE =
   "inline-flex items-center justify-center gap-1.5 font-semibold transition-colors " +
-  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-white " +
-  "dark:focus-visible:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-50";
+  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-tk-bg " +
+  "disabled:cursor-not-allowed disabled:opacity-50";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "bg-brand-600 text-white shadow-xs hover:bg-brand-700 active:bg-brand-800 " +
-    "focus-visible:ring-brand-500",
+    "bg-tk-primary text-tk-primary-ink shadow-xs hover:bg-tk-primary-hover focus-visible:ring-tk-accent",
   secondary:
-    "border border-slate-300 bg-white text-slate-700 hover:border-slate-300 hover:text-slate-900 " +
-    "focus-visible:ring-brand-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 " +
-    "dark:hover:border-slate-400 dark:hover:text-white",
+    "border border-tk-line bg-tk-bg text-tk-ink-2 hover:border-tk-ink-3 hover:text-tk-ink " +
+    "focus-visible:ring-tk-accent",
   ghost:
-    "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 " +
-    "focus-visible:ring-brand-500 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white",
+    "bg-transparent text-tk-ink-2 hover:bg-tk-fill hover:text-tk-ink focus-visible:ring-tk-accent",
   danger:
-    "bg-danger-600 text-white shadow-xs hover:bg-danger-700 active:bg-danger-800 " +
-    "focus-visible:ring-danger-500 dark:bg-danger-500 dark:hover:bg-danger-400",
+    "bg-tk-danger text-tk-bg shadow-xs hover:bg-tk-danger/85 focus-visible:ring-tk-danger",
   success:
-    "bg-success-600 text-white shadow-xs hover:bg-success-700 active:bg-success-800 " +
-    "focus-visible:ring-success-500 dark:bg-success-500 dark:hover:bg-success-400"
+    "bg-tk-success text-tk-bg shadow-xs hover:bg-tk-success/85 focus-visible:ring-tk-success"
 };
 
 const SIZES: Record<ButtonSize, string> = {

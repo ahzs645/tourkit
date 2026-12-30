@@ -2,16 +2,16 @@ import { destination, entryStep, fieldValue } from "./practice";
 import { resolveTarget } from "./targets";
 import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "./types";
 import { HIGHLIGHT_RING_CLASS, HIGHLIGHT_RING_CSS, HIGHLIGHT_RING_PADDING, HIGHLIGHT_RING_STYLE } from "../shared/highlight-ring";
-import { tourkitTokensCss } from "../shared/tokens";
+import { TOURKIT_TOKENS_CSS } from "../shared/tokens";
 
 const SURFACE = "tourkit-live-guide";
 /** The step card's look (player/step-card.tsx), for a guide that runs without React. */
-const SURFACE_CSS = `${tourkitTokensCss(`.${SURFACE}`)}${HIGHLIGHT_RING_CSS}
+const SURFACE_CSS = `${TOURKIT_TOKENS_CSS}${HIGHLIGHT_RING_CSS}
 aside.${SURFACE} { position: fixed; bottom: 12px; right: 12px; z-index: 2147483647; box-sizing: border-box; width: min(360px, calc(100vw - 24px)); padding: 18px; border: 1px solid var(--tourkit-line-soft); border-radius: 14px; background: var(--tourkit-bg); color: var(--tourkit-ink); box-shadow: 0 20px 55px rgba(15, 23, 42, 0.32); font: 15px/1.6 var(--tourkit-font, ui-sans-serif, system-ui, sans-serif); }
 aside.${SURFACE} p { margin: 0 0 12px; color: inherit; font: inherit; }
 aside.${SURFACE} div { display: flex; flex-wrap: wrap; gap: 8px; }
 aside.${SURFACE} button { min-height: 34px; padding: 6px 12px; border: 1px solid var(--tourkit-line); border-radius: 8px; background: var(--tourkit-bg); color: var(--tourkit-ink); font: 13px/1.2 var(--tourkit-font, ui-sans-serif, system-ui, sans-serif); cursor: pointer; }
-aside.${SURFACE} button.is-primary { border-color: var(--tourkit-accent); background: var(--tourkit-accent); color: var(--tourkit-accent-ink); font-weight: 600; }
+aside.${SURFACE} button.is-primary { border-color: var(--tourkit-primary, var(--tourkit-accent)); background: var(--tourkit-primary, var(--tourkit-accent)); color: var(--tourkit-primary-ink, var(--tourkit-accent-ink)); font-weight: 600; }
 aside.${SURFACE} button:disabled { opacity: 0.45; cursor: not-allowed; }
 aside.${SURFACE} button:focus-visible { outline: 2px solid var(--tourkit-accent); outline-offset: 2px; }
 `;

@@ -6,7 +6,7 @@ import ts from "typescript";
 // cannot silently couple the kit to a host application. Keep it in step with
 // package.json.
 const EXTERNAL_PACKAGES = new Set([
-  "@floating-ui/dom", "@radix-ui/react-tooltip", "@rrweb/record", "@rrweb/replay",
+  "@dagrejs/dagre", "@floating-ui/dom", "@radix-ui/react-tooltip", "@rrweb/record", "@rrweb/replay", "@xyflow/react",
   "clsx", "driver.js", "gifenc", "html2canvas-pro", "jszip",
   "lucide-react", "react", "react-dom",
   "tailwind-merge", "zod",

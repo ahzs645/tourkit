@@ -71,7 +71,8 @@ The built stylesheet includes the Tailwind theme, utilities and preflight, and
 component CSS. Import it once. For source adoption into a Tailwind v4 app that
 already owns preflight, import `ui/theme.css`, add Tourkit to Tailwind's
 `@source` list and support the source CSS imports and CSS modules instead.
-Check light/dark mode and dialog/dropdown focus in the consuming app, because
+Set your colours once with the `--tourkit-*` variables on `:root` (see
+**Colours** in the README). Check light/dark mode and dialog/dropdown focus in the consuming app, because
 its CSS and portal behavior still matter.
 
 Document Kit PDF exports embed the bundled Roboto fonts by default. The optional Liberation Sans

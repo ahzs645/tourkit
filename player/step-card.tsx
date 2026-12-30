@@ -52,9 +52,9 @@ export const STEP_BUTTON_STYLE = {
 
 export const STEP_PRIMARY_BUTTON_STYLE = {
   ...STEP_BUTTON_STYLE,
-  borderColor: "var(--tourkit-accent)",
-  background: "var(--tourkit-accent)",
-  color: "var(--tourkit-accent-ink)",
+  borderColor: "var(--tourkit-primary, var(--tourkit-accent))",
+  background: "var(--tourkit-primary, var(--tourkit-accent))",
+  color: "var(--tourkit-primary-ink, var(--tourkit-accent-ink))",
   fontWeight: 600,
 } as const satisfies CSSProperties;
 
@@ -63,6 +63,7 @@ const held = (disabled?: boolean): CSSProperties => disabled ? { opacity: 0.45, 
 
 const STEP_CARD_CSS = `
 .tourkit-step-card button:focus-visible { outline: 2px solid var(--tourkit-accent); outline-offset: 2px; }
+.tourkit-step-card[dir="rtl"] :is(.lucide-chevron-left, .lucide-chevron-right) { transform: scaleX(-1); }
 @media (pointer: coarse) { .tourkit-step-actions button { min-height: 44px !important; } }
 @keyframes tourkit-read-progress { from { width: 0%; } to { width: 100%; } }
 `;
@@ -83,6 +84,8 @@ export interface StepCardControls {
   playback?: { action: "pause" | "resume" | "watch"; onPress: () => void; disabled?: boolean };
   /** Omitted while a Practice step waits for its outcome. */
   next?: { onPress: () => void; disabled?: boolean; finish?: boolean; testId?: string };
+  /** Points the control out on a step that gives no hint. Takes the place of Next. */
+  onShow?: () => void;
 }
 
 export interface StepCardProps extends Omit<ComponentPropsWithRef<"section">, "title" | "children"> {
@@ -120,7 +123,7 @@ export function StepCard({
         ) : null}
       </div>
       <h2 ref={titleRef} tabIndex={titleRef ? -1 : undefined} style={{ ...titleStyle, display: hidden, margin: metrics.titleMargin, fontSize: metrics.title }}>{title}</h2>
-      <p id={bodyId} style={{ display: hidden, margin: metrics.bodyMargin, color: "var(--tourkit-ink-2)", fontSize: metrics.body, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{body}</p>
+      <p id={bodyId} style={{ display: body ? hidden : "none", margin: metrics.bodyMargin, color: "var(--tourkit-ink-2)", fontSize: metrics.body, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{body}</p>
       {reference}
       {notice}
       {controls ? <StepControls labels={labels} {...controls} /> : null}
@@ -131,11 +134,15 @@ export function StepCard({
 export interface StepCompleteCardProps extends Omit<ComponentPropsWithRef<"section">, "title" | "children"> {
   labels: TutorialPlayerLabels;
   titleRef?: Ref<HTMLHeadingElement>;
+  /** First tries that were right, when the lesson has scored steps. */
+  score?: { correct: number; total: number };
   onPracticeAgain: () => void;
+  /** Below the button. */
+  after?: ReactNode;
 }
 
 /** The same card once the last step is done. */
-export function StepCompleteCard({ labels, titleRef, onPracticeAgain, ...frame }: StepCompleteCardProps): ReactElement {
+export function StepCompleteCard({ labels, titleRef, score, onPracticeAgain, after, ...frame }: StepCompleteCardProps): ReactElement {
   const metrics = STEP_CARD_METRICS.default;
   return (
     <StepCardFrame {...frame} padding={metrics.padding}>
@@ -143,9 +150,11 @@ export function StepCompleteCard({ labels, titleRef, onPracticeAgain, ...frame }
         <Check size={20} />
       </span>
       <h2 ref={titleRef} tabIndex={titleRef ? -1 : undefined} style={{ ...titleStyle, margin: metrics.titleMargin, fontSize: metrics.title }}>{labels.completeTitle}</h2>
+      {score ? <p data-testid="tutorial-score" style={{ margin: metrics.bodyMargin, color: "var(--tourkit-ink-2)", fontSize: metrics.body, lineHeight: 1.6 }}>{formatTutorialLabel(labels.score, score)}</p> : null}
       <div className="tourkit-step-actions" style={{ display: "flex", marginTop: 14 }}>
         <button type="button" onClick={onPracticeAgain} style={STEP_PRIMARY_BUTTON_STYLE}>{labels.practiceAgain}</button>
       </div>
+      {after ? <div style={{ marginTop: 14 }}>{after}</div> : null}
     </StepCardFrame>
   );
 }
@@ -162,7 +171,7 @@ function StepCardFrame({ padding, className, style, children, ...rest }: Compone
   );
 }
 
-function StepControls({ labels, onSkip, previous, playback, next }: StepCardControls & { labels: TutorialPlayerLabels }): ReactElement {
+function StepControls({ labels, onSkip, previous, playback, next, onShow }: StepCardControls & { labels: TutorialPlayerLabels }): ReactElement {
   // Accessible names keep their fuller English wording ("Next tutorial
   // step") until a host localises the visible label, which then names it.
   const spoken = (key: keyof TutorialPlayerLabels, english: string) =>
@@ -199,6 +208,7 @@ function StepControls({ labels, onSkip, previous, playback, next }: StepCardCont
             {playbackLabel.text}
           </button>
         ) : null}
+        {onShow ? <button type="button" onClick={onShow} style={{ ...STEP_BUTTON_STYLE, minWidth: 76 }}>{labels.showMe}</button> : null}
         {next ? (
           <button type="button" onClick={next.onPress} disabled={next.disabled} data-testid={next.testId}
             aria-label={next.finish ? spoken("finish", "Finish tutorial") : spoken("next", "Next tutorial step")}
@@ -222,11 +232,11 @@ export function StepCardStatus({ id, children }: { id?: string; children: ReactN
 }
 
 /** How long Watch leaves this step up. Remount it (a new `key`) to start over. */
-export function StepReadingTime({ durationMs, paused = false }: { durationMs: number; paused?: boolean }): ReactElement {
+export function StepReadingTime({ durationMs, paused = false, labels = DEFAULT_TUTORIAL_PLAYER_LABELS }: { durationMs: number; paused?: boolean; labels?: Pick<TutorialPlayerLabels, "readingTime" | "readingTimePaused"> }): ReactElement {
   return (
     <div style={{ marginTop: 6 }}>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, color: "var(--tourkit-ink-3)", fontSize: 10, fontWeight: 650 }}>
-        <span>{paused ? "Auto-advance paused" : "Time to read"}</span>
+        <span>{paused ? labels.readingTimePaused : labels.readingTime}</span>
         <span>{Math.max(1, Math.ceil(durationMs / 1_000))}s</span>
       </div>
       <div

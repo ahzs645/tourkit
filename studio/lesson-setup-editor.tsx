@@ -22,7 +22,7 @@ export function LessonSetupEditor({ setup, onChange }: { setup?: TutorialSetup; 
   const update = (patch: Partial<TutorialSetup>) => onChange({ ...setup, ...patch });
   const sourceUpdate = (index: number, patch: Partial<TutorialSetup["sources"][number]>) => update({ sources: setup.sources.map((source, i) => i === index ? { ...source, ...patch } : source) });
   return (
-    <fieldset className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+    <fieldset className="space-y-3 rounded-lg border border-tk-line-soft p-3">
       <legend className="px-1 text-xs font-semibold">Lesson setup</legend>
       <label className="block text-xs">Lesson type<BuilderSelect aria-label="Lesson type" value={setup.kind} onChange={(kind) => update({ kind: kind as TutorialSetup["kind"] })} options={Object.entries(TUTORIAL_SETUP_KINDS).map(([value, label]) => ({ value, label }))} /></label>
       <label className="block text-xs">Goal<Textarea aria-label="Lesson goal" value={setup.goal} onChange={(event) => update({ goal: event.target.value })} /></label>
@@ -32,7 +32,7 @@ export function LessonSetupEditor({ setup, onChange }: { setup?: TutorialSetup; 
       <label className="block text-xs">Training date<Input type="date" aria-label="Lesson training date" value={setup.scenarioDate ?? ""} onChange={(event) => update({ scenarioDate: event.target.value || undefined })} /></label>
       <label className="block text-xs">Interface version<Input aria-label="Lesson interface version" value={setup.applicationVersion ?? ""} onChange={(event) => update({ applicationVersion: event.target.value || undefined })} /></label>
       <label className="block text-xs">Completion and simulator limits (one per line)<SetupListEditor label="Lesson completion limits" value={setup.limitations} onChange={(limitations) => update({ limitations })} /></label>
-      {setup.sources.map((source, index) => <fieldset key={index} className="space-y-2 rounded border border-slate-200 p-2 dark:border-slate-700">
+      {setup.sources.map((source, index) => <fieldset key={index} className="space-y-2 rounded border border-tk-line-soft p-2">
         <legend className="text-xs">Reference {index + 1}</legend>
         <Input aria-label={`Reference ${index + 1} title`} value={source.title} onChange={(event) => sourceUpdate(index, { title: event.target.value })} />
         <Input aria-label={`Reference ${index + 1} version`} value={source.version} onChange={(event) => sourceUpdate(index, { version: event.target.value })} />

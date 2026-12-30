@@ -77,7 +77,7 @@ export function ReviewItemCard({
       ref={cardRef}
       role="dialog"
       aria-label={`Feedback ${number}`}
-      className="pointer-events-auto absolute z-10 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      className="pointer-events-auto absolute z-10 space-y-2 overflow-y-auto rounded-xl border border-tk-line-soft bg-tk-bg p-3 text-sm text-tk-ink shadow-xl"
       style={{ left, top, width: cardWidth, maxHeight }}
       data-testid="review-item-card"
     >
@@ -85,14 +85,14 @@ export function ReviewItemCard({
         <span className="mt-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white" style={{ background: item.color }}>{number}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{item.anchor.fieldLabel || item.page}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-tk-ink-3">
             {KIND_LABEL[item.kind]} · {item.page} · {personLabel(item.author)} · round {item.round}
           </p>
         </div>
         <Button size="sm" variant="ghost" iconOnly aria-label="Close" leftIcon={<X className="h-4 w-4" />} onClick={onClose} />
       </div>
 
-      <p className="flex items-center gap-1.5 rounded-md bg-brand-50 px-2 py-1 text-xs text-brand-900 dark:bg-brand-500/10 dark:text-brand-100">
+      <p className="flex items-center gap-1.5 rounded-md bg-tk-accent-soft px-2 py-1 text-xs text-tk-ink">
         <span className="min-w-0 flex-1 truncate">
           {item.anchor.attribute ? <>Tied to <b>{item.anchor.fieldLabel || `a ${partLabel}`}</b></> : `Not tied to a ${partLabel}`}
         </span>
@@ -117,10 +117,10 @@ export function ReviewItemCard({
       <ReviewAttachments attachments={item.attachments} editable={editable} onChange={(attachments) => onChange({ attachments })} />
 
       {item.replies.length ? (
-        <ul className="space-y-1.5 border-l-2 border-slate-200 pl-2 dark:border-slate-700">
+        <ul className="space-y-1.5 border-l-2 border-tk-line-soft pl-2">
           {item.replies.map((entry) => (
             <li key={entry.id}>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{personLabel(entry.author)} · round {entry.round}</p>
+              <p className="text-xs text-tk-ink-3">{personLabel(entry.author)} · round {entry.round}</p>
               <p className="whitespace-pre-wrap">{entry.text}</p>
             </li>
           ))}

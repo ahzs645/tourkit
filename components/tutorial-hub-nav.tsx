@@ -38,43 +38,43 @@ export function TutorialHubNav({ area, showEmulators = true, context, views = []
     onViewChange?.(target.id);
     event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-view="${target.id}"]`)?.focus();
   };
-  return <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+  return <header className="border-b border-tk-line-soft bg-tk-bg">
     <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 sm:px-5">
       <nav aria-label="Tutorial areas" className="-mb-px flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden scrollbar-hidden">
         {areas.map((entry) => {
           const active = entry.id === area;
           return <a key={entry.id} href={entry.href} aria-current={active ? "page" : undefined} data-testid={`tutorial-area:${entry.id}`}
             className={cn(CONTROL_FOCUS, "relative shrink-0 whitespace-nowrap px-3.5 py-3.5 text-sm font-medium transition-colors",
-              active ? "text-slate-900 dark:text-white" : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white")}>
+              active ? "text-tk-ink" : "text-tk-ink-3 hover:text-tk-ink")}>
             {entry.label}
-            {active ? <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brand-500 dark:bg-brand-400" /> : null}
+            {active ? <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-tk-accent" /> : null}
           </a>;
         })}
       </nav>
       <div className="flex shrink-0 items-center gap-1">
         {trailing}
-        {environment.homeLink && <a href={environment.resolvePath(environment.homeLink.href)} className={cn(CONTROL_FOCUS, "rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white")}>
+        {environment.homeLink && <a href={environment.resolvePath(environment.homeLink.href)} className={cn(CONTROL_FOCUS, "rounded-lg px-2.5 py-1.5 text-sm font-medium text-tk-ink-3 hover:bg-tk-fill hover:text-tk-ink")}>
           {environment.homeLink.label}
         </a>}
       </div>
     </div>
-    <div className="border-t border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/60">
+    <div className="border-t border-tk-line-soft bg-tk-bg-2">
       <div className="mx-auto flex max-w-6xl items-stretch overflow-x-auto overflow-y-hidden scrollbar-hidden px-3 sm:px-5">
-        <span className="flex shrink-0 items-center whitespace-nowrap py-3 pl-3 pr-4 text-sm font-semibold text-slate-900 dark:text-white">{context}</span>
+        <span className="flex shrink-0 items-center whitespace-nowrap py-3 pl-3 pr-4 text-sm font-semibold text-tk-ink">{context}</span>
         {views.length ? <div role="tablist" aria-label={`${context} views`} className="-mb-px flex">
           {views.map((entry, index) => {
             const active = entry.id === view;
             return <button key={entry.id} type="button" role="tab" id={`tutorial-view-tab-${entry.id}`} aria-selected={active} aria-controls="tutorial-view-panel"
               tabIndex={active ? 0 : -1} data-view={entry.id} onClick={() => onViewChange?.(entry.id)} onKeyDown={(event) => onTabKey(event, index)}
               className={cn(CONTROL_FOCUS, "relative shrink-0 whitespace-nowrap px-4 py-3 text-sm font-medium transition-colors",
-                active ? "bg-white text-slate-900 dark:bg-slate-800/70 dark:text-white" : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white")}>
+                active ? "bg-tk-bg text-tk-ink" : "text-tk-ink-3 hover:text-tk-ink")}>
               {entry.label}
-              {active ? <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-brand-500 dark:bg-brand-400" /> : null}
+              {active ? <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-tk-accent" /> : null}
             </button>;
           })}
         </div> : null}
         {links.map((link) => <a key={link.href} href={link.href}
-          className={cn(CONTROL_FOCUS, "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-4 py-3 text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white")}>
+          className={cn(CONTROL_FOCUS, "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-4 py-3 text-sm font-medium text-tk-ink-3 hover:text-tk-ink")}>
           {link.icon}{link.label}<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
         </a>)}
       </div>

@@ -20,8 +20,8 @@ await bundleStudioPage("apps/recorder-extension/studio.ts", output, "studio", { 
 await copyFile(path.join(output, "studio", "player-runtime.json"), path.join(output, "player-runtime.json"));
 await build({ ...shared, entryPoints: ["apps/recorder-extension/ui.css"], outfile: path.join(output, "ui.css") });
 const html = (title, body, script, css) => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${title}</title><link rel="stylesheet" href="${css}"></head><body ${body}><main id="app"></main><script type="module" src="${script}"></script></body></html>\n`;
-await writeFile(path.join(output, "popup.html"), html("Tourkit recorder", 'class="tourkit-root" data-view="popup"', "ui.js", "ui.css"));
-await writeFile(path.join(output, "dashboard.html"), html("Tourkit recordings", 'class="tourkit-root" data-view="dashboard"', "ui.js", "ui.css"));
+await writeFile(path.join(output, "popup.html"), html("Tourkit recorder", 'data-view="popup"', "ui.js", "ui.css"));
+await writeFile(path.join(output, "dashboard.html"), html("Tourkit recordings", 'data-view="dashboard"', "ui.js", "ui.css"));
 await writeFile(path.join(output, "studio.html"), html("Tourkit Capture Studio", 'style="margin:0"', "studio.js", "studio.css"));
 const manifest = {
   manifest_version: 3, name: advanced ? "Tourkit Recorder · Local demos" : "Tourkit Recorder", version: "0.3.0", minimum_chrome_version: "120",
@@ -36,5 +36,5 @@ const manifest = {
 await writeFile(path.join(output, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 await copyFile(path.join(root, "apps/recorder-extension/README.md"), path.join(output, "README.md"));
 await copyFile(path.join(root, "LICENSE"), path.join(output, "LICENSE"));
-await writeFile(path.join(output, "THIRD_PARTY_NOTICES.txt"), "Tourkit Recorder includes rrweb/@rrweb/record and @rrweb/replay (MIT), React (MIT), JSZip (MIT), and Zod (MIT). Dependency license notices are preserved in bundled JavaScript. See package-lock.json in the source repository for exact versions.\n");
+await writeFile(path.join(output, "THIRD_PARTY_NOTICES.txt"), "Tourkit Recorder includes rrweb/@rrweb/record and @rrweb/replay (MIT), React (MIT), JSZip (MIT), React Flow (MIT), dagre (MIT), and Zod (MIT). Dependency license notices are preserved in bundled JavaScript. See package-lock.json in the source repository for exact versions.\n");
 console.log(`Built Tourkit Recorder in ${output}. Load this directory as an unpacked extension in chrome://extensions.`);

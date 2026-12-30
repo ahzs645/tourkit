@@ -30,9 +30,8 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
       className={clsx(
         styles.checkbox,
         CONTROL_FOCUS,
-        "h-4 w-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-slate-400 bg-white transition-colors checked:border-brand-600 checked:bg-brand-600 indeterminate:border-brand-600 indeterminate:bg-brand-600",
+        "h-4 w-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-tk-ink-3 bg-tk-bg text-tk-primary-ink transition-colors checked:border-tk-primary checked:bg-tk-primary indeterminate:border-tk-primary indeterminate:bg-tk-primary",
         "disabled:cursor-not-allowed disabled:opacity-50",
-        "dark:border-slate-500 dark:bg-slate-900 dark:checked:border-brand-500 dark:checked:bg-brand-500 dark:indeterminate:border-brand-500 dark:indeterminate:bg-brand-500",
         className
       )}
       {...rest}

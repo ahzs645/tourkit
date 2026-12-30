@@ -85,29 +85,29 @@ function ReviewInboxDrawer({ kinds, dropHint, partsFor, itemActions, bundles }: 
 
   return (
     <Drawer open onClose={close} side="right" titleId={titleId} className="w-[420px] max-w-full">
-      <div className="flex h-full flex-col text-sm text-slate-800 dark:text-slate-100" data-testid="review-inbox">
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+      <div className="flex h-full flex-col text-sm text-tk-ink" data-testid="review-inbox">
+        <div className="flex items-center justify-between border-b border-tk-line-soft px-4 py-3">
           <div className="min-w-0">
             <h2 id={titleId} className="font-semibold">Review feedback</h2>
-            {bundle ? <p className="truncate text-xs text-slate-500 dark:text-slate-400">{labels(kind).title} · {bundle.form.name} · {bundle.rounds.length} round{bundle.rounds.length === 1 ? "" : "s"}</p> : null}
+            {bundle ? <p className="truncate text-xs text-tk-ink-3">{labels(kind).title} · {bundle.form.name} · {bundle.rounds.length} round{bundle.rounds.length === 1 ? "" : "s"}</p> : null}
           </div>
           <Button size="sm" variant="ghost" iconOnly aria-label="Close" leftIcon={<X className="h-4 w-4" />} onClick={close} />
         </div>
         {available.length > 1 ? (
-          <div className="flex gap-1 border-b border-slate-200 px-4 py-2 dark:border-slate-700" role="tablist" aria-label="Reviews">
+          <div className="flex gap-1 border-b border-tk-line-soft px-4 py-2" role="tablist" aria-label="Reviews">
             {available.map((entry) => (
               <button key={entry} type="button" role="tab" aria-selected={entry === kind} onClick={() => setChosen(entry)}
-                className={clsx("rounded-md px-2 py-1 text-xs", entry === kind ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : "text-slate-600 dark:text-slate-300", CONTROL_FOCUS)}>
+                className={clsx("rounded-md px-2 py-1 text-xs", entry === kind ? "bg-tk-ink text-tk-bg" : "text-tk-ink-2", CONTROL_FOCUS)}>
                 {labels(entry).title}
               </button>
             ))}
           </div>
         ) : null}
         {!bundle ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-slate-600 dark:text-slate-300">
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-tk-ink-2">
             <p>Open the HTML, ZIP or JSON a reviewer sent back, or {dropHint}.</p>
             <Button variant="primary" leftIcon={<FolderOpen className="h-4 w-4" />} onClick={openFile}>Open review file</Button>
-            {error ? <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{error}</p> : null}
+            {error ? <p role="alert" className="text-xs text-tk-danger">{error}</p> : null}
           </div>
         ) : (
           <ReviewList key={kind} bundle={bundle} parts={partsFor?.(bundle) ?? new Map()} itemActions={itemActions} onOpenFile={openFile} error={error} close={close} />
@@ -159,11 +159,11 @@ function ReviewList({ bundle, parts, itemActions, onOpenFile, error, close }: {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2 dark:border-slate-700">
-        <div className="inline-flex rounded-md border border-slate-200 p-0.5 dark:border-slate-700" role="group" aria-label="Show">
+      <div className="flex items-center justify-between gap-2 border-b border-tk-line-soft px-4 py-2">
+        <div className="inline-flex rounded-md border border-tk-line-soft p-0.5" role="group" aria-label="Show">
           {(["open", "all"] as const).map((value) => (
             <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}
-              className={clsx("rounded px-2 py-1 text-xs", filter === value ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : "text-slate-600 dark:text-slate-300", CONTROL_FOCUS)}>
+              className={clsx("rounded px-2 py-1 text-xs", filter === value ? "bg-tk-ink text-tk-bg" : "text-tk-ink-2", CONTROL_FOCUS)}>
               {value === "open" ? "Open" : "All"}
             </button>
           ))}
@@ -171,10 +171,10 @@ function ReviewList({ bundle, parts, itemActions, onOpenFile, error, close }: {
         <Button size="sm" variant="secondary" leftIcon={<FolderOpen className="h-3.5 w-3.5" />} onClick={onOpenFile}>Open another</Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        {items.length === 0 ? <p className="py-6 text-center text-slate-500 dark:text-slate-400">Nothing {filter === "open" ? "open" : "here"}.</p> : null}
+        {items.length === 0 ? <p className="py-6 text-center text-tk-ink-3">Nothing {filter === "open" ? "open" : "here"}.</p> : null}
         {[...byRound.entries()].map(([round, entries]) => (
           <section key={round} className="mb-4">
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-tk-ink-3">
               Round {round} · {personLabel(bundle.rounds.find((entry) => entry.number === round)?.reviewer)}
             </h3>
             <ul className="space-y-2">
@@ -182,19 +182,19 @@ function ReviewList({ bundle, parts, itemActions, onOpenFile, error, close }: {
                 const state = parts.size ? reviewItemState(item, parts) : "current";
                 const note = state === "changed" || state === "removed" ? labels(kind)[state] : null;
                 return (
-                  <li key={item.id} className={clsx("rounded-lg border border-slate-200 p-2.5 dark:border-slate-700", item.status === "resolved" && "opacity-60")} data-testid="review-inbox-item">
+                  <li key={item.id} className={clsx("rounded-lg border border-tk-line-soft p-2.5", item.status === "resolved" && "opacity-60")} data-testid="review-inbox-item">
                     <div className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white" style={{ background: item.color }}>{numbers.get(item.id)}</span>
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">{item.anchor.fieldLabel || item.page}</p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">{item.page} · {personLabel(item.author)}{note ? ` · ${note}` : ""}</p>
+                        <p className="text-xs text-tk-ink-3">{item.page} · {personLabel(item.author)}{note ? ` · ${note}` : ""}</p>
                       </div>
                     </div>
-                    {item.text ? <p className="mt-1.5 whitespace-pre-wrap">{item.text}</p> : item.kind === "drawing" ? <p className="mt-1.5 italic text-slate-500">A drawing on the page.</p> : null}
+                    {item.text ? <p className="mt-1.5 whitespace-pre-wrap">{item.text}</p> : item.kind === "drawing" ? <p className="mt-1.5 italic text-tk-ink-3">A drawing on the page.</p> : null}
                     {item.attachments.length ? <div className="mt-1.5"><ReviewAttachments attachments={item.attachments} editable={false} onChange={() => undefined} /></div> : null}
                     {item.replies.map((entry) => (
-                      <div key={entry.id} className="mt-1.5 border-l-2 border-slate-200 pl-2 dark:border-slate-700">
-                        <p className="text-xs text-slate-500 dark:text-slate-400">{personLabel(entry.author)} · round {entry.round}</p>
+                      <div key={entry.id} className="mt-1.5 border-l-2 border-tk-line-soft pl-2">
+                        <p className="text-xs text-tk-ink-3">{personLabel(entry.author)} · round {entry.round}</p>
                         <p className="whitespace-pre-wrap">{entry.text}</p>
                       </div>
                     ))}
@@ -222,12 +222,12 @@ function ReviewList({ bundle, parts, itemActions, onOpenFile, error, close }: {
           </section>
         ))}
       </div>
-      <div className="space-y-2 border-t border-slate-200 px-4 py-3 dark:border-slate-700">
+      <div className="space-y-2 border-t border-tk-line-soft px-4 py-3">
         <label className="block text-xs">
           <span className="mb-1 block font-medium">Link to the updated version (for round {currentRound(bundle).number + 1})</span>
           <Input value={shareUrl} onChange={(event) => setShareUrl(event.target.value)} placeholder="Paste a new link, or keep the old one" />
         </label>
-        {error ? <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{error}</p> : null}
+        {error ? <p role="alert" className="text-xs text-tk-danger">{error}</p> : null}
         <div className="flex flex-wrap gap-1.5">
           <Button size="sm" variant="primary" leftIcon={<Download className="h-3.5 w-3.5" />} disabled={busy} onClick={() => void download("html")}>Send back as HTML</Button>
           <Button size="sm" variant="secondary" leftIcon={<Download className="h-3.5 w-3.5" />} disabled={busy} onClick={() => void download("zip")}>ZIP</Button>

@@ -2,7 +2,9 @@ import { installAdapters } from "./reconstruction/adapters";
 import { practiceState, commitRules, interpolate } from "./reconstruction/rules";
 import { destination, entryStep, fieldValue, practiceRoutes } from "./practice";
 import { controlSelector, resolveTarget, targetDetails } from "./targets";
+import { NOT_QUITE, UNAVAILABLE_CONTROL, WRONG_ANSWER } from "./messages";
 import { checkpointEvents, checkpointIndex } from "./checkpoint";
+import type { CaptureMove } from "./results";
 import type { BrowserCaptureAction, BrowserCaptureEvent, BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget, BrowserCaptureTextEdit } from "./types";
 import { parseBrowserCapture } from "./validation";
 import { applyCapturedElementEdits } from "./element-edits";
@@ -35,6 +37,10 @@ export interface BrowserCaptureReplayOptions {
   onStepChange?: (index: number, step: BrowserCaptureStep | undefined) => void;
   onAction?: (action: BrowserCaptureObservedAction) => void;
   onWarning?: (message: string) => void;
+  /** Practice did, or failed to do, what a scored step asks for. */
+  onAttempt?: (step: BrowserCaptureStep, right: boolean) => void;
+  /** What the learner did in Practice: answers, first tries and where they led. */
+  onMove?: (move: CaptureMove) => void;
   onComplete?: (step: BrowserCaptureStep | undefined) => void;
 }
 
@@ -109,6 +115,17 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   // Destroy-before-load is normal in React strict mode; callers may still await ready.
   void ready.catch(() => {});
   const step = () => capture.steps[index];
+  const attempt = (right: boolean) => { if (autoAdvance && step()?.scored) options.onAttempt?.(step()!, right); };
+  /** The answer that was clicked. Next has none, even where it passes the right one. */
+  let chosen: number | undefined;
+  const moved = (right: boolean, to?: number) => {
+    const current = step();
+    if (!autoAdvance || !current) return;
+    options.onMove?.({ step: current.id, ...(current.scored ? { right } : {}), ...(chosen === undefined ? {} : { answer: chosen }),
+      ...(to === undefined ? {} : { to: capture.steps[to]?.id ?? null }) });
+  };
+  /** A try that leaves the learner where they are. */
+  const missed = () => { attempt(false); if (step()?.scored || step()?.scene?.kind === "question") moved(false); };
   const documentAt = (end: number) => {
     let identity: string | undefined;
     let explicitIdentity = false;
@@ -233,18 +250,21 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
     const value = ["input", "change"].includes(type) ? storeValue(element, target) : undefined;
     options.onAction?.({ type, target, ...(value === undefined ? {} : { value }) });
     if (!autoAdvance || complete) return;
+    chosen = type === "click" ? step()?.scene?.answers?.find(answer => replayer?.getMirror().getNode(answer.nodeId)?.contains(element))?.nodeId : undefined;
     if (matches(element, type, value)) { next(); return; }
     if (type === "click") {
       for (const link of step()?.links ?? []) {
         if (!resolve(link.target)?.contains(element)) continue;
         const to = capture.steps.findIndex(candidate => candidate.id === link.stepId && !candidate.disabled);
-        if (to >= 0) return visit(to);
+        if (to >= 0) { attempt(false); moved(false, to); return visit(to); }
       }
       if (element.closest(controlSelector) && !getTargetElement()?.contains(element)) {
-        options.onWarning?.("That control is unavailable on this step. Use the highlighted control or Next.");
+        missed();
+        options.onWarning?.(step()?.scene || step()?.scored ? NOT_QUITE : UNAVAILABLE_CONTROL);
       }
     } else if (type === "change" && step()?.value !== undefined && getTargetElement() === element) {
-      options.onWarning?.("That answer does not match this step. Try again.");
+      missed();
+      options.onWarning?.(WRONG_ANSWER);
     }
   }
 
@@ -276,7 +296,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
           const element = source;
           const value = storeValue(element, pickTarget(element));
           if (autoAdvance && matches(element, "change", value)) next();
-          else if (autoAdvance && getTargetElement() === element) options.onWarning?.("That answer does not match this step. Try again.");
+          else if (autoAdvance && getTargetElement() === element) { missed(); options.onWarning?.(WRONG_ANSWER); }
         }
       };
       doc.addEventListener("keydown", onEnter, true);
@@ -344,7 +364,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
         isActive: () => !destroyed && generation === seekGeneration && autoAdvance && !complete,
         go(id) {
           const to = capture.steps.findIndex(candidate => candidate.id === id && !candidate.disabled);
-          if (to >= 0) visit(to);
+          if (to >= 0) { chosen = undefined; moved(false, to); visit(to); }
           else options.onWarning?.("This destination is unavailable.");
         },
         changed(node) {
@@ -395,23 +415,26 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
       const value = adapter && "variable" in adapter ? variables.get(adapter.variable) : element ? storeValue(element, current.target) : undefined;
       if (current.variable && value !== undefined) variables.set(current.variable,value);
       if (current.value !== undefined && value !== current.value) {
-        options.onWarning?.("That answer does not match this step. Try again.");
+        missed();
+        options.onWarning?.(WRONG_ANSWER);
         return;
       }
     }
     const route = destination(capture.steps, index, variables, autoAdvance);
+    attempt(!route.blocked && !route.message);
     if (!route.blocked && !route.message && autoAdvance && current.rules) {
       try { commitRules(current.rules, state); }
       catch (error) { options.onWarning?.(error instanceof Error ? error.message : "The exercise could not apply this change."); return; }
     }
     if (!route.blocked) {
+      moved(!route.message, route.index);
       if (route.index >= 0) visit(route.index);
       else {
         complete = true;
         if (step()?.afterMs !== undefined) seek(step()!.afterMs!);
         options.onComplete?.(step());
       }
-    }
+    } else if (current.scored) moved(false);
     if (route.message) options.onWarning?.(route.message);
   }
   /** Where Back goes in a run that opened here: in Practice, only to a step that leads here. */
@@ -550,7 +573,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
   resize();
 
   return {
-    ready, seekStep, whenSettled: () => seekSettled, findText, next, back, retry, canGoBack: () => history.length > 0 || (index > entryStep(capture) && stepBefore() >= 0), reset, getCurrentStep: step, getCurrentIndex: () => index, isComplete: () => complete,
+    ready, seekStep, whenSettled: () => seekSettled, findText, next: () => { chosen = undefined; next(); }, back, retry, canGoBack: () => history.length > 0 || (index > entryStep(capture) && stepBefore() >= 0), reset, getCurrentStep: step, getCurrentIndex: () => index, isComplete: () => complete,
     setAutoAdvance: (enabled) => { autoAdvance = enabled; },
     getTargetElement, getTargetRect: () => measureElement(getTargetElement()), getElementRect, getDocument, pickTarget,
     beginTargetPicking: (callback) => { pick = callback; }, endTargetPicking: () => { pick = undefined; },

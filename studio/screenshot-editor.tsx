@@ -86,9 +86,9 @@ export function ScreenshotEditor({ screenshot, onSave, onClose }: {
       <Button size="sm" disabled={busy} onClick={reset}>Reset original</Button>
     </Modal.Toolbar>
     <Modal.Body>
-      <p className="mb-2 text-sm text-slate-600 dark:text-slate-400">{TOOLS.find((item) => item.id === tool)?.description}</p>
+      <p className="mb-2 text-sm text-tk-ink-3">{TOOLS.find((item) => item.id === tool)?.description}</p>
       {tool === "text" && <Input aria-label="Annotation text" value={text} maxLength={200} disabled={busy} onChange={(event) => setText(event.target.value)} className="mb-3" />}
-      <div className="overflow-auto rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-950">
+      <div className="overflow-auto rounded-lg border border-tk-line-soft bg-tk-bg-2">
         <svg aria-label="Screenshot annotation preview" role="img" viewBox={`0 0 ${base.width} ${base.height}`}
           className="block h-auto w-full touch-none" style={{ cursor: "crosshair" }}
           onPointerDown={(event) => {
@@ -120,13 +120,13 @@ export function ScreenshotEditor({ screenshot, onSave, onClose }: {
           })}
           {edit.annotations.filter((annotation) => annotation.kind === "redact").map((annotation, index) => <rect key={index} {...annotation.rect} fill="black" />)}
           {drag && tool === "arrow" && <line x1={drag.start.x} y1={drag.start.y} x2={drag.end.x} y2={drag.end.y} stroke="#dc2626" strokeWidth={stroke} markerEnd={`url(#${markerId})`} />}
-          {preview && <rect {...preview} fill={tool === "redact" ? "black" : "none"} stroke="#2563eb" strokeWidth={stroke} strokeDasharray="10 5" />}
+          {preview && <rect {...preview} fill={tool === "redact" ? "black" : "none"} style={{ stroke: "var(--tourkit-accent)" }} strokeWidth={stroke} strokeDasharray="10 5" />}
           {edit.crop && <>
             <rect x="0" y="0" width={base.width} height={edit.crop.y} fill="white" fillOpacity=".65" />
             <rect x="0" y={edit.crop.y + edit.crop.height} width={base.width} height={base.height - edit.crop.y - edit.crop.height} fill="white" fillOpacity=".65" />
             <rect x="0" y={edit.crop.y} width={edit.crop.x} height={edit.crop.height} fill="white" fillOpacity=".65" />
             <rect x={edit.crop.x + edit.crop.width} y={edit.crop.y} width={base.width - edit.crop.x - edit.crop.width} height={edit.crop.height} fill="white" fillOpacity=".65" />
-            <rect {...edit.crop} fill="none" stroke="#2563eb" strokeWidth={stroke} />
+            <rect {...edit.crop} fill="none" style={{ stroke: "var(--tourkit-accent)" }} strokeWidth={stroke} />
           </>}
         </svg>
       </div>
@@ -147,8 +147,8 @@ export function ScreenshotEditor({ screenshot, onSave, onClose }: {
       <div className="mt-4 space-y-3">
         <label className="block text-sm font-medium">Accessible description<Input aria-label="Screenshot accessible description" value={alt} maxLength={500} disabled={busy} onChange={(event) => setAlt(event.target.value)} /></label>
         <label className="block text-sm font-medium">Caption (optional)<Input aria-label="Screenshot caption" value={caption} maxLength={500} disabled={busy} onChange={(event) => setCaption(event.target.value)} /></label>
-        <p className="text-xs text-slate-500">Exports contain the edited image. The editable draft retains the original for Reset original.</p>
-        {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+        <p className="text-xs text-tk-ink-3">Exports contain the edited image. The editable draft retains the original for Reset original.</p>
+        {error && <p role="alert" className="text-sm text-tk-danger">{error}</p>}
       </div>
     </Modal.Body>
     <Modal.Footer><Button disabled={busy} onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} onClick={() => void save()}>Save screenshot</Button></Modal.Footer>

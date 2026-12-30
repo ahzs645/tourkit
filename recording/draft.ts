@@ -22,6 +22,7 @@ import type {
   TutorialRecordingStep
 } from "./types";
 import { isTutorialGuideBlock } from "./content-blocks";
+import type { OutlineStep } from "../shared/outline";
 import { publishedScreenshot } from "../core/screenshot";
 
 const makeId = (): string =>
@@ -404,6 +405,32 @@ export function insertDraftStep(
   const steps = [...draft.steps];
   steps.splice(index + 1, 0, step);
   return { ...draft, updatedAt: now.toISOString(), steps };
+}
+
+/** Adds the steps of a written procedure after `afterStepId` (or at the end), each to read and continue. */
+export function insertDraftOutline(
+  draft: TutorialRecordingDraft,
+  steps: readonly OutlineStep[],
+  afterStepId: string | null,
+  now = new Date()
+): TutorialRecordingDraft {
+  const index = afterStepId ? draft.steps.findIndex((step) => step.id === afterStepId) : draft.steps.length - 1;
+  const previous = index >= 0 ? draft.steps[index] : undefined;
+  const following = draft.steps[index + 1];
+  const start = previous ? previous.atMs : -1_000;
+  const gap = following ? Math.min(1_000, (following.atMs - start) / (steps.length + 1)) : 1_000;
+  const added = steps.map((step, at): TutorialRecordingStep => ({
+    id: makeId(),
+    atMs: Math.max(0, Math.round(start + gap * (at + 1))),
+    // Shorter than a captured lesson's title; the rest stays in the instruction.
+    title: step.title.length > 160 ? `${step.title.slice(0, 159)}…` : step.title,
+    instruction: (step.instruction || (step.title.length > 160 ? step.title : "Do this, then select Next.")).slice(0, 4_000),
+    chapterId: previous?.chapterId,
+    mode: draft.defaultMode,
+    completion: "continue",
+    screenshotMode: "none"
+  }));
+  return { ...draft, updatedAt: now.toISOString(), steps: [...draft.steps.slice(0, index + 1), ...added, ...draft.steps.slice(index + 1)] };
 }
 
 export function addDraftChapter(

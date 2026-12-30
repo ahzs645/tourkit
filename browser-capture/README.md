@@ -68,6 +68,16 @@ The player converts captured stylesheet links into inline styles, resolves bundl
 CSS imports with bounded recursion, and replaces embedded image/font references.
 Missing resources stay blocked; replay does not fetch the original URL.
 
+## Written steps
+
+A step with `scene` was written instead of recorded. `scene.kind` is `reading`,
+`question` or `feedback`. Its events are a generated snapshot of the step’s own
+title, instruction and answers, so any player shows it like a recorded screen.
+The right answer is the step’s `target`. A wrong answer with a destination is one of its `links`.
+`createWrittenLesson(parseOutline(text))` builds a lesson, and `pathMap(capture)`
+returns every step’s routes with the problems found in them. A `feedback` step is
+never the implicit next step. `scored` hides the target in practice.
+
 ## Replay adapter
 
 The core entry point does not depend on rrweb. Supply a compatible engine factory:
@@ -125,11 +135,14 @@ pixels only. The [lesson library](../library/README.md#captured-websites) lists 
   opens there next time. **Reset** starts over. Resetting or finishing clears it;
 - `onStepChange(step, index)`: each step shown, as a `TutorialLessonStep`;
 - `onComplete(mode)`: `autoplay` when Watch moved the lesson through any step of
-  the run, otherwise `practice`. Pass it to a completion store's `mark`.
+  the run, otherwise `practice`. Pass it to a completion store's `mark`;
+- `onRun(run)`: what the learner has done so far in Practice, after each move and
+  at the end. See [Learners' results](#learners-results).
 
 Nothing is stored without a `progressStore`, and exported offline files have none.
 
-Only the position is saved, never what the learner typed or chose. The recorded
+Only the position is saved, and with `onRun` the answers chosen so far. What the
+learner typed never is. The recorded
 screens rebuild themselves, so most lessons reopen at the step reached; a field
 filled in earlier shows its recorded value. When a step stores an answer (or adds
 a record to a simulated list) that **another** step uses in a condition, binding
@@ -142,6 +155,29 @@ before the saved one are considered.
 `initialStepId` opens a given step and ignores a saved one. The store is fixed
 when the player mounts; change the player's `key` for another learner or lesson.
 `ScreenshotWalkthroughPlayer` keeps no progress: its files carry no lesson ID.
+
+## Learners' results
+
+A `CaptureRun` is one go at a lesson: the steps taken, the answers chosen and
+whether each scored step was right. It has a random ID and no name, time or typed
+text. `onRun` gives the whole run again after each move, so keep the last one for
+each `id`; your server decides who may send and read them. Give the runs to
+Capture Studio, which counts them on the path map:
+
+```tsx
+<BrowserCapturePlayer capture={capture} onRun={(run) => saveRun(run.id, run)} />
+<CaptureStudio initialCapture={capture} results={runs} />
+```
+
+- A run that is not finished shows where someone stopped. With a `progressStore`,
+  a learner who comes back goes on with the same run.
+- A run that Watch moved is marked `watched` and is not counted.
+- **Practice again** and **Reset** begin a new run, so counts are of runs, not people.
+- `captureResults(capture, runs)` returns the counts, and `earlier` says how many
+  runs used other steps or answers than the lesson has now.
+
+An exported file has no server to report to. With `resultsFile` set, its last card
+offers **Save my results**. `parseCaptureResults(text)` checks and reads that file.
 
 ## Isolation and privacy
 

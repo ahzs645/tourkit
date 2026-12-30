@@ -1,3 +1,4 @@
+import { WRONG_VALUE } from "./messages";
 import type { BrowserCapturePackage, BrowserCaptureStep, CaptureCondition } from "./types";
 
 export function entryStep(capture: BrowserCapturePackage) {
@@ -14,15 +15,20 @@ export function passes(condition: CaptureCondition, variables: ReadonlyMap<strin
   }
 }
 
+/** The step after this one when none is named. Feedback is only ever shown for an answer. */
+export function followingStep(steps: readonly BrowserCaptureStep[], index: number): number {
+  return steps.findIndex((candidate, at) => at > index && !candidate.disabled && candidate.scene?.kind !== "feedback");
+}
+
 /** Watch follows the recorded chronology. Practice follows the authored graph. */
 export function destination(steps: BrowserCaptureStep[], index: number, variables: ReadonlyMap<string, string>, practice: boolean) {
   const step = steps[index];
-  const next = steps.findIndex((candidate, at) => at > index && !candidate.disabled);
+  const next = followingStep(steps, index);
   if (!practice || !step) return { index: next };
   const invalid = step.condition && !passes(step.condition, variables);
   if (!invalid && step.finishOnSuccess) return { index: -1 };
   const target = invalid ? step.condition?.otherwise : step.nextStepId;
-  const message = invalid ? step.condition?.message || "Check your answer and try again." : "";
+  const message = invalid ? step.condition?.message || WRONG_VALUE : "";
   if (invalid && !target) return { index, message, blocked: true };
   if (!target) return { index: next };
   const to = steps.findIndex(candidate => candidate.id === target && !candidate.disabled);
@@ -39,7 +45,7 @@ export function namedRoutes(step: BrowserCaptureStep): string[] {
 export function practiceRoutes(steps: readonly BrowserCaptureStep[], index: number): number[] {
   const step = steps[index]!;
   const routes = namedRoutes(step).map(id => steps.findIndex(candidate => candidate.id === id && !candidate.disabled));
-  if (!step.nextStepId && !step.finishOnSuccess) routes.push(steps.findIndex((candidate, at) => at > index && !candidate.disabled));
+  if (!step.nextStepId && !step.finishOnSuccess) routes.push(followingStep(steps, index));
   return routes.filter(at => at >= 0);
 }
 

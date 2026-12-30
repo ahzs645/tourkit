@@ -1,4 +1,5 @@
-import { entryStep, namedRoutes, practiceRoutes, variablesStored, variablesUsed } from "./practice";
+import { pathMap } from "./path-map";
+import { variablesStored, variablesUsed } from "./practice";
 import { controlSelector } from "./targets";
 import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "./types";
 
@@ -30,27 +31,15 @@ export function captureControls(doc: Document, step: BrowserCaptureStep, describ
 
 /** Report only evidence in the package. An unknown path is never inferred as supported. */
 export function captureCoverage(capture: BrowserCapturePackage) {
-  const active = new Set(capture.steps.filter(step => !step.disabled).map(step => step.id));
   const defined = new Set(capture.steps.filter(step => !step.disabled).flatMap(step => [...variablesStored(step)]));
-  const findings = capture.warnings.map(item => item.message);
-  const reachable = new Set<string>();
-  const pending = [entryStep(capture)];
-  while (pending.length) {
-    const index = pending.pop()!;
-    const step = capture.steps[index];
-    if (!step || reachable.has(step.id)) continue;
-    reachable.add(step.id);
-    pending.push(...practiceRoutes(capture.steps, index));
-  }
+  const findings = [...capture.warnings, ...pathMap(capture).issues].map(item => item.message);
   for (const step of capture.steps) {
     if (step.disabled) continue;
-    if (!reachable.has(step.id)) findings.push(step.title + " is unreachable in practice.");
     if (!step.target && !["navigate", "continue", "scroll"].includes(step.action)) findings.push(step.title + " needs a target.");
-    if (namedRoutes(step).some(id => !active.has(id))) findings.push(step.title + " points to an unavailable step.");
     for (const name of variablesUsed(step)) if (!defined.has(name)) findings.push(step.title + " uses an undefined variable " + name + ".");
   }
   return {
-    steps: active.size,
+    steps: capture.steps.filter(step => !step.disabled).length,
     screenshots: capture.steps.filter(step => !step.disabled && step.screenshot).length,
     resources: capture.assets?.length ?? 0,
     fixtures: capture.services?.fixtures?.length ?? 0,

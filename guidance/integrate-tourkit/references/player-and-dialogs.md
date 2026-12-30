@@ -143,6 +143,8 @@ Compile/import `styles.css` once with Tailwind v4 for an independent app. If
 the app already owns preflight, import `ui/theme.css` after Tailwind and add
 the Tourkit sources to Tailwind's `@source` list. Include CSS modules for the checkbox and Driver's CSS import.
 Put `.dark` on html/body so body portals share the mode.
+Set the app's colours with `--tourkit-*` variables on `:root`; they reach every
+Tourkit screen, dialog and menu. The README's **Colours** section lists them.
 
 Tourkit's example build (`tooling/build-example.mjs`) already compiles the
 theme and scans its sources and HTML shell. Those example entrypoints deliberately do
