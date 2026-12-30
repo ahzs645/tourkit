@@ -89,6 +89,10 @@ export interface TutorialPlayerLabels {
   takeMeBack: string;
   skipStep: string;
   stopTutorial: string;
+  /** Title of the card shown when the last step is done. */
+  completeTitle: string;
+  /** Starts a finished captured lesson over. */
+  practiceAgain: string;
 }
 
 export const DEFAULT_TUTORIAL_PLAYER_LABELS: TutorialPlayerLabels = {
@@ -116,6 +120,8 @@ export const DEFAULT_TUTORIAL_PLAYER_LABELS: TutorialPlayerLabels = {
   takeMeBack: "Take me back",
   skipStep: "Skip step",
   stopTutorial: "Stop tutorial",
+  completeTitle: "Nice work — you did it!",
+  practiceAgain: "Practice again",
 };
 
 /** Fills `{name}` placeholders in a label. */

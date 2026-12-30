@@ -160,7 +160,7 @@ Other identifiers on the wire or in the DOM:
 | Capture handshake protocol | `tourkit-capture-v1` |
 | Browser capture file format | `tourkit-browser-capture`, version `1` |
 | Recorder extension messages | `tourkit-recorder-v1` |
-| Overlay CSS classes | `tourkit-ring`, `tourkit-pointer`, `tourkit-surface`, `tourkit-popover` |
+| Overlay CSS classes | `tourkit-ring`, `tourkit-pointer`, `tourkit-surface`, `tourkit-popover`, `tourkit-step-card`, `tourkit-step-actions` |
 | Overlay CSS variables | `--tourkit-*` |
 | Studio stage overlay element id | `tourkit-stage-overlay` |
 | Review feedback file format and HTML data id | `tourkit-review-feedback` |

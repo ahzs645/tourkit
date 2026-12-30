@@ -190,7 +190,7 @@ test("Capture Studio edits, persists, exports and reimports a real DOM recording
   await viewer.getByRole("heading", { name: "Make it yours", exact: true }).waitFor();
   assert.equal(await offlineInterface.getByLabel("Project name", { exact: true }).inputValue(), "Offline learner", "Learner input survives the recorded checkpoint change.");
   await offlineInterface.getByLabel("Project name", { exact: true }).press("Enter");
-  await viewer.getByRole("heading", { name: "You have reached the end.", exact: true }).waitFor();
+  await viewer.getByRole("heading", { name: "Nice work — you did it!", exact: true }).waitFor();
   assert.equal(await offlineInterface.getByLabel("Project name", { exact: true }).inputValue(), "Offline learner", "Completion must not remount and clear the replay session.");
   await viewer.getByRole("button", { name: "Practice again", exact: true }).click();
   await viewer.getByRole("heading", { name: "Start a new project", exact: true }).waitFor();
@@ -229,10 +229,10 @@ test("Capture Studio edits, persists, exports and reimports a real DOM recording
     (await mobileViewer.locator(".tk-screenshot-frame").boundingBox()).y + (await mobileViewer.locator(".tk-screenshot-frame").boundingBox()).height - 1);
   await hotspot.tap();
   await mobileViewer.getByRole("heading", { name: "Create the project", exact: true }).waitFor();
-  await mobileViewer.getByRole("button", { name: "Previous step", exact: true }).tap();
+  await mobileViewer.getByRole("button", { name: "Previous tutorial step", exact: true }).tap();
   await mobileViewer.getByRole("button", { name: "Activate hotspot: Skip to naming", exact: true }).tap();
   await mobileViewer.getByRole("heading", { name: "Make it yours", exact: true }).waitFor();
-  await mobileViewer.getByRole("button", { name: "Previous step", exact: true }).tap();
+  await mobileViewer.getByRole("button", { name: "Previous tutorial step", exact: true }).tap();
   await mobileViewer.getByRole("heading", { name: "Start a new project", exact: true }).waitFor();
   assert.deepEqual(screenshotRequests, []);
   await mobile.close();

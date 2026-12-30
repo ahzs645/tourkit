@@ -145,7 +145,7 @@ test("a captured website is listed, practised, resumed and completed beside appl
   await expect(card).toContainText("Step 3 of 4");
   await card.getByRole("button", { name: "Continue", exact: true }).click();
   await heading("Create the project").waitFor();
-  await expect(lesson.getByRole("button", { name: "Previous step", exact: true })).toBeEnabled();
+  await expect(lesson.getByRole("button", { name: "Previous tutorial step", exact: true })).toBeEnabled();
   await captured.getByRole("button", { name: "Create project", exact: true }).click();
   await heading("You are ready to go").waitFor();
   await expect(progress).toHaveAttribute("aria-valuenow", "0");

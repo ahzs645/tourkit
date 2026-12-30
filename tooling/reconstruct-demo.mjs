@@ -240,7 +240,7 @@ async function compare(browser, capture, runtime, observed) {
       await input.fill(probe.value);
       await input.press("Enter");
       await frame.locator(submit).filter({ visible: true }).click();
-      await page.waitForFunction(() => ["1", "3"].includes(document.querySelector(".tk-capture-step-number")?.textContent));
+      await page.waitForFunction(() => /\b[13] of /.test(document.querySelector("[data-testid=tutorial-card-heading]")?.textContent ?? ""));
       const warning = await page
         .locator(".tk-capture-player-notice")
         .evaluateAll((items) => items[0]?.firstChild?.textContent?.trim());

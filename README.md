@@ -179,7 +179,9 @@ import { Tip, resetTips } from "tourkit/tips";
 
 `tips/tips.css` (in the combined stylesheet, and imported by the component for
 source consumers) styles the default `tourkit-tip` class prefix through
-`--tourkit-tip-*` custom properties. A host with its own design system passes
+`--tourkit-tip-*` custom properties. Their colours default to the shared
+`--tourkit-*` variables where the page sets them, and to the same values
+otherwise. A host with its own design system passes
 `classPrefix` (the block for `__head`, `__title`, `__close`, `__body`,
 `__actions`, `__image`, `__tail` and the `--<prefix>-tail` property),
 `closeIcon` and the button class names instead.
@@ -353,12 +355,13 @@ renderCard={(card) => (
 }
 ```
 
-Theme the card and ring with CSS variables on `.tourkit-surface` and
-`.tourkit-overlay`. Tourkit's defaults have zero specificity, so a host rule
-wins in any stylesheet order:
+The captured-website players show the same step card and ring. Theme them with
+CSS variables on `.tourkit-surface` and `.tourkit-overlay` for the application
+player and `.tk-capture` for captured lessons. Tourkit's defaults have zero
+specificity, so a host rule wins in any stylesheet order:
 
 ```css
-.tourkit-surface, .tourkit-overlay {
+.tourkit-surface, .tourkit-overlay, .tk-capture {
   --tourkit-bg: var(--card);
   --tourkit-ink: var(--card-foreground);
   --tourkit-ink-2: var(--muted-foreground);

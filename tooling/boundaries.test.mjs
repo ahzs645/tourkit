@@ -94,5 +94,7 @@ test("core stays free of React, and the library free of the capture engine and C
 test("the offline capture player carries no application player, stores or manifest schema", async () => {
   const { files } = await bundled("apps/capture-player/main.tsx");
   assert.ok(files.includes("browser-capture-studio/player.tsx"));
-  assert.deepEqual(files.filter((file) => /^(player|library|studio|recording)\/|^core\/schema\.ts$|^shared\/storage\.ts$/.test(file)), []);
+  // The step card, its words and the placement maths are shared with the application player; nothing else of it may follow.
+  const shared = ["player/step-card.tsx", "player/surface.ts", "player/types.ts", "player/card-placement.ts"];
+  assert.deepEqual(files.filter((file) => !shared.includes(file) && /^(player|library|studio|recording)\/|^core\/schema\.ts$|^shared\/storage\.ts$/.test(file)), []);
 });
