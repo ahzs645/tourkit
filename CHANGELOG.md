@@ -17,6 +17,36 @@
 - `driver.js` 1.12.1, `docx` 9.16.2, and `html2canvas-pro` 2.6.9, which no
   longer asks for Node 24.
 
+### One step card and one highlight in both players
+
+- Lessons on the live application and lessons on a captured website show the
+  same step card (`player/step-card.tsx`) and the same yellow ring
+  (`shared/highlight-ring.ts`). The screenshot marker and the live guide
+  (`guideCapturedLesson`) use that ring too, and it stops pulsing for people
+  who ask for reduced motion.
+- `BrowserCapturePlayer` and `ScreenshotWalkthroughPlayer` accept `labels`, the
+  same set the application player takes. The set gained `completeTitle` and
+  `practiceAgain`; code that builds a complete `TutorialPlayerLabels` object
+  must add them.
+- **Breaking:** the captured players' card has the application player's words
+  and names. The heading is "Practice · 1 of 4" instead of "Step 1 of 4". The
+  buttons are named "Previous tutorial step", "Next tutorial step", "Finish
+  tutorial" and "Pause tutorial" for assistive technology and tests ("Watch
+  demonstration" is unchanged), the retry button reads "Retry", and the last
+  card says "Nice work — you did it!".
+- **Breaking:** the `tk-capture-lesson-*` and `tk-capture-complete-icon`
+  classes are gone. Theme the card with `--tourkit-*` on `.tk-capture`; find it
+  with `.tourkit-step-card` and its position with
+  `data-testid="tutorial-card-heading"`.
+- A captured card is placed by the application player's placement code. It
+  tries a narrower width before it moves under the page.
+- The application player's card sets its own title weight and box sizing, so it
+  no longer changes with the host's CSS reset. Its step buttons are 44 px tall
+  on touch screens. Resume, recovery and completion buttons follow
+  `--tourkit-accent` instead of a fixed blue.
+- Tip colours default to the shared `--tourkit-*` variables. The
+  `--tourkit-tip-*` overrides work as before.
+
 ### Library lesson summaries
 
 - `TutorialLibrary`, `TutorialLibraryProgress`, the lesson card/row and the

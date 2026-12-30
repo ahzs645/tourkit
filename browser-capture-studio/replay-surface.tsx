@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { createBrowserCaptureReplay } from "../browser-capture/replay";
 import type { BrowserCapturePackage, BrowserCaptureTarget } from "../browser-capture/types";
+import { HIGHLIGHT_RING_CLASS, HIGHLIGHT_RING_CSS, HIGHLIGHT_RING_PADDING as RING_PADDING, HIGHLIGHT_RING_STYLE } from "../shared/highlight-ring";
 import { AnchoredCaptureCard, type CaptureAnchor } from "./anchored-card";
 import { createStudioReplayer } from "./capture-engine";
 
@@ -189,10 +190,12 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
   }, [stepIndex]);
 
   return <div className="tk-capture-replay-surface" ref={surfaceRef}>
+    <style>{HIGHLIGHT_RING_CSS}</style>
     <div className={`tk-capture-replay-viewport${picking ? " is-picking" : ""}`} ref={viewportRef}>
       <div className="tk-capture-replay-canvas" style={{ width: width * scale, height: height * scale }}>
         <div ref={rootRef} className="tk-capture-replay-root" style={{ width: "100%", height: height * scale }} />
-        {rect && !loading && !error && <div className="tk-capture-target-ring" aria-hidden="true" style={{ left: rect.left - 4, top: rect.top - 4, width: rect.width + 8, height: rect.height + 8 }} />}
+        {rect && !loading && !error && <div className={`tk-capture-target-ring ${HIGHLIGHT_RING_CLASS}`} aria-hidden="true" style={{ ...HIGHLIGHT_RING_STYLE,
+          left: rect.left - RING_PADDING, top: rect.top - RING_PADDING, width: rect.width + RING_PADDING * 2, height: rect.height + RING_PADDING * 2 }} />}
       </div>
       {loading && <div className="tk-capture-stage-message" role="status">Reconstructing the captured interface…</div>}
       {error && <div className="tk-capture-stage-message tk-capture-stage-error" role="alert"><strong>We could not open this screen</strong><p>{error}</p></div>}

@@ -3,24 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { defaultTutorialProgressStore } from "./progress";
+import { STEP_BUTTON_STYLE, STEP_CARD_FRAME_STYLE, STEP_PRIMARY_BUTTON_STYLE } from "./step-card";
 import { TUTORIAL_SURFACE_CSS, TUTORIAL_SURFACE_PROPS } from "./surface";
 import { TutorialOverlay } from "./tutorial-overlay";
 import { autoplayStepDurationMs } from "./playback-timing";
 import { formatTutorialLabel } from "./types";
 import type { TutorialPlayerProps } from "./types";
 import { useTutorialPlayback } from "./use-tutorial-playback";
-
-const pausedButtonStyle = {
-  display: "inline-flex",
-  alignItems: "center",
-  padding: "7px 12px",
-  border: "1px solid var(--tourkit-line)",
-  borderRadius: 8,
-  background: "var(--tourkit-bg)",
-  color: "var(--tourkit-ink)",
-  fontSize: 13,
-  cursor: "pointer",
-} as const;
 
 const CONFETTI_COLORS = ["#0284c7", "#f59e0b", "#10b981", "#f43f5e", "#8b5cf6"];
 const CONFETTI_DURATION_MS = 2_400;
@@ -168,7 +157,7 @@ function TutorialPlayerRun(props: TutorialPlayerProps) {
           aria-label={`Finished ${manifest.title}`}
           data-testid="tutorial-complete"
           {...TUTORIAL_SURFACE_PROPS}
-          style={{ position: "relative", width: "min(420px, calc(100vw - 32px))", padding: 20, border: "1px solid var(--tourkit-line-soft)", borderRadius: 14, background: "var(--tourkit-bg)", color: "var(--tourkit-ink)", boxShadow: "0 24px 60px rgba(15, 23, 42, .35)", textAlign: "center" }}
+          style={{ ...STEP_CARD_FRAME_STYLE, position: "relative", width: "min(420px, calc(100vw - 32px))", padding: 20, textAlign: "center" }}
         >
           <style>{TUTORIAL_SURFACE_CSS}</style>
           <button
@@ -182,7 +171,7 @@ function TutorialPlayerRun(props: TutorialPlayerProps) {
             <X size={15} aria-hidden />
           </button>
           <div aria-hidden style={{ fontSize: 34, lineHeight: 1 }}>🎉</div>
-          <strong style={{ display: "block", marginTop: 10, fontSize: 16 }}>Nice work — you did it!</strong>
+          <strong style={{ display: "block", marginTop: 10, fontSize: 16 }}>{labels.completeTitle}</strong>
           <p style={{ margin: "8px 0 16px", fontSize: 13, lineHeight: 1.55, color: "var(--tourkit-ink-2)" }}>
             You finished all {flatSteps.length} steps of “{manifest.title}”. What would you like to do next?
           </p>
@@ -195,8 +184,8 @@ function TutorialPlayerRun(props: TutorialPlayerProps) {
                 onClick={action.onSelect}
                 data-testid={action.primary ? "tutorial-complete-primary" : undefined}
                 style={action.primary
-                  ? { ...pausedButtonStyle, borderColor: "#0284c7", background: "#0284c7", color: "white", fontWeight: 600 }
-                  : pausedButtonStyle}
+                  ? STEP_PRIMARY_BUTTON_STYLE
+                  : STEP_BUTTON_STYLE}
               >
                 {action.label}
               </button>
@@ -221,7 +210,7 @@ function TutorialPlayerRun(props: TutorialPlayerProps) {
           aria-label={`Resume ${manifest.title}?`}
           data-testid="tutorial-resume-prompt"
           {...TUTORIAL_SURFACE_PROPS}
-          style={{ width: "min(420px, calc(100vw - 32px))", padding: 20, border: "1px solid var(--tourkit-line-soft)", borderRadius: 14, background: "var(--tourkit-bg)", color: "var(--tourkit-ink)", boxShadow: "0 24px 60px rgba(15, 23, 42, .35)" }}
+          style={{ ...STEP_CARD_FRAME_STYLE, width: "min(420px, calc(100vw - 32px))", padding: 20 }}
         >
           <style>{TUTORIAL_SURFACE_CSS}</style>
           <strong style={{ fontSize: 16 }}>Welcome back</strong>
@@ -231,10 +220,10 @@ function TutorialPlayerRun(props: TutorialPlayerProps) {
               : <>You were on step {pendingResume.stepIndex + 1} of {flatSteps.length} of “{manifest.title}”.{pendingResume.resolution === "step-moved" ? " The lesson has changed since; Continue picks up at the same step." : ""} Continue brings the workspace back to that step; starting over discards the saved progress.</>}
           </p>
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" autoFocus onClick={continueSavedRun} data-testid="tutorial-resume-continue" style={{ ...pausedButtonStyle, borderColor: "#0284c7", background: "#0284c7", color: "white", fontWeight: 600 }}>
+            <button type="button" autoFocus onClick={continueSavedRun} data-testid="tutorial-resume-continue" style={STEP_PRIMARY_BUTTON_STYLE}>
               Continue
             </button>
-            <button type="button" onClick={restartSavedRun} data-testid="tutorial-resume-restart" style={pausedButtonStyle}>
+            <button type="button" onClick={restartSavedRun} data-testid="tutorial-resume-restart" style={STEP_BUTTON_STYLE}>
               Start over
             </button>
           </div>
@@ -304,7 +293,7 @@ function TutorialPlayerRun(props: TutorialPlayerProps) {
         );
       }
       return (
-        <div ref={errorCardRef} role="alert" tabIndex={-1} data-testid="tutorial-error" {...TUTORIAL_SURFACE_PROPS} style={{ position: "fixed", right: 16, bottom: 16, zIndex: 8200, width: 340, padding: 16, border: "1px solid var(--tourkit-line-soft)", borderRadius: 12, background: "var(--tourkit-bg)", color: "var(--tourkit-ink)", boxShadow: "0 16px 40px rgba(15, 23, 42, .25)" }}>
+        <div ref={errorCardRef} role="alert" tabIndex={-1} data-testid="tutorial-error" {...TUTORIAL_SURFACE_PROPS} style={{ ...STEP_CARD_FRAME_STYLE, position: "fixed", right: 16, bottom: 16, zIndex: 8200, width: 340, padding: 16 }}>
           <style>{TUTORIAL_SURFACE_CSS}</style>
           <strong>{labels.errorTitle}</strong>
           <p style={{ margin: "8px 0 4px", fontSize: 13, color: "var(--tourkit-ink-2)" }}>{error}</p>
@@ -313,16 +302,16 @@ function TutorialPlayerRun(props: TutorialPlayerProps) {
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {takeMeBack ? (
-              <button type="button" onClick={takeMeBack} data-testid="tutorial-return" style={{ ...pausedButtonStyle, borderColor: "#0284c7", background: "#0284c7", color: "white", fontWeight: 600 }}>
+              <button type="button" onClick={takeMeBack} data-testid="tutorial-return" style={STEP_PRIMARY_BUTTON_STYLE}>
                 {labels.takeMeBack}
               </button>
             ) : (
-              <button type="button" onClick={() => setStatus("idle")} style={{ ...pausedButtonStyle, borderColor: "#0284c7", background: "#0284c7", color: "white", fontWeight: 600 }}>
+              <button type="button" onClick={() => setStatus("idle")} style={STEP_PRIMARY_BUTTON_STYLE}>
                 {labels.retry}
               </button>
             )}
-            <button type="button" onClick={next} style={pausedButtonStyle}>{labels.skipStep}</button>
-            <button type="button" onClick={stop} style={pausedButtonStyle}>{labels.stopTutorial}</button>
+            <button type="button" onClick={next} style={STEP_BUTTON_STYLE}>{labels.skipStep}</button>
+            <button type="button" onClick={stop} style={STEP_BUTTON_STYLE}>{labels.stopTutorial}</button>
           </div>
         </div>
       );
@@ -342,7 +331,7 @@ function TutorialPlayerRun(props: TutorialPlayerProps) {
       role="status"
       data-testid="tutorial-regression"
       {...TUTORIAL_SURFACE_PROPS}
-      style={{ position: "fixed", right: 16, bottom: 16, zIndex: 8300, width: 340, padding: 16, border: "1px solid var(--tourkit-line-soft)", borderRadius: 12, background: "var(--tourkit-bg)", color: "var(--tourkit-ink)", boxShadow: "0 16px 40px rgba(15, 23, 42, .25)" }}
+      style={{ ...STEP_CARD_FRAME_STYLE, position: "fixed", right: 16, bottom: 16, zIndex: 8300, width: 340, padding: 16 }}
     >
       <style>{TUTORIAL_SURFACE_CSS}</style>
       <strong>An earlier step came undone</strong>
@@ -357,7 +346,7 @@ function TutorialPlayerRun(props: TutorialPlayerProps) {
           type="button"
           data-testid="tutorial-regression-return"
           onClick={repairRegression}
-          style={{ ...pausedButtonStyle, borderColor: "#0284c7", background: "#0284c7", color: "white", fontWeight: 600 }}
+          style={STEP_PRIMARY_BUTTON_STYLE}
         >
           Take me back
         </button>
@@ -365,7 +354,7 @@ function TutorialPlayerRun(props: TutorialPlayerProps) {
           type="button"
           data-testid="tutorial-regression-dismiss"
           onClick={dismissRegression}
-          style={pausedButtonStyle}
+          style={STEP_BUTTON_STYLE}
         >
           Keep going
         </button>

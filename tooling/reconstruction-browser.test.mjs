@@ -181,13 +181,13 @@ test("custom controls, sample transfers, timed updates, lists, visual regions an
   const [download] = await Promise.all([page.waitForEvent("download"), btn(page, "Download result.txt").click()]);
   assert.equal(download.suggestedFilename(), "result.txt");
   assert.equal(await readFile(await download.path(), "utf8"), "Region South / example.txt / true");
-  await btn(page, "Next").click();
+  await btn(page, "Next tutorial step").click();
   await expect(frame.getByText("Sample text · Synthetic practice sample")).toBeVisible();
   await btn(frame, "More rows").click();
   await expect(frame.getByText("Region South / example.txt")).toBeVisible();
   await btn(frame, "Previous rows").click();
   await expect(frame.getByText("January")).toBeVisible();
-  await btn(page, "Previous step").click();
+  await btn(page, "Previous tutorial step").click();
   await expect(choice).toHaveValue("South");
   for (const region of ["Chart details", "Partner details"]) {
     await btn(page, "Reset").click();

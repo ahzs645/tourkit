@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import type { BrowserCaptureHotspot, BrowserCaptureImagePoint } from "../browser-capture/types";
 import type { TutorialScreenshot } from "../core/screenshot";
+import { HIGHLIGHT_RING_CLASS, HIGHLIGHT_RING_CSS, HIGHLIGHT_RING_STYLE } from "../shared/highlight-ring";
 import { AnchoredCaptureCard } from "./anchored-card";
 
 interface ScreenshotFrameProps {
@@ -59,7 +60,7 @@ export function ScreenshotFrame({ screenshot, hotspots = [], focus, zoom = 1, on
     const { x, y } = visual(point);
     return { left: x * size.width - 22, top: y * size.height - 22, width: 44, height: 44 };
   }) : [];
-  return <div className="tk-screenshot-scene"><div ref={frame} className="tk-screenshot-frame" style={{ aspectRatio: `${screenshot.width}/${screenshot.height}` }}>
+  return <div className="tk-screenshot-scene"><style>{HIGHLIGHT_RING_CSS}</style><div ref={frame} className="tk-screenshot-frame" style={{ aspectRatio: `${screenshot.width}/${screenshot.height}` }}>
     <img src={screenshot.dataUrl} alt={screenshot.alt} draggable={false} style={{ width: `${scale * 100}%`, left: `${-left * scale * 100}%`, top: `${-top * scale * 100}%` }} />
     {editorLayer}
     {hotspots.map((hotspot, index) => {
@@ -67,7 +68,7 @@ export function ScreenshotFrame({ screenshot, hotspots = [], focus, zoom = 1, on
       const marker = { left: `${x * 100}%`, top: `${y * 100}%` };
       const hit = { left: `clamp(22px, ${marker.left}, calc(100% - 22px))`, top: `clamp(22px, ${marker.top}, calc(100% - 22px))` };
       return <span key={hotspot.id}>
-        <span className="tk-screenshot-marker" style={marker} aria-hidden="true">{hotspots.length > 1 ? index + 1 : ""}</span>
+        <span className={`tk-screenshot-marker ${HIGHLIGHT_RING_CLASS}`} style={{ ...HIGHLIGHT_RING_STYLE, borderRadius: "50%", ...marker }} aria-hidden="true">{hotspots.length > 1 ? index + 1 : ""}</span>
         {onActivate && <button type="button" className="tk-screenshot-hit" aria-label={`Activate hotspot: ${hotspot.label}`}
           style={hit} onClick={() => onActivate(hotspot)} />}
         {onMove && !onPick && <button type="button" className="tk-screenshot-hit is-draggable" aria-label={`Drag hotspot ${index + 1}: ${hotspot.label}`} style={hit}
