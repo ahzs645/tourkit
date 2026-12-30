@@ -100,6 +100,29 @@ test("Capture Studio writes, branches, scores and reuses a lesson", { timeout: 9
   await expect(page.locator(".tk-capture-path-loose")).toContainText("Which role fits a new member?");
   await button("Undo").click();
 
+  // Arrow keys follow the lesson; a held drag scrolls to steps that are out of view.
+  await node("Open the WordPress dashboard").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(node("Which role")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".tk-capture-path-step:focus")).toContainText("Not quite:");
+  assert.equal(await page.locator('.tk-capture-path-canvas button[tabindex="0"]').count(), 1);
+  await page.setViewportSize({ width: 1440, height: 640 });
+  const pane = page.getByRole("region", { name: "Path map", exact: true });
+  await pane.evaluate((element) => element.scrollTo(0, 0));
+  const start = await page.locator(".tk-capture-path-canvas li").filter({ hasText: "Open the WordPress" }).locator(".tk-capture-path-handle").boundingBox();
+  const box = await pane.boundingBox();
+  await page.mouse.move(start.x + 8, start.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 8, box.y + box.height - 10, { steps: 4 });
+  await expect(node("Invite the member")).toBeInViewport({ ratio: 1 });
+  const end = await node("Invite the member").boundingBox();
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator(".tk-capture-status")).toContainText("Path changed.");
+  await button("Undo").click();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
   // The same set used again, with its own identities.
   await node("Invite the member").click();
   await button("Add step").click();
@@ -109,6 +132,8 @@ test("Capture Studio writes, branches, scores and reuses a lesson", { timeout: 9
   await dialog.getByRole("textbox", { name: "product", exact: true }).fill("the test site");
   await button("Add 3 steps", dialog).click();
   await expect(page.locator(".tk-capture-step-tile")).toHaveCount(9);
+  await button("Fit").click();
+  for (const title of ["Open the WordPress dashboard", "Open the test site"]) await expect(node(title)).toBeInViewport({ ratio: 1 });
   await expect(page.getByText("Every step can be reached, and every path can finish.", { exact: true })).toBeVisible();
   await button("Undo").click();
   await expect(page.locator(".tk-capture-step-tile")).toHaveCount(5);

@@ -9,7 +9,9 @@
   recording. Tutorial Studio has **Add steps from text** under More.
 - **Path map** shows where every step leads. Drag from a step to connect it, and
   see any step that cannot be reached or cannot finish. It edits the same
-  outcomes and links as before, so existing lessons open in it unchanged.
+  outcomes and links as before, so existing lessons open in it unchanged. Paths
+  that meet again are drawn as one, and only real loops say "Back to". Arrow keys
+  move along the map, and long lessons can be fitted to the window.
 - A question has two to eight answers, each with its own destination. Feedback
   for a wrong answer stays off the main path: Watch and reading guides skip it.
 - **Score the first try** works on questions and on recorded steps. Practice

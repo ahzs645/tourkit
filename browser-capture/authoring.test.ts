@@ -144,6 +144,21 @@ describe("path map", () => {
     expect(nodes[1]!.routes.map(route => [route.kind, route.label])).toEqual([["success", "Editor"], ["link", "Administrator"]]);
   });
 
+  it("puts a step below every branch that rejoins it, and calls only a real loop a loop", () => {
+    const capture = createWrittenLesson(parseOutline(["1. Pick", "   [x] Right", "   [ ] Wrong | Look again.", "2. Confirm", "3. Done"].join("\n")));
+    const [pick, wrong, confirm, done] = capture.steps;
+    // The wrong answer takes a detour of three steps and then rejoins the main path.
+    const detour = [1, 2].map(at => ({ ...structuredClone(done!), id: `detour-${at}`, nextStepId: at === 1 ? "detour-2" : confirm!.id }));
+    done!.finishOnSuccess = true;
+    wrong!.nextStepId = "detour-1";
+    capture.steps.push(...detour);
+    const { nodes, issues } = pathMap(capture);
+    expect(nodes.map(node => [node.row, node.column])).toEqual([[0, 0], [1, 1], [4, 0], [5, 0], [2, 1], [3, 1]]);
+    expect([nodes.flatMap(node => node.loops), issues]).toEqual([[], []]);
+    detour[1]!.nextStepId = pick!.id;
+    expect(pathMap(capture).nodes.map(node => node.loops)).toEqual([[], [], [], [], [], [pick!.id]]);
+  });
+
   it("allows a retry loop with a way out and reports one without", () => {
     const capture = lesson();
     const trapped = structuredClone(capture);
@@ -172,6 +187,8 @@ describe("path map", () => {
     const { nodes, columns, issues } = pathMap(capture);
     expect(new Set(nodes.map(node => `${node.row}:${node.column}`)).size).toBe(200);
     expect([columns, issues]).toEqual([1, []]);
+    const deep = { steps: Array.from({ length: 2_000 }, (_, index) => ({ ...capture.steps[0]!, id: `s${index}`, links: undefined })) };
+    expect(pathMap(deep).rows).toBe(2_000);
   });
 });
 
