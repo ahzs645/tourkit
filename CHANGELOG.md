@@ -147,6 +147,16 @@
 - Back in a captured lesson that opened partway through goes only to a step that
   leads there, never into another branch.
 
+### Every public subpath has one source entry
+
+- Added the `components` subpath: `TutorialHubNav`, `TutorialCardMenu`,
+  `TutorialBulkExport`, `TutorialSetupDetails` and the environment they read,
+  without the Studio editor. `ui` also exports the drawer, and `export` the
+  `tutorialDocument` model and `interactiveTutorialHtml`.
+- Hosts that compile Tourkit from source find subpath `x` at `x/` or `x.ts` in
+  the checkout root. **Breaking for such hosts:** `recording/capture.ts` and
+  `tooling/validate-lesson.ts` are now `capture.ts` and `validation.ts`.
+
 ### Library lesson summaries
 
 - `TutorialLibrary`, `TutorialLibraryProgress`, the lesson card/row and the

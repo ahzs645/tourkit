@@ -44,7 +44,7 @@ function ProposalReviewExample() {
   return <ReviewEnvironmentProvider value={environment}>
     <main className="mx-auto max-w-4xl px-4 py-6 text-slate-900 dark:text-slate-100 sm:px-8 sm:py-10">
       <header className="mb-5">
-        <p className="text-xs font-semibold uppercase tracking-widest text-sky-700 dark:text-sky-300">Tourkit · optional review tools</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-brand-700 dark:text-brand-300">Tourkit · optional review tools</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Review a project proposal</h1>
         <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">Pin a comment to a paragraph, sketch a change, and send back an editable review file.</p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -58,7 +58,7 @@ function ProposalReviewExample() {
           <article className="min-h-[520px] space-y-7 p-6 pb-32 sm:p-10 sm:pb-28">
             <div className="flex items-center justify-between border-b border-slate-200 pb-5 dark:border-slate-700">
               <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">Community project</p>
-              <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-medium text-sky-800 dark:bg-sky-900/40 dark:text-sky-200">Draft for review</span>
+              <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800 dark:bg-brand-900/40 dark:text-brand-200">Draft for review</span>
             </div>
             <section data-proposal-part="overview" className="space-y-2 rounded-lg">
               <h2 className="text-xl font-semibold">Project overview</h2>
