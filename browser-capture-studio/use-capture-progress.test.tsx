@@ -2,6 +2,7 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CaptureRun } from "../browser-capture/results";
 import type { BrowserCapturePackage, BrowserCaptureStep } from "../browser-capture/types";
 import { createTutorialProgressStore } from "../player/progress";
 import { captureResumeStepId, useCaptureProgress, type CaptureProgressOptions } from "./use-capture-progress";
@@ -160,5 +161,62 @@ describe("captured lesson progress", () => {
     expect(other.peek("supplier-site")).toBeNull();
     expect(progressStore.peek("supplier-site")).toMatchObject({ stepId: "save" });
     await player.leave();
+  });
+
+  describe("results", () => {
+    const report = () => { const runs: CaptureRun[] = []; return { runs, onRun: (run: CaptureRun) => { runs.push(run); } }; };
+
+    it("reports each move and the finished run, once per learner's go", async () => {
+      const { runs, onRun } = report();
+      const player = await play({ onRun });
+      player.run().moved({ step: "open", to: "name" });
+      await player.show(1);
+      player.run().moved({ step: "name", right: false });
+      player.run().moved({ step: "name", to: null });
+      await act(async () => player.run().completed());
+      expect(runs.map(({ at, finished, moves }) => [at, finished, moves.length])).toEqual([["name", false, 1], ["name", false, 2], ["name", true, 3]]);
+      expect(new Set(runs.map(({ id }) => id)).size).toBe(1);
+      expect(player.run().results()).toEqual(runs.at(-1));
+      player.run().restarted();
+      player.run().moved({ step: "open", to: "name" });
+      expect(runs.at(-1)).toMatchObject({ at: "name", finished: false, moves: [{ step: "open" }] });
+      expect(runs.at(-1)!.id).not.toBe(runs[0]!.id);
+      await player.leave();
+    });
+
+    it("goes on with an interrupted run, and leaves out one whose start is unknown", async () => {
+      const first = report(), second = report(), third = report();
+      const before = await play({ progressStore, onRun: first.onRun });
+      before.run().moved({ step: "open", to: "name" });
+      await before.show(1);
+      before.run().moved({ step: "name", to: "save" });
+      await before.show(2);
+      await before.leave();
+      const after = await play({ progressStore, onRun: second.onRun });
+      expect(after.opened).toBe("save");
+      after.run().moved({ step: "save", to: "done" });
+      expect(second.runs[0]).toMatchObject({ id: first.runs[0]!.id, moves: [{ step: "open" }, { step: "name" }, { step: "save" }] });
+      await after.leave();
+      // Saved by a player that kept no results.
+      const quiet = await play({ progressStore });
+      await quiet.show(3);
+      await quiet.leave();
+      const late = await play({ progressStore, onRun: third.onRun });
+      late.run().moved({ step: "done", to: null });
+      await act(async () => late.run().completed());
+      expect(third.runs).toEqual([]);
+      await late.leave();
+    });
+
+    it("marks a run that Watch moved and says nothing more about it", async () => {
+      const { runs, onRun } = report();
+      const player = await play({ onRun });
+      await player.show(1, true);
+      player.run().moved({ step: "name", to: null });
+      await act(async () => player.run().completed());
+      expect(runs).toEqual([expect.objectContaining({ watched: true, finished: false })]);
+      expect(player.run().results()).toBeUndefined();
+      await player.leave();
+    });
   });
 });

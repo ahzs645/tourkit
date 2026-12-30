@@ -28,7 +28,8 @@ branch; build locally to try changes that have not been deployed.
   reorder steps, repair targets, replace captured text, review screenshots and
   export a self-contained interactive HTML file.
 - **Written and branching lessons**: turn a pasted procedure into steps, ask
-  scored questions with feedback, and connect paths on a map.
+  scored questions with feedback, build paths on a map, and see learners' results
+  on it.
   [How to write one](CHROME_RECORDER.md#write-a-lesson-or-add-questions).
 - **Lesson checks**: find the steps whose control changed or went missing on the
   live site. [Check a lesson](CHROME_RECORDER.md#check-a-lesson-against-its-site).

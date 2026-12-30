@@ -1,5 +1,6 @@
 import { textDirection } from "../core/translation";
 import { outlineText, type Outline, type OutlineStep } from "../shared/outline";
+import { followingStep } from "./practice";
 import type { BrowserCaptureEvent, BrowserCapturePackage, BrowserCaptureScene, BrowserCaptureStep, JsonValue } from "./types";
 
 const PAGE = { id: "tourkit-text", origin: "https://example.invalid", path: "/text" };
@@ -147,6 +148,45 @@ export function insertionPoint(steps: readonly BrowserCaptureStep[], afterId?: s
   let at = anchor + 1;
   while (steps[at]?.scene?.kind === "feedback") at++;
   return { anchor, at };
+}
+
+/** Some of the ways out of a step, where new steps can go between. */
+export interface RoutePlace {
+  from: string;
+  /** Where they lead now, and null at the end of the lesson. */
+  to: string | null;
+  /** The step's own way on, not a wrong answer or another detour. */
+  main: boolean;
+  /** The step's fields once these routes lead to another step. */
+  connect: (step: BrowserCaptureStep, to: string) => Partial<BrowserCaptureStep>;
+}
+
+/** Puts steps on a route. Every other route goes on leading where it did. */
+export function insertOnRoute(capture: BrowserCapturePackage, place: RoutePlace, steps: readonly OutlineStep[], kind: "reading" | "feedback" = "reading"): { capture: BrowserCapturePackage; firstId: string } {
+  const accent = capture.steps.find(step => step.scene?.accent)?.scene?.accent;
+  const groups = steps.map(step => step.answers?.length ? questionSteps(step) : [reading(step, kind)]);
+  const written = groups.flat().map(step => accent ? { ...step, scene: { ...step.scene!, accent } } : step);
+  const firstId = groups[0]![0]!.id, lastId = groups.at(-1)![0]!.id;
+  const from = capture.steps.findIndex(step => step.id === place.from), to = capture.steps.findIndex(step => step.id === place.to);
+  // A detour's steps stay together, so a new one goes just before the step it leads to.
+  const at = kind === "reading" && !place.main && to > from ? to : insertionPoint(capture.steps, place.from).at;
+  const next = addWrittenSteps(capture, at, written);
+  const names = (step: BrowserCaptureStep, index: number, id: string | null): BrowserCaptureStep => {
+    const { nextStepId: _next, finishOnSuccess: _finish, ...rest } = step;
+    const following = next.steps[followingStep(next.steps, index)]?.id ?? null;
+    return following === id ? rest : id ? { ...rest, nextStepId: id } : { ...rest, finishOnSuccess: true };
+  };
+  return { firstId, capture: { ...next, steps: next.steps.map((step, index) => {
+    if (step.id === lastId) return names(step, index, place.to);
+    if (step.id === place.from) {
+      const connected = Object.fromEntries(Object.entries({ ...step, ...place.connect(step, firstId) }).filter(([, value]) => value !== undefined)) as unknown as BrowserCaptureStep;
+      if (connected.nextStepId === firstId) return names(connected, index, firstId);
+      step = connected;
+    }
+    const old = capture.steps.findIndex(item => item.id === step.id);
+    if (old < 0 || step.nextStepId || step.finishOnSuccess) return step;
+    return names(step, index, capture.steps[followingStep(capture.steps, old)]?.id ?? null);
+  }) } };
 }
 
 /** Steps written after another one go where it went. */

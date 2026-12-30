@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { browserCaptureLesson } from "../browser-capture/lesson";
 import { namedRoutes } from "../browser-capture/practice";
 import { canResumeCaptureAt } from "../browser-capture/resume";
+import { readCaptureRun, startCaptureRun, withCaptureMove, type CaptureMove, type CaptureRun } from "../browser-capture/results";
 import type { BrowserCapturePackage } from "../browser-capture/types";
 import type { TutorialLessonStep } from "../core/lesson";
 import { tutorialProgressPosition } from "../core/lesson-revision";
@@ -29,6 +30,12 @@ export interface CaptureProgressOptions {
    * score is given for a whole Practice run of a lesson with scored steps.
    */
   onComplete?: (mode: TutorialMode, score?: CaptureScore) => void;
+  /**
+   * What the learner has done so far in Practice, after each move and at the
+   * end. Keep the last one for each `id`, and give them all to Capture Studio's
+   * `results`. It holds no name and nothing they typed.
+   */
+  onRun?: (run: CaptureRun) => void;
 }
 
 /** The step an interrupted run reopens at, or undefined to start at the beginning. */
@@ -41,8 +48,10 @@ export function captureResumeStepId(capture: BrowserCapturePackage, { mode, prog
   return saved && canResumeCaptureAt(capture, saved.stepId) ? saved.stepId : undefined;
 }
 
-export function useCaptureProgress({ capture, stepIndex, watching, mode = "practice", progressStore, onStepChange, onComplete }: CaptureProgressOptions & {
+export function useCaptureProgress({ capture, stepIndex, watching, mode = "practice", progressStore, onStepChange, onComplete, onRun, source = capture }: CaptureProgressOptions & {
   capture: BrowserCapturePackage;
+  /** The lesson as it was written, when `capture` is a translation. */
+  source?: BrowserCapturePackage;
   /** Position in `capture.steps`. */
   stepIndex: number;
   watching: boolean;
@@ -52,11 +61,20 @@ export function useCaptureProgress({ capture, stepIndex, watching, mode = "pract
   // As in TutorialPlayer, a run opened in Watch leaves an interrupted Practice run alone.
   const run = useRef({ stepIndex, watched: false, stored: mode !== "autoplay", whole: capture.steps[stepIndex]?.id === lesson.startStepId, tries: new Map<string, boolean>() });
 
+  // Someone who comes back goes on with the run they began. Without its start a run would mislead, so it is left out.
+  const [opened] = useState(() => run.current.whole ? startCaptureRun(source, lesson.startStepId!) : readCaptureRun(store?.read(capture.id, "practice", lesson)?.aliases.run));
+  const results = useRef(opened);
+  const report = (next: CaptureRun) => { results.current = next; onRun?.(next); };
+
   const stepShown = useEffectEvent(() => {
     const moved = run.current.stepIndex !== stepIndex;
     run.current.stepIndex = stepIndex;
-    if (moved && watching) run.current.watched = true;
     const stepId = capture.steps[stepIndex]?.id;
+    if (results.current && stepId) results.current = { ...results.current, at: stepId };
+    if (moved && watching && !run.current.watched) {
+      run.current.watched = true;
+      if (results.current) report({ ...results.current, watched: true });
+    }
     const index = lesson.steps.findIndex((step) => step.id === stepId);
     if (index < 0) return;
     onStepChange?.(lesson.steps[index]!, index);
@@ -64,7 +82,7 @@ export function useCaptureProgress({ capture, stepIndex, watching, mode = "pract
     if (stepId === lesson.startStepId) store.clear(capture.id);
     // Otherwise the last step that can be reopened stays saved. The store never resumes at the first listed step.
     else if (index > 0 && canResumeCaptureAt(capture, stepId!)) {
-      store.save(capture.id, { ...tutorialProgressPosition(lesson, index), mode: "practice", aliases: {}, savedAt: Date.now() });
+      store.save(capture.id, { ...tutorialProgressPosition(lesson, index), mode: "practice", aliases: onRun && results.current ? { run: results.current } : {}, savedAt: Date.now() });
     }
   });
   useEffect(() => { stepShown(); }, [stepIndex]);
@@ -74,11 +92,21 @@ export function useCaptureProgress({ capture, stepIndex, watching, mode = "pract
     tried(stepId: string, right: boolean) {
       if (!run.current.tries.has(stepId)) run.current.tries.set(stepId, right);
     },
+    /** Called before `completed` for the move that ends the lesson. */
+    moved(move: CaptureMove) {
+      if (!results.current || run.current.watched || results.current.finished) return;
+      const next = withCaptureMove(results.current, move);
+      if (move.to === null) results.current = { ...next, finished: true };
+      else report(next);
+    },
+    /** The finished run, unless Watch did part of it. */
+    results: () => results.current?.finished && !run.current.watched ? results.current : undefined,
     completed(): CaptureScore | undefined {
       const { watched, stored, whole, tries } = run.current;
       const finished = watching || watched ? "autoplay" : "practice";
       if (stored || finished === "practice") store?.clear(capture.id);
       const score = finished === "practice" && whole && tries.size ? { correct: [...tries.values()].filter(Boolean).length, total: tries.size } : undefined;
+      if (results.current?.finished && finished === "practice") onRun?.(results.current);
       if (score) onComplete?.(finished, score);
       else onComplete?.(finished);
       return score;
@@ -87,6 +115,8 @@ export function useCaptureProgress({ capture, stepIndex, watching, mode = "pract
     restarted() {
       store?.clear(capture.id);
       run.current = { ...run.current, watched: false, stored: true, whole: true, tries: new Map() };
+      const start = lesson.startStepId;
+      results.current = start ? startCaptureRun(source, start) : undefined;
     },
   };
 }

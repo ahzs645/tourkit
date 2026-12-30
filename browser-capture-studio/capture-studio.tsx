@@ -1,16 +1,19 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, Copy, FileDown, FileText, Film, History, Image as ImageIcon, Languages, LayoutTemplate, MousePointer2, PanelLeft, Play, Plus, Redo2, RotateCcw, Scan, Search, SquarePen, Trash2, Undo2, Upload, Waypoints, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactElement } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, Copy, FileDown, FileText, Film, History, Image as ImageIcon, Languages, LayoutTemplate, MessageCircle, MousePointer2, PanelLeft, Play, Plus, Redo2, RotateCcw, Scan, Search, SquarePen, Trash2, Undo2, Upload, Waypoints, X } from "lucide-react";
 import { exportBrowserCaptureZip, importBrowserCapture, parseBrowserCapture } from "../browser-capture";
 import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "../browser-capture/types";
 import { createScreenshotWalkthrough, screenshotFrameForStep } from "../browser-capture/screenshot-walkthrough";
-import { addWrittenSteps, answerFields, createWrittenLesson, emptyLesson, feedbackStep, insertOutline, newAnswer, questionAnswers, SCENE_ACCENT, syncScenes, writtenOutline } from "../browser-capture/scene";
+import { addWrittenSteps, answerFields, createWrittenLesson, emptyLesson, feedbackStep, insertOutline, insertOnRoute, newAnswer, questionAnswers, type RoutePlace, SCENE_ACCENT, syncScenes, writtenOutline } from "../browser-capture/scene";
 import { clipLabel, insertVideoSteps, withoutUnusedMedia } from "../browser-capture/media";
 import { captureLanguages, translateBrowserCapture } from "../browser-capture/translation";
+import { captureResults, type CaptureRun } from "../browser-capture/results";
+import { canResumeCaptureAt } from "../browser-capture/resume";
+import { entryStep } from "../browser-capture/practice";
 import type { TutorialScreenshot } from "../core/screenshot";
 import { languageName } from "../core/translation";
-import type { Outline } from "../shared/outline";
+import type { Outline, OutlineStep } from "../shared/outline";
 import type { TutorialStepSetStore } from "../shared/step-sets";
 import { OutlineDialog } from "../studio/outline-dialog";
 import { Button } from "../ui/button";
@@ -26,14 +29,16 @@ import { captureReadingMarkdown, exportCaptureReadingGuide } from "./reading-exp
 import { createCaptureStudioSample } from "./sample";
 import { CaptureReplaySurface, type CaptureReplaySurfaceHandle } from "./replay-surface";
 import { ReconstructionEditor } from "./reconstruction-editor";
+import type { PathLine } from "./path-map-layout";
 import { PracticeEditor } from "./practice-editor";
-import { stepConnections, StepRoutes, type StepConnection } from "./step-routes";
+import { LearnerResults } from "./learner-results";
+import { connectionPlace, linePlace, newAnswerConnection, stepConnections, StepRoutes, type StepConnection } from "./step-routes";
 import { BrowserCapturePlayer } from "./player";
 import { ScreenshotEditor } from "./screenshot-editor";
 import { ScreenshotWalkthroughPlayer } from "./screenshot-player";
 import { CheckpointPicker } from "./checkpoint-picker";
 import { ElementAppearance, type AppearanceSelection } from "./element-appearance";
-import { readCaptureStudioDraft, saveCaptureRestorePoint, saveCaptureStudioDraft } from "./storage";
+import { clearCaptureRuns, listCaptureRuns, readCaptureStudioDraft, saveCaptureRuns, saveCaptureRestorePoint, saveCaptureStudioDraft } from "./storage";
 import { useCaptureEditHistory } from "./edit-history";
 import { FindReplace } from "./find-replace";
 import { RestorePoints } from "./restore-points";
@@ -52,6 +57,8 @@ export interface CaptureStudioProps {
   exportGuide?: (capture: BrowserCapturePackage, format: "html" | "docx" | "pdf") => Promise<Blob>;
   /** Where steps saved for reuse are kept. Defaults to this browser. */
   stepSets?: TutorialStepSetStore;
+  /** Learners' runs to show on the path map, from the player's `onRun`. Results files can be added in Studio as well. */
+  results?: readonly CaptureRun[];
   className?: string;
 }
 
@@ -93,7 +100,7 @@ function ActionGlyph({ action }: { action: BrowserCaptureStep["action"] }): Reac
   return action === "input" || action === "change" ? <SquarePen size={13} /> : action === "continue" ? <FileText size={13} /> : <MousePointer2 size={13} />;
 }
 
-export function CaptureStudio({ initialCapture, onCaptureChange, exportInteractive, exportGuide = exportCaptureReadingGuide, stepSets, className = "" }: CaptureStudioProps): ReactElement {
+export function CaptureStudio({ initialCapture, onCaptureChange, exportInteractive, exportGuide = exportCaptureReadingGuide, stepSets, results: hostRuns, className = "" }: CaptureStudioProps): ReactElement {
   const source = useRef(initialCapture);
   const { capture, current: captureRef, change: commit, reset: resetHistory, travel, canUndo, canRedo } = useCaptureEditHistory(() => initialCapture ? parseBrowserCapture(initialCapture) : null, onCaptureChange);
   const [selectedId, setSelectedId] = useState(initialCapture?.steps[0]?.id ?? "");
@@ -110,7 +117,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
   const [appearanceSelection, setAppearanceSelection] = useState<AppearanceSelection>();
   const [appearanceScope, setAppearanceScope] = useState<"step" | "page">("step");
   const stopPicking = () => { setPicking(false); setAppearanceSelection(undefined); };
-  const [dialog, setDialog] = useState<"find" | "versions" | "outline" | "lesson" | "translations" | "video">();
+  const [dialog, setDialog] = useState<"find" | "versions" | "outline" | "lesson" | "translations" | "video" | "results">();
   /** Chosen for the preview and for exports in one language. */
   const [chosenLanguage, setLanguage] = useState<string>();
   const languages = capture ? captureLanguages(capture) : [];
@@ -120,9 +127,17 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [exportMenu, setExportMenu] = useState<{ x: number; y: number }>();
   const [addMenu, setAddMenu] = useState<{ x: number; y: number }>();
-  const [connectMenu, setConnectMenu] = useState<{ x: number; y: number; to: string; connections: StepConnection[] }>();
+  const [connectMenu, setConnectMenu] = useState<{ x: number; y: number; to?: string; connections: StepConnection[] }>();
+  const [placeMenu, setPlaceMenu] = useState<{ x: number; y: number; place: RoutePlace }>();
+  /** Where the steps from the text dialog go, when it was opened from the map. */
+  const [outlinePlace, setOutlinePlace] = useState<RoutePlace>();
+  const [previewAt, setPreviewAt] = useState<"step" | "start">("step");
+  const [previews, setPreviews] = useState(0);
+  const [addedRuns, setAddedRuns] = useState<CaptureRun[]>([]);
   const titleInput = useRef<HTMLInputElement>(null);
   const nameNewStep = useRef(false);
+  const nameNewAnswer = useRef<string>(undefined);
+  const inspector = useRef<HTMLElement>(null);
   const [analyzing,setAnalyzing] = useState(false);
   const [showWarnings, setShowWarnings] = useState(false);
   const [recovery, setRecovery] = useState<BrowserCapturePackage | null>(null);
@@ -134,6 +149,15 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
   const selectedIndex = Math.max(0, capture?.steps.findIndex((step) => step.id === selectedId) ?? 0);
   const selected = capture?.steps[selectedIndex];
   const hasScreenshotWalkthrough = capture?.steps.some((step) => !step.disabled && screenshotFrameForStep(capture, step)?.screenshot);
+  const captureId = capture?.id;
+  useEffect(() => {
+    setAddedRuns([]);
+    if (!captureId) return;
+    let active = true;
+    void listCaptureRuns(captureId).then((runs) => { if (active) setAddedRuns(runs); }, () => {});
+    return () => { active = false; };
+  }, [captureId]);
+  const results = useMemo(() => capture ? captureResults(capture, [...hostRuns ?? [], ...addedRuns]) : undefined, [capture, hostRuns, addedRuns]);
   const missingAssets = capture?.warnings.some(({ code }) => ["asset-permission", "asset-unavailable", "unsupported-asset", "asset-limit", "asset-time-limit"].includes(code));
   const open = (next: BrowserCapturePackage) => {
     setSelectedId(next.steps[0]?.id ?? ""); setMode("edit"); setPhonePreview(false); setView("interface"); setVariables({}); setRecovery(null); setDialog(undefined); setAnalyzing(false);
@@ -196,9 +220,14 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
     nameNewStep.current = true;
   };
   useEffect(() => { if (nameNewStep.current) { nameNewStep.current = false; titleInput.current?.focus(); titleInput.current?.select(); } }, [selectedId]);
-  const addSteps = (outline: Pick<Outline, "steps">, notice: string) => {
-    if (!captureRef.current) return;
-    const next = insertOutline(captureRef.current, outline.steps, selected?.id);
+  useEffect(() => {
+    const field = nameNewAnswer.current && inspector.current?.querySelector<HTMLInputElement>(`input[aria-label="${nameNewAnswer.current}"]`);
+    if (field) { nameNewAnswer.current = undefined; field.focus(); field.select(); }
+  }, [capture, selectedId]);
+  const addSteps = (outline: { steps: readonly OutlineStep[] }, notice: string, place?: RoutePlace, kind?: "feedback") => {
+    const current = captureRef.current;
+    if (!current) return;
+    const next = place ? insertOnRoute(current, place, outline.steps, kind) : insertOutline(current, outline.steps, selected?.id);
     showNewStep(next.capture, next.firstId, notice);
   };
   const addFeedback = (answer: { nodeId: number; label: string }) => {
@@ -216,13 +245,34 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
     const right = { ...newAnswer([], "Right answer"), right: true };
     patch({ action: "click", scored: true, ...answerFields([right, newAnswer([right], "Another answer")], { ...scene, kind }, selected.sourceDocumentId) });
   };
-  const connect = (from: string, to: string, at: { x: number; y: number }) => {
+  const placeSteps = (place: RoutePlace | undefined) => [
+    { id: "text", label: "Text step", icon: <FileText size={14} />, onSelect: () => addSteps({ steps: [{ title: "New step", instruction: "" }] }, "Text step added.", place) },
+    { id: "question", label: "Question", icon: <CircleHelp size={14} />, onSelect: () => addSteps({ steps: [{ title: "New question", instruction: "", answers: [{ label: "Right answer", right: true }, { label: "Another answer", right: false }] }] }, "Question added.", place) },
+    // Feedback follows an answer, so it is offered only where it would be seen.
+    ...(place && !place.main && capture?.steps.find((step) => step.id === place.from)?.scene?.kind === "question"
+      ? [{ id: "feedback", label: "Feedback on this answer", icon: <MessageCircle size={14} />, onSelect: () => addSteps({ steps: [{ title: "Not quite", instruction: `Explain why, then let the learner ${place.to === place.from ? "try again" : "go on"}.` }] }, "Feedback step added.", place, "feedback") }] : []),
+    { id: "outline", label: "From text or a saved set…", icon: <Upload size={14} />, onSelect: () => { setOutlinePlace(place); setDialog("outline"); } },
+  ];
+  /** Send one way out of a step to another step, or to a new one. */
+  const follow = (from: string, connection: StepConnection, to: string | undefined, at: { x: number; y: number }) => {
+    const current = captureRef.current, step = current?.steps.find((item) => item.id === from);
+    if (!current || !step) return;
+    if (to === undefined) { setPlaceMenu({ ...at, place: connectionPlace(current.steps, step, connection) }); return; }
+    const next = updateCaptureStep(current, from, connection.patch(to));
+    if (connection.key === "new") nameNewAnswer.current = `Answer ${questionAnswers(step).length + 1}`;
+    change(next); setMessage(connection.key === "new" ? "Answer added." : "Path changed.");
+  };
+  const insertOnLine = (line: PathLine, at: { x: number; y: number }) => setPlaceMenu({ ...at, place: linePlace(line.from, line.to, line.routes) });
+  const preview = () => {
+    setScreenshotPreview(Boolean(view === "screenshot" && hasScreenshotWalkthrough)); stopPicking(); setPreviewAt("step"); setMode("preview");
+  };
+  const connect = (from: string, to: string | undefined, at: { x: number; y: number }) => {
     const current = captureRef.current;
     const step = current?.steps.find((item) => item.id === from);
     if (!current || !step) return;
     setSelectedId(from);
-    const connections = stepConnections(current.steps, step);
-    if (connections.length === 1) { change(updateCaptureStep(current, from, connections[0]!.patch(to))); setMessage("Path changed."); }
+    const connections = [...stepConnections(current.steps, step), ...[newAnswerConnection(step)].filter((item) => item !== undefined)];
+    if (connections.length === 1) follow(from, connections[0]!, to, at);
     else setConnectMenu({ ...at, to, connections });
   };
   const savePackage = () => { if (capture) void run(async () => { const saved = parseBrowserCapture(withoutUnusedMedia(capture)); downloadCaptureFile(await exportBrowserCaptureZip(saved), captureFileName(saved.title, ".tourkit")); setMessage("Editable package saved. Import it to continue editing."); }); };
@@ -296,7 +346,9 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
     if (captureRef.current !== before) throw new Error("The draft changed while saving its restore point.");
     change(validated);
   };
-  const previewStep = capture?.steps.find((step, index) => index >= selectedIndex && !step.disabled) ?? capture?.steps.findLast((step) => !step.disabled);
+  const chosenStep = capture?.steps.find((step, index) => index >= selectedIndex && !step.disabled) ?? capture?.steps.findLast((step) => !step.disabled);
+  const firstStep = capture?.steps[entryStep(capture)];
+  const previewStep = previewAt === "start" ? firstStep : chosenStep;
   const canEditAcrossPage = Boolean(appearanceSelection && (appearanceSelection.target.documentId || capture?.pages?.length === 1 ||
     (capture?.events.filter((event) => event.type === 4).length ?? 0) <= 1));
   const canvasEditor = capture && selected && picking === "appearance" && appearanceSelection ? {
@@ -338,9 +390,10 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
       else { replace(made.capture); setMessage("Lesson created from the video."); }
     })} />}
     {capture && dialog === "outline" && <OutlineDialog className="tk-capture" title="Add steps from text" action="Add" questions store={stepSets} currentText={writtenOutline(capture)} onClose={() => setDialog(undefined)}
-      onAdd={(outline) => { setDialog(undefined); addSteps(outline, `${outline.steps.length} ${outline.steps.length === 1 ? "step" : "steps"} added.`); }} />}
+      onAdd={(outline) => { setDialog(undefined); addSteps(outline, `${outline.steps.length} ${outline.steps.length === 1 ? "step" : "steps"} added.`, outlinePlace); }} />}
     <ContextMenu open={Boolean(connectMenu)} x={connectMenu?.x ?? 0} y={connectMenu?.y ?? 0} ariaLabel="Which route goes here?" onClose={() => setConnectMenu(undefined)}
-      items={(connectMenu?.connections ?? []).map((connection) => ({ id: connection.key, label: connection.label, onSelect: () => { patch(connection.patch(connectMenu!.to)); setMessage("Path changed."); } }))} />
+      items={(connectMenu?.connections ?? []).map((connection) => ({ id: connection.key, label: connection.label, onSelect: () => { if (selected) follow(selected.id, connection, connectMenu!.to, connectMenu!); } }))} />
+    <ContextMenu open={Boolean(placeMenu)} x={placeMenu?.x ?? 0} y={placeMenu?.y ?? 0} ariaLabel="Add a step here" onClose={() => setPlaceMenu(undefined)} items={placeMenu ? placeSteps(placeMenu.place) : []} />
     <input ref={fileInput} type="file" accept=".tourkit,.zip,.json,application/zip,application/json" className="tk-capture-visually-hidden" aria-label="Import capture package" onChange={(event) => { openFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
     <input ref={screenshotInput} type="file" accept="image/png" className="tk-capture-visually-hidden" aria-label="Replace screenshot" onChange={snapshotUpload} />
     <header className="tk-capture-header">
@@ -351,8 +404,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
         <Button disabled={busy} onClick={() => fileInput.current?.click()} leftIcon={<Upload size={15} />}>Import</Button>
         {capture && <>
           <Button title={mode === "edit" ? "Preview from the selected step" : undefined} leftIcon={mode === "edit" ? <Play size={15} /> : <SquarePen size={15} />} onClick={() => {
-            if (mode === "edit") { setScreenshotPreview(Boolean(view === "screenshot" && hasScreenshotWalkthrough)); setPicking(false); setAppearanceSelection(undefined); }
-            setMode(mode === "edit" ? "preview" : "edit");
+            if (mode === "edit") preview(); else setMode("edit");
           }}>{mode === "edit" ? "Preview" : "Edit"}</Button>
           <Button variant="primary" disabled={busy} onClick={savePackage} leftIcon={<FileDown size={15} />}>Save package</Button>
           <Button iconOnly aria-label="More export options" title="More export options" aria-haspopup="menu" aria-expanded={Boolean(exportMenu)} disabled={busy} leftIcon={<ChevronDown size={17} />}
@@ -375,9 +427,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
       <Button size="sm" disabled={busy} aria-haspopup="menu" aria-expanded={Boolean(addMenu)} leftIcon={<Plus size={14} />} rightIcon={<ChevronDown size={14} />}
         onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); setAddMenu({ x: box.left, y: box.bottom + 4 }); }}>Add step</Button>
       <ContextMenu open={Boolean(addMenu)} x={addMenu?.x ?? 0} y={addMenu?.y ?? 0} ariaLabel="Add step" onClose={() => setAddMenu(undefined)} items={[
-        { id: "text", label: "Text step", icon: <FileText size={14} />, onSelect: () => addSteps({ steps: [{ title: "New step", instruction: "" }] }, "Text step added.") },
-        { id: "question", label: "Question", icon: <CircleHelp size={14} />, onSelect: () => addSteps({ steps: [{ title: "New question", instruction: "", answers: [{ label: "Right answer", right: true }, { label: "Another answer", right: false }] }] }, "Question added.") },
-        { id: "outline", label: "From text or a saved set…", icon: <Upload size={14} />, onSelect: () => setDialog("outline") },
+        ...placeSteps(undefined),
         { id: "video", label: "From a video…", icon: <Film size={14} />, onSelect: () => setDialog("video") },
       ]} />
       {selected && <Button size="sm" disabled={busy} onClick={() => setDialog("find")} leftIcon={<Search size={14} />}>Find and replace</Button>}
@@ -386,7 +436,11 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
         {languages.map((tag) => <option key={tag} value={tag}>{languageName(tag, "en")}</option>)}</Select></label>}
     </div>}
     {capture && dialog === "translations" && <Translations capture={capture} language={language} onLanguage={setLanguage} onChange={change} onClose={() => setDialog(undefined)}
-      onPreview={() => { setDialog(undefined); stopPicking(); setScreenshotPreview(false); setMode("preview"); }} />}
+      onPreview={() => { setDialog(undefined); stopPicking(); setScreenshotPreview(false); setPreviewAt("step"); setMode("preview"); }} />}
+    {capture && results && dialog === "results" && <LearnerResults capture={capture} results={results} added={addedRuns.length} onClose={() => setDialog(undefined)}
+      onOffer={(offer) => { const { resultsFile: _offered, ...rest } = capture; change({ ...rest, ...(offer ? { resultsFile: true } : {}), updatedAt: new Date().toISOString() }); }}
+      onAdd={async (runs) => { await saveCaptureRuns(runs); setAddedRuns(await listCaptureRuns(capture.id)); }}
+      onClear={async () => { await clearCaptureRuns(capture.id); setAddedRuns([]); }} />}
     {capture && dialog === "versions" && <RestorePoints captureId={capture.id} onClose={() => setDialog(undefined)} onRestore={async (point) => {
       const before = captureRef.current;
       if (!before || point.captureId !== before.id) throw new Error("This restore point belongs to another recording.");
@@ -422,10 +476,14 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
             options={[{ value: "interface", label: "Interface walkthrough" }, { value: "screenshot", label: "Screenshot walkthrough" }]} />}
           <SegmentedControl label="Preview size" value={phonePreview ? "phone" : "captured"} onChange={(next) => setPhonePreview(next === "phone")}
             options={[{ value: "captured", label: "Captured size" }, { value: "phone", label: "Phone · 390 px" }]} />
+          {chosenStep !== firstStep && <SegmentedControl label="Start at" value={previewAt} onChange={(next) => { setPreviewAt(next); setPreviews(previews + 1); }}
+            options={[{ value: "step", label: `Step ${capture.steps.indexOf(chosenStep!) + 1}` }, { value: "start", label: "Beginning" }]} />}
+          <Button size="sm" onClick={() => setPreviews(previews + 1)} leftIcon={<RotateCcw size={14} />}>Play again</Button>
         </div>
+        {!screenshotPreview && previewStep && previewStep !== firstStep && !canResumeCaptureAt(capture, previewStep.id) && <p className="tk-capture-preview-note" role="note">Earlier steps ask for something this lesson uses later. It is empty when you start here. Start at the beginning to fill it in.</p>}
         {screenshotPreview && hasScreenshotWalkthrough
-          ? <ScreenshotWalkthroughPlayer lesson={createScreenshotWalkthrough(capture, language)} initialStepId={previewStep?.id} className={phonePreview ? "is-phone-preview" : ""} />
-          : <BrowserCapturePlayer key={`${capture.id}:${capture.updatedAt}:${phonePreview}`} capture={capture} language={language} initialStepId={previewStep?.id} viewport={phonePreview && !capture.steps.every((step) => step.scene || step.disabled) ? phoneViewport : undefined} className={phonePreview ? "is-phone-preview" : ""} />}
+          ? <ScreenshotWalkthroughPlayer key={`${previews}:${previewAt}`} lesson={createScreenshotWalkthrough(capture, language)} initialStepId={previewStep?.id} className={phonePreview ? "is-phone-preview" : ""} />
+          : <BrowserCapturePlayer key={`${capture.id}:${capture.updatedAt}:${phonePreview}:${previews}`} capture={capture} language={language} initialStepId={previewStep?.id} viewport={phonePreview && !capture.steps.every((step) => step.scene || step.disabled) ? phoneViewport : undefined} className={phonePreview ? "is-phone-preview" : ""} />}
       </div>
       : <>
         {analyzing && selected && <ReconstructionEditor imageFromFile={imageFromFile} capture={capture} selected={selectedIndex} close={()=>setAnalyzing(false)} apply={next=>{change(next);setAnalyzing(false);setMessage("Applied practice changes. Preview both paths before sharing.");}} />}
@@ -456,7 +514,8 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
             </div>
             {view === "interface" && missingAssets && <p className="tk-capture-asset-note">Some source assets may be missing from the interface.{selected?.screenshot && " The saved screenshot shows the captured appearance."}</p>}
             <div className={view === "interface" ? "tk-capture-live-stage" : "tk-capture-live-stage is-hidden"}><CaptureReplaySurface ref={replay} capture={stage ?? capture} stepIndex={selectedIndex} picking={Boolean(picking)} onPickElement={picking ? chooseElement : undefined} editor={canvasEditor} onStepChange={selectStep} onVariablesChange={setVariables} onWarning={(notice) => { if (view === "interface") setMessage(notice); }} /></div>
-            {view === "map" && <Suspense fallback={null}><PathMapView capture={capture} selectedId={selected?.id} onSelect={setSelectedId} onConnect={connect} /></Suspense>}
+            {view === "map" && <Suspense fallback={null}><PathMapView capture={capture} selectedId={selected?.id} onSelect={setSelectedId} onConnect={connect} onInsert={insertOnLine} results={results} onResults={() => setDialog("results")}
+              onPreview={(id) => { setSelectedId(id); preview(); }} /></Suspense>}
             {view === "screenshot" && selected && <ScreenshotEditor key={selected.id} capture={capture} step={selected} onAttach={() => screenshotInput.current?.click()} onChange={(screenshotGuide) => patch({ screenshotGuide })}
               onEditImage={(frameId, original, image, crop) => {
                 const current = captureRef.current;
@@ -472,7 +531,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
               </div></div>}
             {Object.keys(variables).length > 0 && <div className="tk-capture-variable-note">{Object.keys(variables).length} practice input{Object.keys(variables).length === 1 ? "" : "s"} kept in this session. Reset clears them.</div>}
           </section>
-          {selected && <aside className="tk-capture-inspector">
+          {selected && <aside ref={inspector} className="tk-capture-inspector">
             <div className="tk-capture-panel-heading"><span><SquarePen size={14} />Step {selectedIndex + 1}</span><div className="tk-capture-order-buttons">
               <IconButton aria-label="Move step earlier" title="Move step earlier" icon={<ArrowUp size={14} />} disabled={selectedIndex === 0} onClick={() => change(moveCaptureStep(capture, selected.id, -1))} />
               <IconButton aria-label="Move step later" title="Move step later" icon={<ArrowDown size={14} />} disabled={selectedIndex === capture.steps.length - 1} onClick={() => change(moveCaptureStep(capture, selected.id, 1))} />
@@ -512,7 +571,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
               change(next);
               setMessage("Video added to this step.");
             })} />
-            <StepRoutes capture={capture} step={selected} patch={patch} onNewFeedback={addFeedback} />
+            <StepRoutes capture={capture} step={selected} patch={patch} results={results?.steps.get(selected.id)} onNewFeedback={addFeedback} />
             {!selected.scene && <div className="tk-capture-inspector-section">
               <div className="tk-capture-section-title">Element target</div>
               <div className="tk-capture-target-label"><MousePointer2 size={14} /><span>{captureTargetLabel(selected.target)}</span></div>

@@ -3,7 +3,9 @@ import type { PathMap, PathNode, StepRoute } from "../browser-capture/path-map";
 
 export const STEP_WIDTH = 204;
 export const STEP_HEIGHT = 94;
-const LABEL = { width: 150, height: 20 };
+/** A name and the button that adds a step, and the button alone. */
+const LABEL = { width: 184, height: 20 };
+const ADD = { width: 18, height: 14 };
 const GAP = 54;
 /** dagre works by recursion, and a longer lesson can exhaust the browser's stack. */
 const MOST_ARRANGED = 1_000;
@@ -19,9 +21,10 @@ export interface PathLine {
   label: string;
   /** It leads back to a step that leads here, so it takes no part in the arrangement. */
   loop: boolean;
-  /** It carries the right answer to a scored question. Without a score a question only chooses a path. */
+  /** It carries only the right answer to a scored question. Without a score a question only chooses a path. */
   right: boolean;
   points: Point[];
+  /** Where its name goes, and the button that adds a step. A line back has no button. */
   labelAt?: Point;
 }
 
@@ -48,7 +51,8 @@ function linesOf(nodes: readonly PathNode[]): PathLine[] {
     const id = JSON.stringify([from, to]);
     const line = lines.get(id) ?? { id, from, to, routes: [], label: "", loop: node.loops.includes(to), right: false, points: [] };
     line.routes.push(route);
-    line.right ||= node.step.scene?.kind === "question" && !!node.step.scored && route.kind === "success";
+    // Shared with a wrong answer, a tick would mark both.
+    line.right = node.step.scene?.kind === "question" && !!node.step.scored && line.routes.every(({ kind }) => kind === "success");
     line.label = [...new Set(line.routes.map(routeName).filter(Boolean))].join(" / ");
     lines.set(id, line);
   }
@@ -87,7 +91,7 @@ export function layoutPaths({ nodes }: PathMap): PathLayout {
     // the right, so everything is mirrored: the lesson first, and its detours beside it.
     const graph = new Graph().setGraph({ rankdir: "TB", align: "UR", nodesep: 44, ranksep: GAP / 2, edgesep: 20 });
     for (const { step } of drawn) graph.setNode(step.id, { width: STEP_WIDTH, height: STEP_HEIGHT });
-    for (const line of lines) if (!line.loop) graph.setEdge(line.from, line.to, { labelpos: "c", ...(line.label ? LABEL : { width: 0, height: 0 }) });
+    for (const line of lines) if (!line.loop) graph.setEdge(line.from, line.to, { labelpos: "c", ...(line.label ? LABEL : ADD) });
     if (drawn.length) layout(graph);
     width = (graph.graph() as { width?: number }).width ?? width;
     const mirrored = ({ x, y }: Point): Point => ({ x: width - x, y });
@@ -100,7 +104,7 @@ export function layoutPaths({ nodes }: PathMap): PathLayout {
       // From the circle under a step to the middle of the next one, not to the nearest corner.
       const from = mirrored(graph.node(line.from) as Point), to = mirrored(graph.node(line.to) as Point);
       line.points = [{ x: from.x, y: from.y + STEP_HEIGHT / 2 }, ...edge.points.slice(1, -1).map(mirrored), { x: to.x, y: to.y - STEP_HEIGHT / 2 }];
-      if (line.label) line.labelAt = mirrored(edge);
+      line.labelAt = mirrored(edge);
     }
   }
   const others = nodes.filter((node) => !node.reachable);

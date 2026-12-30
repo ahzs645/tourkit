@@ -17,6 +17,15 @@
   questions and finishes. The map uses React Flow and dagre, which load when it is first opened.
   **An app that compiles Tourkit from source and shows Capture Studio needs
   `@xyflow/react` and `@dagrejs/dagre`**; the versions are in `package.json`.
+- Steps can be added on the path map: **+** on a line, or drag from a step to an
+  empty spot. Dragging from a question can also give it a new answer.
+- Preview starts at any step from the map, can play that part again, and warns
+  when a later step needs something typed earlier.
+- **Learner results** shows on the map which answers people choose. Learners can
+  save a results file when the author offers it, or a host passes
+  `BrowserCapturePlayer`'s `onRun` records to Capture Studio's `results`. They hold
+  no names and nothing typed. The optional `resultsFile` field of a lesson is
+  refused by earlier Tourkit versions.
 - A question has two to eight answers, each with its own destination. Feedback
   for a wrong answer stays off the main path: Watch and reading guides skip it.
 - **Score the first try** works on questions and on recorded steps. Practice

@@ -29,6 +29,8 @@ export const CAPTURE_PLAYER_TEXT = {
   unplayable: "This browser cannot play the video. Skip to the step to go on.",
   files: "Practice files",
   download: "Download {name}",
+  saveResults: "Save my results",
+  resultsNote: "The file holds your answers and the steps you took. Your name and what you typed are not in it.",
 } as const;
 
 function mapStep(step: BrowserCaptureStep, change: (text: string) => string): BrowserCaptureStep {
@@ -54,12 +56,12 @@ export function captureTexts(capture: BrowserCapturePackage): TutorialText[] {
   const steps = capture.steps.filter((step) => !step.disabled);
   return collectTexts((change) => {
     mapCaptureText({ ...capture, steps }, change);
-    for (const text of capturePlayerTexts(steps)) change(text);
+    for (const text of capturePlayerTexts({ ...capture, steps })) change(text);
   });
 }
 
-function capturePlayerTexts(steps: readonly BrowserCaptureStep[]): string[] {
-  const { files, download, screenshot, screenshotNote, video, play, pause, position, captions, mute, skip, again, unplayable, ...always } = CAPTURE_PLAYER_TEXT;
+function capturePlayerTexts({ steps, resultsFile }: Pick<BrowserCapturePackage, "steps" | "resultsFile">): string[] {
+  const { files, download, saveResults, resultsNote, screenshot, screenshotNote, video, play, pause, position, captions, mute, skip, again, unplayable, ...always } = CAPTURE_PLAYER_TEXT;
   const used = (test: boolean, ...texts: string[]) => test ? texts : [];
   const scored = steps.some((step) => step.scored || questionAnswers(step).length);
   return [
@@ -69,6 +71,7 @@ function capturePlayerTexts(steps: readonly BrowserCaptureStep[]): string[] {
     ...used(steps.some((step) => step.clip), video, play, pause, position, captions, mute, skip, again, unplayable),
     ...used(steps.some((step) => step.screenshot && !step.clip), screenshot, screenshotNote),
     ...used(steps.some((step) => step.rules?.some((rule) => rule.kind === "download" || rule.kind === "put")), files, download),
+    ...used(Boolean(resultsFile), saveResults, resultsNote),
   ];
 }
 
@@ -94,7 +97,7 @@ export function translateBrowserCapture(capture: BrowserCapturePackage, language
 /** The part of a translation that the player says itself, for an export without the rest. */
 export function capturePlayerStrings(capture: BrowserCapturePackage, language: string): TutorialStrings | undefined {
   const strings = captureStrings(capture, language);
-  return strings && Object.fromEntries(capturePlayerTexts(capture.steps).flatMap((text) => strings[text] ? [[text, strings[text]]] : []));
+  return strings && Object.fromEntries(capturePlayerTexts(capture).flatMap((text) => strings[text] ? [[text, strings[text]]] : []));
 }
 
 /** The player's own words, given a translation. */

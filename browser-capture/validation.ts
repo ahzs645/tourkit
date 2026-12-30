@@ -119,6 +119,7 @@ function packageSchema(limits: BrowserCaptureLimits) {
         answers: z.array(z.strictObject({ nodeId: z.number().int().nonnegative(), label: z.string().max(500) })).max(20).optional(),
       }).optional(),
     })).max(limits.maxSteps),
+    resultsFile: z.boolean().optional(),
     assets: z.array(z.strictObject({ id, url: z.string().min(1).max(8_192), mime: z.string().max(100), dataUrl: z.string().max(16_000_000).regex(embeddedAsset) })).max(limits.maxAssets).optional(),
     media: z.array(z.strictObject({
       id, name: z.string().max(300), mime: z.enum(["video/mp4", "video/webm"]), dataUrl: z.string().max(60_000_000).regex(embeddedVideo),

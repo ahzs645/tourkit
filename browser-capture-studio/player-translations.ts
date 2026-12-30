@@ -13,6 +13,7 @@ const STARTERS: Record<string, Record<string, string>> = {
     "View recorded screenshot": "Voir la capture d’écran", "Recorded appearance. This image may show the result after the action.": "Apparence enregistrée. L’image peut montrer le résultat après l’action.",
     "Tourkit · Interactive tutorial": "Tourkit · Tutoriel interactif", "Captured interface · Interactions follow the recorded workflow": "Interface enregistrée · Les interactions suivent le parcours enregistré",
     "Practice files": "Fichiers d’exercice", "Download {name}": "Télécharger {name}",
+    "Save my results": "Enregistrer mes résultats", "The file holds your answers and the steps you took. Your name and what you typed are not in it.": "Le fichier contient vos réponses et les étapes suivies. Il ne contient ni votre nom ni ce que vous avez saisi.",
   },
   es: {
     Video: "Vídeo", Play: "Reproducir", Position: "Posición", Captions: "Subtítulos", Mute: "Silenciar", "Skip to the step": "Ir al paso", "Watch the clip again": "Ver el clip otra vez", "This browser cannot play the video. Skip to the step to go on.": "Este navegador no puede reproducir el vídeo. Vaya al paso para continuar.",
@@ -25,6 +26,7 @@ const STARTERS: Record<string, Record<string, string>> = {
     "View recorded screenshot": "Ver la captura de pantalla", "Recorded appearance. This image may show the result after the action.": "Aspecto grabado. La imagen puede mostrar el resultado tras la acción.",
     "Tourkit · Interactive tutorial": "Tourkit · Tutorial interactivo", "Captured interface · Interactions follow the recorded workflow": "Interfaz grabada · Las interacciones siguen el recorrido grabado",
     "Practice files": "Archivos de práctica", "Download {name}": "Descargar {name}",
+    "Save my results": "Guardar mis resultados", "The file holds your answers and the steps you took. Your name and what you typed are not in it.": "El archivo contiene sus respuestas y los pasos que siguió. No incluye su nombre ni lo que escribió.",
   },
   de: {
     Video: "Video", Play: "Abspielen", Position: "Position", Captions: "Untertitel", Mute: "Ton aus", "Skip to the step": "Zum Schritt", "Watch the clip again": "Ausschnitt erneut ansehen", "This browser cannot play the video. Skip to the step to go on.": "Dieser Browser kann das Video nicht abspielen. Gehen Sie zum Schritt, um fortzufahren.",
@@ -37,6 +39,7 @@ const STARTERS: Record<string, Record<string, string>> = {
     "View recorded screenshot": "Bildschirmfoto anzeigen", "Recorded appearance. This image may show the result after the action.": "Aufgezeichnete Darstellung. Das Bild kann den Zustand nach der Aktion zeigen.",
     "Tourkit · Interactive tutorial": "Tourkit · Interaktives Tutorial", "Captured interface · Interactions follow the recorded workflow": "Aufgezeichnete Oberfläche · Die Interaktionen folgen dem aufgezeichneten Ablauf",
     "Practice files": "Übungsdateien", "Download {name}": "{name} herunterladen",
+    "Save my results": "Meine Ergebnisse speichern", "The file holds your answers and the steps you took. Your name and what you typed are not in it.": "Die Datei enthält Ihre Antworten und die Schritte, die Sie gegangen sind. Ihr Name und Ihre Eingaben sind nicht enthalten.",
   },
 };
 

@@ -150,19 +150,44 @@ To add a teammate:
 - **Save these steps as** keeps the text as a set in this browser. Adding a set
   makes new steps, so changing one lesson never changes another.
 
-**Path map** draws the routes between steps. Drag from the circle under a step
-to connect it, or choose destinations under **Where this step goes**, which
-works from the keyboard. Each step has a coloured tag: blue for recorded, purple
-for a question, amber for feedback and grey for text. An amber dashed line leads
-back to an earlier step, a green answer is the right one of a scored question,
-and red marks a step that needs attention. Scroll to move, pinch or hold Ctrl or Cmd and scroll to
-zoom, and use the overview in the corner to cross a long lesson. Steps that no
-path reaches wait beside the map. The bar above the map names steps that cannot be
-reached, routes to hidden or deleted steps, and loops with no way to finish.
+**Path map** draws the routes between steps, and you can build a lesson on it:
+
+- **+** on a line adds a step there: text, a question, or feedback on a wrong
+  answer. Every other route goes on leading where it did.
+- Drag from the circle under a step to another step to connect them, or to an
+  empty spot to make a new step. From a question, choose which answer goes there,
+  or **New answer**. **Where this step goes** does the same from the keyboard.
+- The play button on a step starts **Preview** there. **Play again** repeats that
+  part, and **Start at** changes to the beginning. If a later step needs something
+  typed earlier, Preview says so.
+- Scroll to move, pinch or hold Ctrl or Cmd and scroll to zoom, and use the
+  overview in the corner to cross a long lesson.
+
+Each step has a coloured tag: blue for recorded, purple for a question, amber for
+feedback and grey for text. An amber dashed line leads back to an earlier step, a
+green answer is the right one of a scored question, and red marks a step that
+needs attention. Steps that no path reaches wait beside the map. The bar above it
+names steps that cannot be reached, routes to hidden or deleted steps, and loops
+with no way to finish.
+
+**Learner results…** shows on the map how people did: how many runs came to each
+step, how often the first try was right, and how many took each answer. Thicker
+lines were taken more often.
+
+1. Tick **Let learners save a results file when they finish**, and export the
+   Interactive HTML again.
+2. Learners select **Save my results** at the end and send you the file.
+3. Choose **Add results files…** and select as many as you like. A file added
+   twice counts once.
+
+The file holds answers and steps, with no name and nothing typed. Results stay in
+your browser and are never part of the lesson's package. Only people who finish
+can save a file; an app that shows the lesson can also report
+[who stops, and where](browser-capture/README.md#learners-results).
 
 Questions count the learner’s first try and never highlight the answer. A
 recorded step can do the same with **Score the first try**. The result shows
-when Practice finishes. It is not stored; a host reads it from `onComplete`.
+when Practice finishes. A host reads it from `onComplete`.
 SCORM packages from Tutorial Studio still report completion only.
 
 ## Make a video interactive

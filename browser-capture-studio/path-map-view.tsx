@@ -7,9 +7,12 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
 import "./path-map.css";
-import { Check, CornerUpLeft, FileText, Flag, CircleHelp, MessageCircle, MousePointer2, TriangleAlert } from "lucide-react";
+import { Check, CornerUpLeft, FileText, Flag, CircleHelp, MessageCircle, MousePointer2, Play, Plus, TriangleAlert, Users } from "lucide-react";
 import { pathMap, type PathNode } from "../browser-capture/path-map";
 import type { BrowserCapturePackage, BrowserCaptureStep } from "../browser-capture/types";
+import type { CaptureResults, CaptureStepResults } from "../browser-capture/results";
+import { Button } from "../ui/button";
+import { runCount } from "./learner-results";
 import { layoutKey, layoutPaths, linePath, neighbour, routeName, squarePath, STEP_HEIGHT, STEP_WIDTH, type PathLine } from "./path-map-layout";
 
 const KINDS = {
@@ -30,6 +33,10 @@ interface Shown {
   /** The step an arrow key went to. It may only be drawn once it scrolls into view. */
   goTo?: string;
   arrived: () => void;
+  /** Undefined until there are results to show. */
+  results?: CaptureResults;
+  onInsert: PathMapViewProps["onInsert"];
+  onPreview: (id: string) => void;
 }
 const Shown = createContext<Shown | null>(null);
 
@@ -37,13 +44,14 @@ type StepNode = Node<Record<string, never>, "step">;
 type LineEdge = Edge<{ line: PathLine; state: string }, "line">;
 
 const StepTile = memo(function StepTile({ id }: NodeProps<StepNode>) {
-  const { byId, broken, selectedId, tabStop, goTo, arrived } = useContext(Shown)!;
+  const { byId, broken, selectedId, tabStop, goTo, arrived, results, onPreview } = useContext(Shown)!;
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (goTo === id) { button.current!.focus({ preventScroll: true }); arrived(); } }, [goTo]);
   const node = byId.get(id);
   if (!node) return null;
   const { step, index } = node;
   const kind = KINDS[kindOf(step)];
+  const seen = results?.steps.get(id);
   const ends = node.reachable && node.routes.some((route) => route.to === null);
   return <>
     <Handle type="target" position={Position.Top} isConnectable={!step.disabled} isConnectableStart={false} className="tk-capture-path-in" />
@@ -56,25 +64,42 @@ const StepTile = memo(function StepTile({ id }: NodeProps<StepNode>) {
       <span className="tk-capture-path-ends">
         {node.loops.map((to) => <span key={to} className="is-back"><CornerUpLeft size={12} aria-hidden="true" />Back to {byId.get(to)!.index + 1}</span>)}
         {ends && <span className="is-finish"><Flag size={12} aria-hidden="true" />Finish</span>}
+        {seen && <span className="is-seen">
+          {step.scored && seen.tried > 0 && <span title={`Right on the first try in ${seen.right} of ${runCount(seen.tried)}`}>{Math.round(seen.right / seen.tried * 100)}% first try</span>}
+          <span title={`${runCount(seen.reached)} came here${seen.stopped ? `, and ${seen.stopped} stopped here` : ""}`}><Users size={12} role="img" aria-label="Runs that came here" />{seen.reached}</span>
+        </span>}
       </span>
       <span className="tk-capture-visually-hidden">{node.routes.flatMap((route) => {
         const to = route.to ? byId.get(route.to) : undefined;
         return to ? [`${routeName(route) ? `${routeName(route)} leads` : "Leads"} to step ${to.index + 1}.`] : [];
       }).join(" ")}</span>
     </button>
+    {!step.disabled && <button type="button" className="tk-capture-path-play nopan" tabIndex={id === tabStop ? 0 : -1} aria-label={`Preview from step ${index + 1}`} title="Preview from here"
+      onClick={(event) => { event.stopPropagation(); onPreview(id); }}><Play size={11} /></button>}
     <Handle type="source" position={Position.Bottom} isConnectableEnd={false} className="tk-capture-path-out" title="Drag to the step that comes next" />
   </>;
 });
 
 function Line({ data, sourceX, sourceY, targetX, targetY }: EdgeProps<LineEdge>) {
   const { line, state } = data!;
+  const { byId, tabStop, results, onInsert } = useContext(Shown)!;
+  const went = results?.runs ? results.went(line.from, line.to) : undefined;
+  // React Flow draws a line once more after its step was deleted or an edit undone.
+  const from = byId.get(line.from), to = byId.get(line.to);
+  if (!from || !to) return null;
   const path = !line.points.length ? getBezierPath({ sourceX, sourceY, sourcePosition: Position.Bottom, targetX, targetY, targetPosition: Position.Top })[0]
     : line.loop ? squarePath(line.points) : linePath(line.points);
   const tone = line.right ? " is-right" : line.loop || line.routes.some((route) => route.kind === "retry") ? " is-back" : "";
   return <>
-    <BaseEdge path={path} markerEnd={`url(#tk-capture-path-${line.loop ? "back" : state ? "active" : "arrow"})`} interactionWidth={0} />
-    {line.labelAt && <EdgeLabelRenderer><span aria-hidden="true" title={line.label} className={`tk-capture-path-label${tone}`} style={{ transform: `translate(-50%, -50%) translate(${line.labelAt.x}px, ${line.labelAt.y}px)` }}>
-      {line.right && <Check size={11} />}<span>{line.label}</span></span></EdgeLabelRenderer>}
+    <BaseEdge path={path} markerEnd={`url(#tk-capture-path-${line.loop ? "back" : state ? "active" : "arrow"})`} interactionWidth={0}
+      style={went === undefined ? undefined : { strokeWidth: 1.5 + 2.5 * went / results!.runs, opacity: went ? 1 : 0.4 }} />
+    {line.labelAt && <EdgeLabelRenderer><div className="tk-capture-path-on-line" style={{ transform: `translate(-50%, -50%) translate(${line.labelAt.x}px, ${line.labelAt.y}px)` }}>
+      {line.label && <span aria-hidden="true" title={`${line.label}${went === undefined ? "" : `: ${runCount(went)}`}`} className={`tk-capture-path-label${tone}`}>
+        {line.right && <Check size={11} />}<span>{line.label}</span>{went !== undefined && <b>{went}</b>}</span>}
+      {!line.loop && <button type="button" className="tk-capture-path-add nopan" aria-haspopup="menu" tabIndex={line.from === tabStop ? 0 : -1} title="Add a step here"
+        aria-label={`Add a step between ${from.index + 1} and ${to.index + 1}`}
+        onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); onInsert(line, { x: box.left, y: box.bottom + 4 }); }}><Plus size={11} /></button>}
+    </div></EdgeLabelRenderer>}
   </>;
 }
 
@@ -95,10 +120,15 @@ export interface PathMapViewProps {
   capture: BrowserCapturePackage;
   selectedId?: string;
   onSelect: (id: string) => void;
-  onConnect: (from: string, to: string, at: { x: number; y: number }) => void;
+  /** Without `to` the line was dropped on an empty spot. */
+  onConnect: (from: string, to: string | undefined, at: { x: number; y: number }) => void;
+  onInsert: (line: PathLine, at: { x: number; y: number }) => void;
+  onPreview: (id: string) => void;
+  results?: CaptureResults;
+  onResults: () => void;
 }
 
-function Map({ capture, selectedId, onSelect, onConnect }: PathMapViewProps): ReactElement {
+function Map({ capture, selectedId, onSelect, onConnect, onInsert, onPreview, results, onResults }: PathMapViewProps): ReactElement {
   const map = useMemo(() => pathMap(capture), [capture]);
   const key = layoutKey(map);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,12 +185,24 @@ function Map({ capture, selectedId, onSelect, onConnect }: PathMapViewProps): Re
   };
   useEffect(() => { if (ready && !(whole.current && fit())) show(selectedId); }, [selectedId, ready, layout]);
 
+  // The host makes new functions as someone types. The steps on the map should not all be drawn again for that.
+  const act = useRef({ onInsert, onPreview });
+  act.current = { onInsert, onPreview };
   const shown = useMemo((): Shown => ({
     byId: new globalThis.Map(map.nodes.map((node) => [node.step.id, node])),
     broken: new Set(map.issues.map((issue) => issue.stepId)),
     selectedId, goTo, arrived: () => setGoTo(undefined),
+    onInsert: (line, at) => act.current.onInsert(line, at), onPreview: (id) => act.current.onPreview(id), ...(results?.runs ? { results } : {}),
     tabStop: selectedId && layout.at.has(selectedId) ? selectedId : layout.at.keys().next().value,
-  }), [map, layout, selectedId, goTo]);
+  }), [map, layout, selectedId, goTo, results]);
+
+  /** The step with the highest value, if any has one. */
+  const most = (value: (seen: CaptureStepResults, node: PathNode) => number) => {
+    const ranked = map.nodes.map((node) => ({ node, value: value(results!.steps.get(node.step.id)!, node) })).sort((a, b) => b.value - a.value);
+    return ranked[0] && ranked[0].value > 0 ? ranked[0].node : undefined;
+  };
+  const hardest = results?.runs ? most((seen, { step }) => step.scored && seen.tried ? 1 - seen.right / seen.tried : 0) : undefined;
+  const stops = results?.runs ? most((seen) => seen.stopped) : undefined;
 
   const move = (event: KeyboardEvent) => {
     const from = (event.target as HTMLElement).closest<HTMLElement>("[data-path-step]")?.dataset.pathStep;
@@ -177,6 +219,14 @@ function Map({ capture, selectedId, onSelect, onConnect }: PathMapViewProps): Re
         <ul>{map.issues.map((issue, index) => <li key={index}><button type="button" onClick={() => onSelect(issue.stepId)}>{issue.message}</button></li>)}</ul></>
         : <span><Check size={14} />Every step can be reached, and every path can finish.</span>}
     </div>
+    <div className="tk-capture-path-results">
+      {results?.runs ? <>
+        <span>{runCount(results.runs)} · {results.finished} finished</span>
+        {hardest && <button type="button" onClick={() => onSelect(hardest.step.id)}>Hardest: {hardest.step.title}</button>}
+        {stops && <button type="button" onClick={() => onSelect(stops.step.id)}>Most stop at: {stops.step.title}</button>}
+      </> : <span>See which answers people choose.</span>}
+      <Button size="sm" variant="ghost" leftIcon={<Users size={14} />} onClick={onResults}>Learner results…</Button>
+    </div>
     <div ref={pane} className={`tk-capture-path-canvas${connecting ? " is-connecting" : ""}`} onKeyDown={move}
       onPointerUpCapture={(event) => { pointer.current = { x: event.clientX, y: event.clientY }; }}>
       <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}><defs>{["arrow", "active", "back"].map((name) =>
@@ -186,6 +236,11 @@ function Map({ capture, selectedId, onSelect, onConnect }: PathMapViewProps): Re
           onNodeClick={(_, node) => { if (node.type === "step") onSelect(node.id); }}
           isValidConnection={({ source, target }) => source !== target}
           onConnect={({ source, target }) => onConnect(source, target, pointer.current)} connectOnClick={false}
+          onConnectEnd={(event, { fromNode, toNode }) => {
+            const { clientX: x, clientY: y } = "changedTouches" in event ? event.changedTouches[0]! : event;
+            const under = document.elementFromPoint(x, y);
+            if (fromNode && !toNode && pane.current!.contains(under) && !under!.closest(".react-flow__node, .react-flow__panel")) onConnect(fromNode.id, undefined, { x, y });
+          }}
           nodesDraggable={false} nodesFocusable={false} edgesFocusable={false} elementsSelectable={false} disableKeyboardA11y
           deleteKeyCode={null} selectionKeyCode={null} multiSelectionKeyCode={null} panActivationKeyCode={null}
           translateExtent={[[bounds.left - 2 * EDGE, bounds.top - 2 * EDGE], [bounds.left + bounds.width + 2 * EDGE, bounds.top + bounds.height + 2 * EDGE]]}

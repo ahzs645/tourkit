@@ -48,6 +48,8 @@ it("marks the right answer only where the question is scored", () => {
   const capture = quiz();
   const right = (from: BrowserCapturePackage) => layoutOf(from).lines.filter((line) => line.right).map((line) => line.label);
   expect(right(capture)).toEqual(["Right"]);
+  const pick = capture.steps[1]!, shared = pick.links!.map((link) => ({ ...link, stepId: capture.steps.at(-1)!.id }));
+  expect(right(updateCaptureStep(capture, pick.id, { links: shared }))).toEqual([]);
   expect(right(updateCaptureStep(capture, capture.steps[1]!.id, { scored: undefined }))).toEqual([]);
 });
 

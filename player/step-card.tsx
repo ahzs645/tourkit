@@ -137,10 +137,12 @@ export interface StepCompleteCardProps extends Omit<ComponentPropsWithRef<"secti
   /** First tries that were right, when the lesson has scored steps. */
   score?: { correct: number; total: number };
   onPracticeAgain: () => void;
+  /** Below the button. */
+  after?: ReactNode;
 }
 
 /** The same card once the last step is done. */
-export function StepCompleteCard({ labels, titleRef, score, onPracticeAgain, ...frame }: StepCompleteCardProps): ReactElement {
+export function StepCompleteCard({ labels, titleRef, score, onPracticeAgain, after, ...frame }: StepCompleteCardProps): ReactElement {
   const metrics = STEP_CARD_METRICS.default;
   return (
     <StepCardFrame {...frame} padding={metrics.padding}>
@@ -152,6 +154,7 @@ export function StepCompleteCard({ labels, titleRef, score, onPracticeAgain, ...
       <div className="tourkit-step-actions" style={{ display: "flex", marginTop: 14 }}>
         <button type="button" onClick={onPracticeAgain} style={STEP_PRIMARY_BUTTON_STYLE}>{labels.practiceAgain}</button>
       </div>
+      {after ? <div style={{ marginTop: 14 }}>{after}</div> : null}
     </StepCardFrame>
   );
 }

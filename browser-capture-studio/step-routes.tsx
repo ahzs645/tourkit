@@ -2,14 +2,16 @@
 
 import { useId, type ReactElement } from "react";
 import { Plus, X } from "lucide-react";
-import { routedStep, stepRoutes } from "../browser-capture/path-map";
-import { answerFields, newAnswer, questionAnswers, type QuestionAnswer } from "../browser-capture/scene";
+import { routedStep, stepRoutes, type StepRoute } from "../browser-capture/path-map";
+import type { CaptureStepResults } from "../browser-capture/results";
+import { answerFields, newAnswer, questionAnswers, type QuestionAnswer, type RoutePlace } from "../browser-capture/scene";
 import type { BrowserCapturePackage, BrowserCaptureStep } from "../browser-capture/types";
 import { MAX_ANSWERS } from "../shared/outline";
 import { Button } from "../ui/button";
 import { IconButton } from "../ui/icon-button";
 import { Input } from "../ui/input";
 import { Select } from "../ui/select";
+import { runCount } from "./learner-results";
 
 const FINISH = "#finish";
 const NEW_FEEDBACK = "#feedback";
@@ -42,6 +44,28 @@ export function stepConnections(steps: readonly BrowserCaptureStep[], step: Brow
   }))];
 }
 
+/** Where new steps go when they are put on a line of the map. */
+export function linePlace(from: string, to: string, routes: readonly StepRoute[]): RoutePlace {
+  return { from, to, main: routes.some((route) => route.kind === "success"), connect: (step, id) =>
+    routes.reduce<BrowserCaptureStep>((edited, route) => ({ ...edited, ...routedStep(edited, route, id) }), step) };
+}
+
+/** The same for one way out of a step. A new step goes on to where that way led. */
+export function connectionPlace(steps: readonly BrowserCaptureStep[], step: BrowserCaptureStep, connection: StepConnection): RoutePlace {
+  const main = connection.mayFinish, on = stepRoutes(steps, steps.indexOf(step))[0]!.to ?? null;
+  // "Try again" means coming back, except in a question that only chooses a path.
+  const unnamed = main || (step.scene?.kind === "question" && !step.scored) ? on : step.id;
+  return { from: step.id, to: connection.to === undefined ? unnamed : connection.to, main, connect: (_step, id) => connection.patch(id) };
+}
+
+/** An answer that does not exist yet, as a way out of its question. */
+export function newAnswerConnection(step: BrowserCaptureStep): StepConnection | undefined {
+  const answers = questionAnswers(step);
+  if (step.scene?.kind !== "question" || answers.length >= MAX_ANSWERS) return undefined;
+  const added = newAnswer(answers, `Answer ${answers.length + 1}`);
+  return { key: "new", label: "New answer", to: undefined, mayFinish: false, patch: (to) => answerFields([...answers, { ...added, to: to ?? undefined }], step.scene!, step.sourceDocumentId) };
+}
+
 function Destination({ connection, step, steps, label, onChange, onNewFeedback }: {
   connection: StepConnection;
   step: BrowserCaptureStep;
@@ -63,10 +87,12 @@ function Destination({ connection, step, steps, label, onChange, onNewFeedback }
 }
 
 /** Where the learner goes from this step, and for a question, its answers. */
-export function StepRoutes({ capture, step, patch, onNewFeedback }: {
+export function StepRoutes({ capture, step, patch, results, onNewFeedback }: {
   capture: BrowserCapturePackage;
   step: BrowserCaptureStep;
   patch: (changes: Partial<BrowserCaptureStep>, group?: string) => void;
+  /** Shown beside the answers, once somebody has come to this step. */
+  results?: CaptureStepResults;
   onNewFeedback: (answer: QuestionAnswer) => void;
 }): ReactElement {
   const name = useId();
@@ -90,6 +116,7 @@ export function StepRoutes({ capture, step, patch, onNewFeedback }: {
       <Input size="sm" aria-label={`Answer ${index + 1}`} value={answer.label} maxLength={200} onChange={(event) => save(answers.map((item) => item === answer ? { ...item, label: event.target.value } : item), `answer-${answer.nodeId}`)} />
       <IconButton aria-label={`Remove answer ${index + 1}`} title={answer.right ? "Mark another answer right before removing this one" : "Remove answer"} icon={<X size={14} />} disabled={answer.right || answers.length <= 2} onClick={() => save(answers.filter((item) => item !== answer))} />
       <Destination connection={connections[index]!} step={step} steps={capture.steps} label={`Answer ${index + 1} goes to`} onChange={patch} onNewFeedback={answer.right ? undefined : () => onNewFeedback(answer)} />
+      {results && results.reached > 0 && <p className="tk-capture-help">Chosen in {results.answers.get(answer.nodeId) ?? 0} of {runCount(results.reached)}</p>}
     </li>)}</ul>
     <Button size="sm" disabled={answers.length >= MAX_ANSWERS} leftIcon={<Plus size={14} />} onClick={() => save([...answers, newAnswer(answers, `Answer ${answers.length + 1}`)])}>Add answer</Button>
   </div>;

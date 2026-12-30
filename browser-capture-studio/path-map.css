@@ -29,7 +29,9 @@
 .tk-capture-path-canvas .react-flow__attribution a{color:var(--tourkit-ink-3)}
 /* Above the lines, which a selected step brings forward. */
 .tk-capture-path-canvas .react-flow__edgelabel-renderer{z-index:2}
-.tk-capture-path-label{position:absolute;display:flex;align-items:center;gap:3px;max-width:150px;padding:1px 8px;border:1px solid var(--tourkit-line);border-radius:99px;font-size:11px;font-weight:600;line-height:1.5;white-space:nowrap;color:var(--tourkit-ink-2);background:var(--tourkit-bg);pointer-events:none}
+.tk-capture-path-on-line{position:absolute;display:flex;align-items:center;gap:4px;pointer-events:none}
+.tk-capture-path-label{display:flex;align-items:center;gap:3px;max-width:150px;padding:1px 8px;border:1px solid var(--tourkit-line);border-radius:99px;font-size:11px;font-weight:600;line-height:1.5;white-space:nowrap;color:var(--tourkit-ink-2);background:var(--tourkit-bg);pointer-events:none}
+.tk-capture-path-label b{padding-left:4px;font-weight:700;font-variant-numeric:tabular-nums}
 .tk-capture-path-label>span{overflow:hidden;text-overflow:ellipsis}
 .tk-capture-path-label.is-right{color:var(--tourkit-success);border-color:currentcolor;background:var(--tourkit-success-soft)}
 .tk-capture-path-label.is-back{color:var(--tourkit-warning);border-color:currentcolor;background:var(--tourkit-warning-soft)}
@@ -54,6 +56,19 @@
 .tk-capture-path-ends>span{display:flex;align-items:center;gap:4px;font-weight:600}
 .tk-capture-path-ends .is-back{color:var(--tourkit-warning)}
 .tk-capture-path-ends .is-finish{color:var(--tourkit-success)}
+.tk-capture-path-ends .is-seen{gap:8px;margin-left:auto;flex-shrink:0;color:var(--tourkit-ink-2);font-variant-numeric:tabular-nums}
+.tk-capture-path-ends .is-seen>span{display:flex;align-items:center;gap:3px}
+.tk-capture-path-add,.tk-capture-path-play{display:grid;place-items:center;flex:none;padding:0;border:1px solid var(--tourkit-line);border-radius:50%;color:var(--tourkit-ink-3);background:var(--tourkit-bg);pointer-events:all;cursor:pointer}
+.tk-capture-path-add{position:relative;width:16px;height:16px}
+/* The small button is easier to hit than it looks. */
+.tk-capture-path-add::after{content:"";position:absolute;inset:-5px;border-radius:50%}
+.tk-capture-path-play{position:absolute;top:-10px;right:-10px;width:22px;height:22px;opacity:0}
+.react-flow__node:is(:hover,:focus-within) .tk-capture-path-play,.is-selected~.tk-capture-path-play{opacity:1}
+.tk-capture-path-canvas :is(.tk-capture-path-add,.tk-capture-path-play):is(:hover,:focus-visible){color:var(--tourkit-accent-ink);border-color:var(--tourkit-accent);background:var(--tourkit-accent);outline:none;box-shadow:0 0 0 2px var(--tourkit-accent-soft)}
+.is-connecting :is(.tk-capture-path-add,.tk-capture-path-play){pointer-events:none}
+.tk-capture-path-results{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;padding:3px 8px 3px 16px;font-size:12px;color:var(--tourkit-ink-2);border-bottom:1px solid var(--tourkit-line-soft)}
+.tk-capture-path-results>button:not(:last-child){max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-underline-offset:2px;color:inherit}
+.tk-capture-path-results>:last-child{margin-left:auto}
 /* A step takes a line anywhere on it, but only while one is being drawn. */
 .tk-capture-path-in{inset:0;width:100%;height:100%;transform:none;border:0;border-radius:9px;background:none;pointer-events:none}
 .is-connecting .tk-capture-path-in{z-index:1;pointer-events:all}

@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { createBrowserCaptureReplay } from "../browser-capture/replay";
 import { sceneAnchor } from "../browser-capture/scene";
+import type { CaptureMove } from "../browser-capture/results";
 import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "../browser-capture/types";
 import { HIGHLIGHT_RING_CLASS, HIGHLIGHT_RING_CSS, HIGHLIGHT_RING_PADDING as RING_PADDING, HIGHLIGHT_RING_STYLE } from "../shared/highlight-ring";
 import { AnchoredCaptureCard, type CaptureAnchor } from "./anchored-card";
@@ -41,19 +42,20 @@ export interface CaptureReplaySurfaceProps {
   onReady?: () => void;
   onFiles?: (files: ReadonlyMap<string,string>) => void;
   onAttempt?: (step: BrowserCaptureStep, right: boolean) => void;
+  onMove?: (move: CaptureMove) => void;
   onComplete?: () => void;
 }
 
 /** The instructions stay outside rrweb's script-disabled replay document. */
 export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, CaptureReplaySurfaceProps>(function CaptureReplaySurface(
-  { capture, viewport, stepIndex, autoAdvance = false, targetHidden = false, picking, onPickElement, editor, lesson, onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onAttempt }, ref,
+  { capture, viewport, stepIndex, autoAdvance = false, targetHidden = false, picking, onPickElement, editor, lesson, onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onAttempt, onMove }, ref,
 ) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<ReplayController | null>(null);
-  const callbacks = useRef({ onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onAttempt, onPickElement, targetHidden, editorTarget: editor?.target });
-  callbacks.current = { onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onAttempt, onPickElement, targetHidden, editorTarget: editor?.target };
+  const callbacks = useRef({ onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onAttempt, onMove, onPickElement, targetHidden, editorTarget: editor?.target });
+  callbacks.current = { onStepChange, onVariablesChange, onWarning, onReady, onComplete, onFiles, onAttempt, onMove, onPickElement, targetHidden, editorTarget: editor?.target };
   const selectedRef = useRef(stepIndex);
   selectedRef.current = stepIndex;
   const ringRect = (controller: ReplayController) => callbacks.current.targetHidden ? null : controller.getTargetRect();
@@ -130,6 +132,7 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
         },
         onWarning: (warning) => { if (active) callbacks.current.onWarning?.(warning); },
         onAttempt: (step, right) => { if (active) callbacks.current.onAttempt?.(step, right); },
+        onMove: (move) => { if (active) callbacks.current.onMove?.(move); },
         onComplete: () => { if (active) callbacks.current.onComplete?.(); },
       });
       controllerRef.current = controller;

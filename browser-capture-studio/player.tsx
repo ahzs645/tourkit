@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
-import { downloadCaptureFile } from "./model";
+import { captureFileName, downloadCaptureFile } from "./model";
 import { entryStep, followingStep } from "../browser-capture/practice";
-import { RotateCcw } from "lucide-react";
+import { Download, RotateCcw } from "lucide-react";
+import { captureResultsFile } from "../browser-capture/results";
 import { stepClip } from "../browser-capture/media";
 import { canResumeCaptureAt } from "../browser-capture/resume";
 import { captureLanguages, capturePlayerWords, captureStrings, CAPTURE_PLAYER_TEXT, translateBrowserCapture } from "../browser-capture/translation";
@@ -58,7 +59,7 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
   const [notice, setNotice] = useState("");
   /** Steps whose clip has played, so returning to a question does not play it again. */
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
-  const run = useCaptureProgress({ ...progress, capture, stepIndex, watching: watch });
+  const run = useCaptureProgress({ ...progress, capture, source, stepIndex, watching: watch });
   const replay = useRef<CaptureReplaySurfaceHandle>(null);
   // The pressed button goes away with its card, so the next card's title takes the focus.
   const heading = useRef<HTMLHeadingElement>(null);
@@ -117,7 +118,10 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
   </div></div>;
 
   const finishes = (!watch && step?.finishOnSuccess) || (last && (!step?.nextStepId || watch));
-  const lesson = complete ? <StepCompleteCard {...written} labels={labels} score={score} titleRef={heading} aria-live="polite" onPracticeAgain={() => { focusHeading.current = true; reset(); }} /> : <StepCard
+  const results = complete && source.resultsFile ? run.results() : undefined;
+  const lesson = complete ? <StepCompleteCard {...written} labels={labels} score={score} titleRef={heading} aria-live="polite" onPracticeAgain={() => { focusHeading.current = true; reset(); }}
+    after={results && <><button type="button" style={STEP_BUTTON_STYLE} onClick={() => downloadCaptureFile(new Blob([captureResultsFile([results])], { type: "application/json" }), captureFileName(source.title, "-results.json"))}><Download size={14} /> {say(CAPTURE_PLAYER_TEXT.saveResults)}</button>
+      <p className="tk-capture-results-note">{say(CAPTURE_PLAYER_TEXT.resultsNote)}</p></>} /> : <StepCard
     labels={labels} {...written} aria-live="polite" aria-label={`${capture.title}: ${formatTutorialLabel(say(CAPTURE_PLAYER_TEXT.step), { current: position + 1 })}`} data-tutorial-step={step?.id}
     heading={stepCardHeading(labels, watch ? "autoplay" : "practice", { current: position + 1, total: counted.length })}
     title={step?.title ?? ""} titleRef={heading} body={onPage ? unaided ? labels.chooseAnswer : "" : step?.instruction ?? ""}
@@ -129,7 +133,7 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
     controls={{
       previous: { onPress: () => replay.current?.back(), disabled: !hasBack },
       playback: { action: watch ? "pause" : "watch", onPress: () => setWatch((value) => !value) },
-      ...(unaided ? { onShow: () => { run.tried(step!.id, false); setShown(step!.id); } } : { next: { onPress: next, finish: finishes } }),
+      ...(unaided ? { onShow: () => { run.tried(step!.id, false); run.moved({ step: step!.id, right: false, shown: true }); setShown(step!.id); } } : { next: { onPress: next, finish: finishes } }),
     }}
   />;
   return <div ref={container} className={`tk-capture tk-capture-player ${className}`}>
@@ -142,7 +146,7 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
     <div className="tk-capture-clip-stage">{playing && <ClipPlayer key={step!.id} {...video!} {...video!.clip} url={url} say={say} takeFocus={moved.current} onDone={() => clipDone(step!.id)} />}
     {step && <div className={playing ? "tk-capture-behind-clip" : undefined} inert={playing}><CaptureReplaySurface ref={replay} capture={capture} viewport={viewport ?? wrapped} stepIndex={stepIndex} autoAdvance={!watch && !complete && !playing} targetHidden={Boolean(unaided)}
       lesson={complete || playing ? undefined : lesson} onStepChange={changed} onWarning={setNotice} onReady={() => setHasBack(replay.current?.canGoBack() ?? false)} onFiles={setFiles}
-      onAttempt={(tried, right) => run.tried(tried.id, right)} onComplete={() => { focusHeading.current = true; setComplete(true); setWatch(false); setScore(run.completed()); }} /></div>}</div>
+      onAttempt={(tried, right) => run.tried(tried.id, right)} onMove={run.moved} onComplete={() => { focusHeading.current = true; setComplete(true); setWatch(false); setScore(run.completed()); }} /></div>}</div>
     {complete && <div className="tk-capture-anchored-card is-lesson">{lesson}</div>}
     {files.size > 0 && <section className="tk-capture-reference" aria-label={say(CAPTURE_PLAYER_TEXT.files)} {...written}>
       <strong>{say(CAPTURE_PLAYER_TEXT.files)}</strong>

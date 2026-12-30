@@ -192,6 +192,8 @@ export interface BrowserCapturePackage {
   pages?: BrowserCapturePage[];
   events: BrowserCaptureEvent[];
   steps: BrowserCaptureStep[];
+  /** Learners can save their results as a file when they finish. */
+  resultsFile?: boolean;
   assets?: BrowserCaptureAsset[];
   media?: BrowserCaptureMedia[];
   elementEdits?: BrowserCaptureElementEdit[];

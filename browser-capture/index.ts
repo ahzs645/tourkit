@@ -8,6 +8,8 @@ export { browserCaptureLesson } from "./lesson";
 export { captureControls, captureCoverage } from "./coverage";
 export { pathMap, stepRoutes } from "./path-map";
 export type { PathIssue, PathMap, PathNode, StepRoute } from "./path-map";
+export { captureResults, captureResultsFile, captureResultsRevision, parseCaptureResults } from "./results";
+export type { CaptureMove, CaptureResults, CaptureRun, CaptureStepResults } from "./results";
 export { createWrittenLesson } from "./scene";
 export { insertVideoSteps, withoutUnusedMedia } from "./media";
 export type { VideoStop } from "./media";
