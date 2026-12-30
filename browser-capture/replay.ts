@@ -2,6 +2,7 @@ import { installAdapters } from "./reconstruction/adapters";
 import { practiceState, commitRules, interpolate } from "./reconstruction/rules";
 import { destination, entryStep, fieldValue, practiceRoutes } from "./practice";
 import { controlSelector, resolveTarget, targetDetails } from "./targets";
+import { NOT_QUITE, UNAVAILABLE_CONTROL, WRONG_ANSWER } from "./messages";
 import { checkpointEvents, checkpointIndex } from "./checkpoint";
 import type { BrowserCaptureAction, BrowserCaptureEvent, BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget, BrowserCaptureTextEdit } from "./types";
 import { parseBrowserCapture } from "./validation";
@@ -245,11 +246,11 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
       }
       if (element.closest(controlSelector) && !getTargetElement()?.contains(element)) {
         attempt(false);
-        options.onWarning?.(step()?.scene || step()?.scored ? "Not quite. Try again." : "That control is unavailable on this step. Use the highlighted control or Next.");
+        options.onWarning?.(step()?.scene || step()?.scored ? NOT_QUITE : UNAVAILABLE_CONTROL);
       }
     } else if (type === "change" && step()?.value !== undefined && getTargetElement() === element) {
       attempt(false);
-      options.onWarning?.("That answer does not match this step. Try again.");
+      options.onWarning?.(WRONG_ANSWER);
     }
   }
 
@@ -281,7 +282,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
           const element = source;
           const value = storeValue(element, pickTarget(element));
           if (autoAdvance && matches(element, "change", value)) next();
-          else if (autoAdvance && getTargetElement() === element) { attempt(false); options.onWarning?.("That answer does not match this step. Try again."); }
+          else if (autoAdvance && getTargetElement() === element) { attempt(false); options.onWarning?.(WRONG_ANSWER); }
         }
       };
       doc.addEventListener("keydown", onEnter, true);
@@ -401,7 +402,7 @@ export function createBrowserCaptureReplay(options: BrowserCaptureReplayOptions)
       if (current.variable && value !== undefined) variables.set(current.variable,value);
       if (current.value !== undefined && value !== current.value) {
         attempt(false);
-        options.onWarning?.("That answer does not match this step. Try again.");
+        options.onWarning?.(WRONG_ANSWER);
         return;
       }
     }

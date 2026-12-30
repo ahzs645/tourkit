@@ -95,6 +95,7 @@
 .tk-capture-order-buttons{display:flex;align-items:center;gap:2px}
 .tk-capture-inspector-section{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px;border-bottom:1px solid var(--tourkit-line-soft)}
 .tk-capture-section-title{font-size:13px;font-weight:600;color:var(--tourkit-ink)}
+.tk-capture-language{display:flex;align-items:center;gap:7px;margin-inline-start:auto;font-size:12px;color:var(--tourkit-ink-3);white-space:nowrap}
 .tk-capture-field{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:12px;font-weight:500;color:var(--tourkit-ink-2)}
 .tk-capture-target-label{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--tourkit-line-soft);background:var(--tourkit-bg-2);border-radius:8px;color:var(--tourkit-ink-2);font-size:12px}
 .tk-capture-target-label span{overflow-wrap:anywhere}
@@ -187,6 +188,19 @@
 /* ---- Studio: dialogs ---- */
 .tk-capture-dialog-body{display:flex;flex-direction:column;gap:12px}
 .tk-capture-dialog-body p{margin:0}
+.tk-capture-translation-bar,.tk-capture-translation-progress{display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px}
+.tk-capture-translation-bar .tk-capture-field{min-width:150px}
+.tk-capture-translation-actions{display:flex;flex-wrap:wrap;gap:6px;margin-inline-start:auto}
+.tk-capture-translation-progress{align-items:center;font-size:12px;color:var(--tourkit-ink-3)}
+.tk-capture-translation-error{font-size:13px;color:var(--tourkit-danger)}
+.tk-capture-translation-rows{display:grid;margin:0;padding:0;list-style:none;border-top:1px solid var(--tourkit-line-soft)}
+.tk-capture-translation-rows>li{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;padding:11px 0;border-bottom:1px solid var(--tourkit-line-soft)}
+.tk-capture-translation-rows li>div:first-child p{font-size:13.5px;line-height:1.5;color:var(--tourkit-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.tk-capture-translation-rows li>div:first-child span{font-size:11px;color:var(--tourkit-ink-3)}
+.tk-capture-translation-note{display:flex;gap:6px;padding-top:5px;font-size:12px;line-height:1.45;color:var(--tourkit-warning)}
+.tk-capture-translation-note svg{flex-shrink:0;margin-top:2px}
+.tk-capture-translation-note button{padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--tourkit-accent);text-decoration:underline;cursor:pointer}
+@media(max-width:640px){.tk-capture-translation-rows>li{grid-template-columns:minmax(0,1fr)}}
 .tk-capture-version-preview,.tk-capture-match-list{display:grid;gap:9px;overflow-y:auto;margin:0;padding:10px;border:1px solid var(--tourkit-line-soft);border-radius:8px;background:var(--tourkit-bg-2)}
 .tk-capture-version-preview h3{margin:0;font-weight:600}
 .tk-capture-version-preview .tk-capture-replay-viewport{max-height:32vh;min-height:125px;padding:8px}
@@ -324,6 +338,7 @@
 .tk-capture-player{max-width:1250px;margin:0 auto;border:1px solid var(--tourkit-line-soft);border-radius:12px;overflow:hidden}
 .tk-capture-player.is-phone-preview{max-width:426px}
 .tk-capture-player-header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid var(--tourkit-line-soft);gap:20px}
+.tk-capture-player-tools{display:flex;flex-shrink:0;gap:8px}.tk-capture-player-tools select{max-width:170px}
 .tk-capture-player-header h1{font-size:20px;font-weight:650;letter-spacing:-.02em;margin:2px 0 0;line-height:1.3}
 .tk-capture-player>.tk-capture-replay-surface>.tk-capture-replay-viewport{min-height:220px;max-height:72vh;padding-top:24px;padding-bottom:24px}
 .tk-capture-player.is-phone-preview>.tk-capture-replay-surface>.tk-capture-replay-viewport{max-height:none}
@@ -333,7 +348,7 @@
 .tk-capture-reference figure{margin:14px 0 0}
 .tk-capture-reference img{display:block;max-width:100%;height:auto;border:1px solid var(--tourkit-line-soft);border-radius:8px}
 .tk-capture-reference figcaption{color:var(--tourkit-ink-3);margin-top:8px}
-@media(max-width:800px){.tk-capture-player-header{padding:14px 16px}.tk-capture-player-header h1{font-size:17px}}
+@media(max-width:800px){.tk-capture-player-header{flex-wrap:wrap;gap:10px 20px;padding:14px 16px}.tk-capture-player-header h1{font-size:17px}}
 
 /* ---- Lesson card and highlight: player, and the ring on the Studio's stage ---- */
 /* Position only. The ring's look is shared/highlight-ring.ts, and the step card draws itself (player/step-card.tsx). */

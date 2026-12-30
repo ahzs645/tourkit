@@ -29,6 +29,20 @@
 - The capture format stays at version 1. Steps gain optional `scene` and `scored`
   fields; Tourkit versions before this one refuse files that use them.
 
+### Translations
+
+- **Translations** in Capture Studio holds a lesson in several languages, with
+  CSV export and import. Text is keyed by its original, so a repeated sentence is
+  translated once, and editing the original asks for its translation again.
+- Interactive HTML opens in the learner's language and offers the others.
+  `BrowserCapturePlayer` takes `language`. Right-to-left languages are supported.
+- `translateTutorial`, `tutorialTexts` and `reviewTranslation` in `core` do the
+  same for live lessons, and `npm run translations` keeps one spreadsheet for a
+  whole catalogue.
+- `TutorialPlayerLabels` gains `readingTime` and `readingTimePaused`.
+- The capture format stays at version 1 with optional `language` and
+  `translations`; earlier Tourkit versions refuse files that use them.
+
 ### One vocabulary, one colour table
 
 - Every surface calls the playback modes **Practice** and **Watch**

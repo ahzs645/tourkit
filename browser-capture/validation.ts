@@ -3,6 +3,8 @@ import { ruleSchema } from "./reconstruction/rules";
 import { z } from "zod";
 import { readingScreenshot, TutorialScreenshotSchema } from "../core/screenshot";
 import { screenshotGuideSchema } from "./screenshot-walkthrough";
+import { captureLanguages } from "./translation";
+import { LANGUAGE_TAG } from "../core/translation";
 import {
   DEFAULT_BROWSER_CAPTURE_LIMITS,
   type BrowserCaptureLimits,
@@ -61,10 +63,14 @@ function limitsFor(overrides: Partial<BrowserCaptureLimits> = {}): BrowserCaptur
 
 const embeddedAsset = /^data:(image\/(?:png|jpeg|webp|gif)|font\/(?:woff|woff2|ttf|otf)|application\/(?:font-woff|font-sfnt)|text\/css);base64,[A-Za-z0-9+/]+={0,2}$/i;
 
+const languageTag = z.string().max(40).regex(LANGUAGE_TAG, "Use a language tag such as fr or pt-BR.");
+
 function packageSchema(limits: BrowserCaptureLimits) {
   return z.strictObject({
     format: z.literal("tourkit-browser-capture"), version: z.literal(1), id,
     title: z.string().min(1).max(300),
+    language: languageTag.optional(),
+    translations: z.array(z.strictObject({ language: languageTag, strings: z.record(z.string().min(1).max(20_000), z.string().max(20_000)) })).max(100).optional(),
     createdAt: z.string().datetime(), updatedAt: z.string().datetime(),
     engine: z.strictObject({ name: z.literal("rrweb"), version: z.string().min(1).max(100) }),
     viewport: z.strictObject({
@@ -166,6 +172,7 @@ export function parseBrowserCapture(input: unknown, overrides: Partial<BrowserCa
     }
     textKeys.add(key);
   }
+  uniqueIds(captureLanguages(capture).map((language) => ({ id: language.toLowerCase() })), "language");
   uniqueIds(capture.assets ?? [], "asset");
   const assetUrls = new Set<string>();
   for (const asset of capture.assets ?? []) {

@@ -9,6 +9,7 @@ export { captureControls, captureCoverage } from "./coverage";
 export { pathMap, stepRoutes } from "./path-map";
 export type { PathIssue, PathMap, PathNode, StepRoute } from "./path-map";
 export { createWrittenLesson } from "./scene";
+export { captureLanguages, captureTexts, preferredCaptureLanguage, translateBrowserCapture } from "./translation";
 export { parseOutline } from "../shared/outline";
 export type { Outline, OutlineAnswer, OutlineStep } from "../shared/outline";
 export type { CaptureControl } from "./coverage";

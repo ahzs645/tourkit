@@ -658,11 +658,13 @@ npm run build:site     # examples plus landing page under site/
 npx playwright install chromium
 npm run test:browser   # Studio, dialog, library, review and native-capture acceptance
 npm run test:capture:browser # DOM isolation, edits, written lessons and offline export
+npm run test:translations # one spreadsheet for many lessons
 npm run test:check-capture # lesson checks against a changed site
 npm run test:extension:browser # real MV3 recording against a local fixture
 npm run capture -- --help
 npm run validate:lesson -- --help
 npm run check:capture -- --help
+npm run translations -- --help
 ```
 
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` can select an existing Chromium binary

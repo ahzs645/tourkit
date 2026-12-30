@@ -10,3 +10,4 @@ export * from "./checks";
 export * from "./highlight";
 export * from "./view-context";
 export * from "./stage-seek";
+export * from "./translation";

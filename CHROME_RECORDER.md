@@ -76,6 +76,7 @@ portable handoff. The bundled extension editor reads its own recordings locally.
 | Replace screenshot, description, review | The publishable screenshot and its review state |
 | Where this step goes, or Path map | The next step, a correction step, where each answer leads, or an explicit finish |
 | Add step | A text step, a question, or steps from pasted text or a saved set |
+| Translations | The lesson and the player in other languages |
 | Score the first try | Practice without a highlight, counted in the learner’s result |
 | Inputs and outcomes | A named field and a check on its answer |
 | Show a learner’s answer | A text-only template on a selected label |
@@ -157,6 +158,44 @@ Questions count the learner’s first try and never highlight the answer. A
 recorded step can do the same with **Score the first try**. The result shows
 when Practice finishes. It is not stored; a host reads it from `onComplete`.
 SCORM packages from Tutorial Studio still report completion only.
+
+## Translate a lesson
+
+**Translations** puts every text of a lesson beside its translation: titles,
+instructions, answers, feedback, image descriptions and the player's own
+buttons. French, Spanish and German start with those buttons done.
+
+- A text is translated once, wherever it appears. Editing the original asks for
+  its translation again and offers the earlier one; until then learners see the
+  original.
+- **Export CSV** makes a spreadsheet for a translator, and **Import CSV** reads
+  it back. Rows whose original has since changed are left out and counted.
+- The recorded page stays in the language it was recorded in. To teach a French
+  interface, record it in French.
+
+The package holds all its languages. Interactive HTML opens in the learner's
+browser language and has a language menu; `lesson.html#lang=fr` chooses one.
+Reading guides and the screenshot walkthrough hold one language, chosen under
+**Preview and export in**. PDF guides cover Latin, Greek and Cyrillic scripts;
+for others, use the Word or HTML guide.
+
+For many lessons, keep one spreadsheet per language. It accepts `.tourkit`
+packages and Tourkit manifests, and running it again keeps what is translated:
+
+```sh
+npm run translations -- fr.csv lessons/
+npm run translations -- fr.csv lessons/ --language fr --apply lessons-fr
+```
+
+A React host translates a manifest itself, from a dictionary it already loaded:
+
+```tsx
+import { translateTutorial } from "tourkit/core";
+
+<TutorialPlayer manifest={translateTutorial(manifest, french)} labels={frenchLabels} />;
+```
+
+Step IDs do not change, so saved progress carries over between languages.
 
 ## Check a lesson against its site
 
@@ -351,8 +390,8 @@ const exportInteractive = createDefaultBrowserCaptureInteractiveExporter(
 <CaptureStudio initialCapture={capture} exportInteractive={exportInteractive}
   onCaptureChange={(edited) => saveToYourOwnStore(edited)} />;
 
-// Read-only learner view
-<BrowserCapturePlayer capture={capture} />;
+// Read-only learner view. `language` picks one of the lesson's translations.
+<BrowserCapturePlayer capture={capture} language="fr" />;
 ```
 
 The learner can also open in Watch, keep its place and report completion through

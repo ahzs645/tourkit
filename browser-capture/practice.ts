@@ -1,3 +1,4 @@
+import { WRONG_VALUE } from "./messages";
 import type { BrowserCapturePackage, BrowserCaptureStep, CaptureCondition } from "./types";
 
 export function entryStep(capture: BrowserCapturePackage) {
@@ -27,7 +28,7 @@ export function destination(steps: BrowserCaptureStep[], index: number, variable
   const invalid = step.condition && !passes(step.condition, variables);
   if (!invalid && step.finishOnSuccess) return { index: -1 };
   const target = invalid ? step.condition?.otherwise : step.nextStepId;
-  const message = invalid ? step.condition?.message || "Check your answer and try again." : "";
+  const message = invalid ? step.condition?.message || WRONG_VALUE : "";
   if (invalid && !target) return { index, message, blocked: true };
   if (!target) return { index: next };
   const to = steps.findIndex(candidate => candidate.id === target && !candidate.disabled);

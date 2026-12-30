@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, Copy, FileDown, FileText, History, Image as ImageIcon, LayoutTemplate, MousePointer2, PanelLeft, Play, Plus, Redo2, RotateCcw, Scan, Search, SquarePen, Trash2, Undo2, Upload, Waypoints, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, Copy, FileDown, FileText, History, Image as ImageIcon, Languages, LayoutTemplate, MousePointer2, PanelLeft, Play, Plus, Redo2, RotateCcw, Scan, Search, SquarePen, Trash2, Undo2, Upload, Waypoints, X } from "lucide-react";
 import { exportBrowserCaptureZip, importBrowserCapture, parseBrowserCapture } from "../browser-capture";
 import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "../browser-capture/types";
 import { createScreenshotWalkthrough, screenshotFrameForStep } from "../browser-capture/screenshot-walkthrough";
 import { addWrittenSteps, answerFields, createWrittenLesson, feedbackStep, insertOutline, newAnswer, questionAnswers, SCENE_ACCENT, syncScenes, writtenOutline } from "../browser-capture/scene";
+import { captureLanguages, translateBrowserCapture } from "../browser-capture/translation";
 import type { TutorialScreenshot } from "../core/screenshot";
+import { languageName } from "../core/translation";
 import type { Outline } from "../shared/outline";
 import type { TutorialStepSetStore } from "../shared/step-sets";
 import { OutlineDialog } from "../studio/outline-dialog";
@@ -37,12 +39,15 @@ import { FindReplace } from "./find-replace";
 import { RestorePoints } from "./restore-points";
 import { saveScreenshotMarkup } from "./screenshot-edits";
 import { SegmentedControl } from "./segmented-control";
+import { Translations } from "./translations";
 import "./capture-studio.css";
 
 export interface CaptureStudioProps {
   initialCapture?: BrowserCapturePackage;
   onCaptureChange?: (capture: BrowserCapturePackage) => void;
-  exportInteractive?: (capture: BrowserCapturePackage, mode?: "interface" | "screenshot") => Promise<Blob>;
+  /** `language` is set for a screenshot walkthrough, which holds one language. An interface tutorial holds them all. */
+  exportInteractive?: (capture: BrowserCapturePackage, mode?: "interface" | "screenshot", language?: string) => Promise<Blob>;
+  /** Receives the lesson in the language chosen for exports. */
   exportGuide?: (capture: BrowserCapturePackage, format: "html" | "docx" | "pdf") => Promise<Blob>;
   /** Where steps saved for reuse are kept. Defaults to this browser. */
   stepSets?: TutorialStepSetStore;
@@ -102,7 +107,12 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
   const [appearanceSelection, setAppearanceSelection] = useState<AppearanceSelection>();
   const [appearanceScope, setAppearanceScope] = useState<"step" | "page">("step");
   const stopPicking = () => { setPicking(false); setAppearanceSelection(undefined); };
-  const [dialog, setDialog] = useState<"find" | "versions" | "outline" | "lesson">();
+  const [dialog, setDialog] = useState<"find" | "versions" | "outline" | "lesson" | "translations">();
+  /** Chosen for the preview and for exports in one language. */
+  const [chosenLanguage, setLanguage] = useState<string>();
+  const languages = capture ? captureLanguages(capture) : [];
+  const language = chosenLanguage && languages.includes(chosenLanguage) ? chosenLanguage : languages[0];
+  const inLanguage = language && language !== languages[0] ? ` in ${languageName(language, "en")}` : "";
   const [targetText, setTargetText] = useState("");
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [exportMenu, setExportMenu] = useState<{ x: number; y: number }>();
@@ -216,17 +226,17 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
   const downloadGuide = (format: "html" | "docx" | "pdf") => {
     if (!capture) return;
     void run(async () => {
-      const blob = await exportGuide(parseBrowserCapture(capture), format);
+      const blob = await exportGuide(translateBrowserCapture(parseBrowserCapture(capture), language!), format);
       downloadCaptureFile(blob, captureFileName(capture.title, `-guide.${format}`));
-      setMessage("Reading guide exported.");
+      setMessage(`Reading guide exported${inLanguage}.`);
     });
   };
   const downloadInteractive = (exportMode: "interface" | "screenshot") => {
     if (!capture || !exportInteractive) return;
     void run(async () => {
       const suffix = exportMode === "screenshot" ? "-screenshots.html" : ".html";
-      downloadCaptureFile(await exportInteractive(capture, exportMode), captureFileName(capture.title, suffix));
-      setMessage(exportMode === "screenshot" ? "Offline screenshot walkthrough exported." : "Standalone interactive tutorial exported.");
+      downloadCaptureFile(await exportInteractive(capture, exportMode, exportMode === "screenshot" ? language : undefined), captureFileName(capture.title, suffix));
+      setMessage(exportMode === "screenshot" ? `Offline screenshot walkthrough exported${inLanguage}.` : "Standalone interactive tutorial exported.");
     });
   };
   const selectStep = (index: number) => { if (capture?.steps[index]) setSelectedId(capture.steps[index]!.id); };
@@ -341,7 +351,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
             { id: "html", label: "HTML reading guide", onSelect: () => downloadGuide("html") },
             { id: "docx", label: "Word guide", onSelect: () => downloadGuide("docx") },
             { id: "pdf", label: "PDF guide", onSelect: () => downloadGuide("pdf") },
-            { id: "markdown", label: "Markdown guide", onSelect: () => downloadCaptureFile(new Blob([captureReadingMarkdown(capture)], { type: "text/markdown" }), captureFileName(capture.title, "-guide.md")) },
+            { id: "markdown", label: "Markdown guide", onSelect: () => downloadCaptureFile(new Blob([captureReadingMarkdown(translateBrowserCapture(capture, language!))], { type: "text/markdown" }), captureFileName(capture.title, "-guide.md")) },
             { id: "interactive", label: `Interactive HTML${exportInteractive ? "" : " (not configured)"}`, disabled: !exportInteractive, onSelect: () => downloadInteractive("interface") },
             { id: "screenshots", label: "Screenshot walkthrough HTML", disabled: !exportInteractive || !hasScreenshotWalkthrough, onSelect: () => downloadInteractive("screenshot") },
           ]} />
@@ -360,7 +370,12 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
         { id: "outline", label: "From text or a saved set…", icon: <Upload size={14} />, onSelect: () => setDialog("outline") },
       ]} />
       {selected && <Button size="sm" disabled={busy} onClick={() => setDialog("find")} leftIcon={<Search size={14} />}>Find and replace</Button>}
+      <Button size="sm" disabled={busy} onClick={() => setDialog("translations")} leftIcon={<Languages size={14} />}>Translations</Button>
+      {languages.length > 1 && <label className="tk-capture-language">Preview and export in<Select size="sm" value={language} onChange={(event) => setLanguage(event.target.value)}>
+        {languages.map((tag) => <option key={tag} value={tag}>{languageName(tag, "en")}</option>)}</Select></label>}
     </div>}
+    {capture && dialog === "translations" && <Translations capture={capture} language={language} onLanguage={setLanguage} onChange={change} onClose={() => setDialog(undefined)}
+      onPreview={() => { setDialog(undefined); stopPicking(); setScreenshotPreview(false); setMode("preview"); }} />}
     {capture && dialog === "versions" && <RestorePoints captureId={capture.id} onClose={() => setDialog(undefined)} onRestore={async (point) => {
       const before = captureRef.current;
       if (!before || point.captureId !== before.id) throw new Error("This restore point belongs to another recording.");
@@ -397,8 +412,8 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
             options={[{ value: "captured", label: "Captured size" }, { value: "phone", label: "Phone · 390 px" }]} />
         </div>
         {screenshotPreview && hasScreenshotWalkthrough
-          ? <ScreenshotWalkthroughPlayer lesson={createScreenshotWalkthrough(capture)} initialStepId={previewStep?.id} className={phonePreview ? "is-phone-preview" : ""} />
-          : <BrowserCapturePlayer key={`${capture.id}:${capture.updatedAt}:${phonePreview}`} capture={capture} initialStepId={previewStep?.id} viewport={phonePreview && !capture.steps.every((step) => step.scene || step.disabled) ? phoneViewport : undefined} className={phonePreview ? "is-phone-preview" : ""} />}
+          ? <ScreenshotWalkthroughPlayer lesson={createScreenshotWalkthrough(capture, language)} initialStepId={previewStep?.id} className={phonePreview ? "is-phone-preview" : ""} />
+          : <BrowserCapturePlayer key={`${capture.id}:${capture.updatedAt}:${phonePreview}`} capture={capture} language={language} initialStepId={previewStep?.id} viewport={phonePreview && !capture.steps.every((step) => step.scene || step.disabled) ? phoneViewport : undefined} className={phonePreview ? "is-phone-preview" : ""} />}
       </div>
       : <>
         {analyzing && selected && <ReconstructionEditor imageFromFile={imageFromFile} capture={capture} selected={selectedIndex} close={()=>setAnalyzing(false)} apply={next=>{change(next);setAnalyzing(false);setMessage("Applied practice changes. Preview both paths before sharing.");}} />}

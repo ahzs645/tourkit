@@ -30,6 +30,8 @@ export interface TutorialDocument {
   includeCover?: boolean;
   includeTableOfContents?: boolean;
   branding?: TutorialExportOptions["branding"];
+  /** BCP 47 tag; English when omitted. */
+  language?: string;
   title: string;
   description: string;
   estimatedMinutes: number;

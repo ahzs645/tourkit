@@ -1,5 +1,6 @@
 import type { TutorialResponseFixture, TutorialSimulatedCollection } from "../simulation";
 import type { TutorialScreenshot } from "../core/screenshot";
+import type { TutorialTranslation } from "../core/translation";
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
@@ -157,6 +158,9 @@ export interface BrowserCapturePackage {
   version: 1;
   id: string;
   title: string;
+  /** BCP 47 tag of the language the lesson is written in; English when omitted. */
+  language?: string;
+  translations?: TutorialTranslation[];
   createdAt: string;
   updatedAt: string;
   engine: { name: "rrweb"; version: string };

@@ -1,3 +1,4 @@
+import { textDirection } from "../core/translation";
 import { outlineText, type Outline, type OutlineStep } from "../shared/outline";
 import type { BrowserCaptureEvent, BrowserCapturePackage, BrowserCaptureScene, BrowserCaptureStep, JsonValue } from "./types";
 
@@ -14,7 +15,7 @@ export const SCENE_ACCENT = "#1d4ed8";
 const CSS = `*{box-sizing:border-box}html,body{margin:0;min-height:100%}body{background:#f4f6f9;color:#1b2536;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
 header{padding:16px 36px;font-size:15px;font-weight:650;overflow-wrap:anywhere}main{padding:32px 36px}article{max-width:520px;background:#fff;border:1px solid #d9dfe8;border-radius:14px;padding:26px 28px}
 h1{font-size:25px;line-height:1.3;margin:0;overflow-wrap:anywhere}p{margin:12px 0 0;color:#3d4a60;overflow-wrap:anywhere;white-space:pre-wrap}.answers{display:grid;gap:10px;margin-top:22px}
-button{display:block;width:100%;min-height:48px;padding:11px 16px;text-align:left;font:inherit;font-weight:600;color:#1b2536;background:#fff;border:1.5px solid #8a97ab;border-radius:9px;cursor:pointer;overflow-wrap:anywhere}button:hover{background:#eef2f8}button:focus-visible{outline:3px solid #1b2536;outline-offset:2px}
+button{display:block;width:100%;min-height:48px;padding:11px 16px;text-align:start;font:inherit;font-weight:600;color:#1b2536;background:#fff;border:1.5px solid #8a97ab;border-radius:9px;cursor:pointer;overflow-wrap:anywhere}button:hover{background:#eef2f8}button:focus-visible{outline:3px solid #1b2536;outline-offset:2px}
 @media(max-width:560px){header{padding:13px 18px}main{padding:18px}article{padding:20px}h1{font-size:22px}}`;
 
 /** Black or white, whichever is easier to read on this colour. */
@@ -31,12 +32,12 @@ const element = (id: number, tagName: string, attributes: Record<string, string>
 
 const paragraphs = (instruction: string) => instruction.split("\n").filter(line => line.trim());
 
-function screen(lesson: string, step?: BrowserCaptureStep): JsonValue {
+function screen(lesson: string, step?: BrowserCaptureStep, language?: string): JsonValue {
   const accent = step?.scene?.accent ?? SCENE_ACCENT;
   const answers = step?.scene?.answers ?? [];
   return { type: 0, id: 1, childNodes: [
     { type: 1, id: 2, name: "html", publicId: "", systemId: "" },
-    element(3, "html", {}, [
+    element(3, "html", language ? { lang: language, dir: textDirection(language) } : {}, [
       element(4, "head", {}, [element(5, "style", {}, [text(6, CSS)])]),
       element(7, "body", {}, step ? [
         element(8, "header", { style: `background:${accent};color:${inkOn(accent)}` }, [text(LESSON, lesson)]),
@@ -66,7 +67,7 @@ export function syncScenes(capture: BrowserCapturePackage, previous?: BrowserCap
   for (const step of capture.steps) {
     const known = before.get(step.id);
     before.delete(step.id);
-    if (step.scene && step.snapshotIndex !== undefined && (known !== step || previous?.title !== capture.title)) redrawn.set(step.snapshotIndex, screen(capture.title, step));
+    if (step.scene && step.snapshotIndex !== undefined && (known !== step || previous?.title !== capture.title || previous.language !== capture.language)) redrawn.set(step.snapshotIndex, screen(capture.title, step, capture.language));
   }
   for (const step of before.values()) if (step.scene && step.snapshotIndex !== undefined && !redrawn.has(step.snapshotIndex)) redrawn.set(step.snapshotIndex, screen("", undefined));
   if (!redrawn.size) return capture;

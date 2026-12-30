@@ -81,6 +81,9 @@ export interface TutorialPlayerLabels {
   anchorOutOfView: string;
   bringIntoView: string;
   watchPacing: string;
+  /** Beside the seconds a step stays up in Watch. */
+  readingTime: string;
+  readingTimePaused: string;
   watchPreparing: string;
   errorTitle: string;
   errorAnchorHelp: string;
@@ -118,6 +121,8 @@ export const DEFAULT_TUTORIAL_PLAYER_LABELS: TutorialPlayerLabels = {
   anchorOutOfView: "The highlighted control is out of view. Scroll to it, or select Bring it into view.",
   bringIntoView: "Bring it into view",
   watchPacing: "Read at your pace — this continues automatically, or select Next when you are ready.",
+  readingTime: "Time to read",
+  readingTimePaused: "Auto-advance paused",
   watchPreparing: "Preparing this step…",
   errorTitle: "Tutorial paused",
   errorAnchorHelp: "Head back to where you were working and it continues by itself — or skip this step. Your progress is kept.",

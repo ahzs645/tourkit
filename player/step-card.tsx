@@ -63,6 +63,7 @@ const held = (disabled?: boolean): CSSProperties => disabled ? { opacity: 0.45, 
 
 const STEP_CARD_CSS = `
 .tourkit-step-card button:focus-visible { outline: 2px solid var(--tourkit-accent); outline-offset: 2px; }
+.tourkit-step-card[dir="rtl"] :is(.lucide-chevron-left, .lucide-chevron-right) { transform: scaleX(-1); }
 @media (pointer: coarse) { .tourkit-step-actions button { min-height: 44px !important; } }
 @keyframes tourkit-read-progress { from { width: 0%; } to { width: 100%; } }
 `;
@@ -228,11 +229,11 @@ export function StepCardStatus({ id, children }: { id?: string; children: ReactN
 }
 
 /** How long Watch leaves this step up. Remount it (a new `key`) to start over. */
-export function StepReadingTime({ durationMs, paused = false }: { durationMs: number; paused?: boolean }): ReactElement {
+export function StepReadingTime({ durationMs, paused = false, labels = DEFAULT_TUTORIAL_PLAYER_LABELS }: { durationMs: number; paused?: boolean; labels?: Pick<TutorialPlayerLabels, "readingTime" | "readingTimePaused"> }): ReactElement {
   return (
     <div style={{ marginTop: 6 }}>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, color: "var(--tourkit-ink-3)", fontSize: 10, fontWeight: 650 }}>
-        <span>{paused ? "Auto-advance paused" : "Time to read"}</span>
+        <span>{paused ? labels.readingTimePaused : labels.readingTime}</span>
         <span>{Math.max(1, Math.ceil(durationMs / 1_000))}s</span>
       </div>
       <div

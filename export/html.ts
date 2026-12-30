@@ -2,6 +2,7 @@ import { documentStepTitle, stepParagraphs, type TutorialDocument } from "./docu
 import { writeHtmlFragments } from "../vendor/document-kit/runtime/html.mjs";
 import { guideFigure, guideParagraph, guideReference } from "./guide-model";
 import { tutorialReadingHtml } from "./guides";
+import { textDirection } from "../core/translation";
 import { escapeHtml } from "../shared/escape-html";
 
 const styles = `
@@ -39,7 +40,7 @@ export function tutorialHtml(doc: TutorialDocument, course = false): string {
     });
     return `<section class="chapter" id="chapter-${chapterIndex + 1}"><h2>${escapeHtml(chapter.title)}</h2>${chapter.description ? `<p>${escapeHtml(chapter.description)}</p>` : ""}${articles.join("")}</section>`;
   }).join("");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(doc.title)}</title><style>${css}\n${styles}\n.dk-figure img{max-width:100%;height:auto!important}</style></head><body><main>
+  return `<!doctype html><html lang="${escapeHtml(doc.language ?? "en")}" dir="${textDirection(doc.language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(doc.title)}</title><style>${css}\n${styles}\n.dk-figure img{max-width:100%;height:auto!important}</style></head><body><main>
 <header><p class="meta">Tutorial · ${doc.estimatedMinutes} minutes</p><h1>${escapeHtml(doc.title)}</h1><p>${escapeHtml(doc.description)}</p></header>
 ${chapters}
 <div class="controls"><button id="back" type="button">Back</button><span id="progress" role="status"></span><button id="next" type="button">Next</button></div><p id="tracking" class="meta" role="status"></p><noscript>Enable JavaScript for course navigation and LMS completion tracking. All instructions are shown above.</noscript><script>${SCORM_PLAYER}</script>

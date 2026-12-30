@@ -1,3 +1,5 @@
+import { textDirection } from "../core/translation";
+import { escapeHtml } from "../shared/escape-html";
 import { writeHtml } from "../vendor/document-kit/runtime/html.mjs";
 import { writeMarkdown } from "../vendor/document-kit/runtime/markdown.mjs";
 import { tutorialGuideModel } from "./guide-model";
@@ -5,7 +7,8 @@ import type { TutorialDocument } from "./document";
 import type { TutorialExportMetadata } from "./runtime";
 
 export function tutorialReadingHtml(doc: TutorialDocument, metadata?: TutorialExportMetadata, capture = false): string {
-  return writeHtml(tutorialGuideModel(doc, { format: "html", metadata, capture }), { responsive: true, offline: true });
+  const html = writeHtml(tutorialGuideModel(doc, { format: "html", metadata, capture }), { responsive: true, offline: true });
+  return doc.language ? html.replace('<html lang="en"', `<html lang="${escapeHtml(doc.language)}" dir="${textDirection(doc.language)}"`) : html;
 }
 
 export function tutorialMarkdown(doc: TutorialDocument, capture = false): string {
