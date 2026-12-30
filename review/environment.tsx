@@ -45,8 +45,8 @@ export function createReviewEnvironment(options: {
     storage: options.reviewerStorage ?? createReviewStorage({ namespace, storage: options.storage }),
     inbox: options.inbox ?? createReviewInboxStore({ namespace, storage: options.storage, kinds: options.kinds }),
     labels: options.labels ?? reviewSubjectLabels,
-    // noPatientData is the historical wire field; this stricter neutral wording
-    // confirms it without putting clinical instructions in another product.
+    // The words for the picture's noSensitiveData confirmation; a host can name
+    // what counts as sensitive in its own domain.
     attachmentConfirmation: options.attachmentConfirmation ?? "This picture contains no private or sensitive information.",
     snapshotNotice: options.snapshotNotice ?? "Page pictures are included in the HTML, PDF and ZIP, including text entered on the page. Use demonstration data.",
     exportReturnHint: options.exportReturnHint ?? "HTML and ZIP can be opened again in the review tools. The PDF is for reading.",

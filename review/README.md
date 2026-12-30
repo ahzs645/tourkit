@@ -120,9 +120,19 @@ still exists.
 - Subject kinds now accept stable lowercase ids, so another application can
   use `proposal`, `document` or another vocabulary. Older readers restricted
   to `form`, `tutorial` and `emr` need the updated reader for those new kinds.
-- The historical `noPatientData: true` picture field remains required. The
-  default confirmation covers private/sensitive information; a host can supply
-  its own wording.
+- A picture is accepted only with `noSensitiveData: true`, written once the
+  reviewer confirms it. The default wording covers private and sensitive
+  information; a host can supply its own (`attachmentConfirmation`). Files and
+  stored reviews from before the field was renamed carry `noPatientData: true`,
+  which is read as `noSensitiveData` and never written again. A picture with
+  neither field, or with either one false, refuses the file.
+- The bundle stays at version 1, so a reader from before the rename still opens
+  new files that have no pictures. It refuses one with a picture, with its usual
+  "not a review feedback file, or it is from a newer version" message, rather
+  than showing a picture whose confirmation it cannot find. Raising the version
+  would have shut it out of every new file. Update Tourkit on the receiving side
+  first when both sides exchange pictures. A host rolled back to an older
+  Tourkit cannot reopen stored reviews with new pictures either.
 - HTML/ZIP round-trip the editable bundle. Document Kit produces the Markdown
   checklist and lays out the PDF with bundled Roboto fonts. Snapshot rendering
   uses `html2canvas-pro`.
