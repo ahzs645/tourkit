@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDownToLine } from "lucide-react";
 import { topmostApplicationDialog } from "./anchor";
@@ -153,12 +153,30 @@ export function TutorialOverlay(props: TutorialOverlayProps) {
 
   // Focus belongs to entering/leaving a step. Snapshot updates can supply a
   // fresh host callback while the learner is typing; only Escape needs it.
+  // Focus goes back to the control it came from when the card leaves, not
+  // between steps: on its way there it would close a menu the last step opened.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const previouslyFocused = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
     const card = cardRef.current;
-    card?.focus({ preventScroll: true });
+    if (!card) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && !card.contains(active)) returnFocusRef.current = active;
+    const cameFrom = ({ relatedTarget }: FocusEvent) => {
+      if (relatedTarget instanceof HTMLElement && !card.contains(relatedTarget)) returnFocusRef.current = relatedTarget;
+    };
+    card.addEventListener("focusin", cameFrom);
+    return () => {
+      card.removeEventListener("focusin", cameFrom);
+      // A learner may have selected a different application field meanwhile.
+      // Refocusing the old field can silently redirect a subsequent paste.
+      const current = document.activeElement;
+      if (returnFocusRef.current?.isConnected && (!current || current === document.body || card.contains(current))) {
+        returnFocusRef.current.focus({ preventScroll: true });
+      }
+    };
+  }, [cardRef]);
+  useEffect(() => {
+    cardRef.current?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -169,15 +187,7 @@ export function TutorialOverlay(props: TutorialOverlayProps) {
       onStopRef.current();
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      // A learner may have selected a different application field during this step.
-      // Refocusing the old field can silently redirect a subsequent paste.
-      const active = document.activeElement;
-      if (previouslyFocused?.isConnected && (!active || active === document.body || card?.contains(active))) {
-        previouslyFocused.focus({ preventScroll: true });
-      }
-    };
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [anchor.ownerDocument, cardRef, domPolicyRef, onStopRef, step.id]);
 
   const paused = status === "paused";
