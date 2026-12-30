@@ -1,5 +1,6 @@
 export * from "./schema";
 export * from "./mode-labels";
+export * from "./lesson";
 export * from "./lesson-revision";
 export * from "./screenshot";
 export * from "./actions";
