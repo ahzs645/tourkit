@@ -114,7 +114,7 @@ consumers use the corresponding directories and files.
 
 | Subpath | Main responsibility and APIs |
 | --- | --- |
-| `core` | React-free manifest/schema validation, `createTutorialActionBus`, action registry, aliases, checks, view comparison and semantic replay |
+| `core` | React-free manifest/schema validation, the shared `TutorialLesson` view, `createTutorialActionBus`, action registry, aliases, checks, view comparison and semantic replay |
 | `player` | `TutorialPlayer`, anchor helpers, iframe controller, `TutorialDomPolicy`, scoped progress/completion stores and surface registry |
 | `recording` | Semantic/visual recorders, draft conversion/serialization/storage, content blocks and check-suggestion interfaces |
 | `export` | `exportTutorial`, format metadata, export options/preferences/presets and `TutorialExportRuntime` |
@@ -127,7 +127,7 @@ consumers use the corresponding directories and files.
 | `session` | URL/session hooks, `TutorialSessionIntegration`, draft loading and the authoring bridge |
 | `capture` | `TutorialCaptureRun`, capture protocol, framing, replay, screenshot capture and freshness helpers |
 | `validation` | `validateTutorialLesson`, host metadata schema, lesson fingerprint and JSON/Markdown report model |
-| `browser-capture` | Versioned capture package, bounded JSON/ZIP import, sanitization and isolated DOM replay |
+| `browser-capture` | Versioned capture package, bounded JSON/ZIP import, sanitization, isolated DOM replay and `browserCaptureLesson` |
 | `browser-capture-studio` | `CaptureStudio`, `BrowserCapturePlayer`, editable real-element previews and reading exports |
 | `browser-capture-export` | Self-contained interactive HTML export with a prebuilt trusted player runtime |
 | `simulation` | `createTutorialServiceSimulator`: exact response fixtures, stateful collections and reset |
@@ -405,6 +405,34 @@ preserves section grouping for export. The supplied `TutorialCardMenu`,
 wrap that UI in the host's `TutorialStudioEnvironmentProvider`. Plain library
 browsing does not require a Studio environment or export dependency.
 
+A section can also list captured websites, beside or instead of application
+lessons:
+
+```tsx
+import { browserCaptureLesson } from "tourkit/browser-capture";
+import { capturedLessonSummary, isCapturedLesson } from "tourkit/library";
+
+const supplierSite = capturedLessonSummary(browserCaptureLesson(capture), {
+  description: "Order from the supplier's website.", estimatedMinutes: 4,
+});
+const sections = [{ id: "purchasing", title: "Purchasing", tutorials: [...purchasingLessons, supplierSite] }];
+
+// onLaunch={(lesson, mode) => isCapturedLesson(lesson) ? openCapture(lesson.id, mode) : startTraining(lesson, mode)}
+<BrowserCapturePlayer
+  capture={capture}
+  mode={mode}
+  progressStore={progress}
+  onComplete={(finished) => completions.mark(capture.id, finished, { revision: supplierSite.revision })}
+/>;
+```
+
+The summary is plain data, so the library loads neither the recording nor the
+replay engine. Progress and completion use the same stores as `TutorialPlayer`,
+under the capture's ID; keep it distinct from your manifest IDs. Without a
+`progressStore` the player stores nothing. A run whose later steps use an answer
+typed earlier reopens at the question, because answers are never stored
+([details](browser-capture/README.md#progress-and-completion)).
+
 `createTutorialLibraryStatusSource({ readCompletions, readProgress, subscribe })`
 and `useTutorialLibraryStatuses(tutorialIds, source)` adapt persistent state.
 The cache belongs to the source instance and the actual ordered IDs, so
@@ -523,7 +551,7 @@ Create stable service instances for each app/user scope:
 
 | Factory | Default storage and integration |
 | --- | --- |
-| `createTutorialProgressStore({ namespace, storage?, legacyRevision? })` | Session storage; pass as `TutorialPlayer.progressStore` |
+| `createTutorialProgressStore({ namespace, storage?, legacyRevision? })` | Session storage; pass as `progressStore` to `TutorialPlayer` or `BrowserCapturePlayer` |
 | `createTutorialCompletionStore({ namespace, storage? })` | Local storage; call `.mark(id, mode, { revision })` from the host's completion handler |
 | `createTutorialContentTemplateStore({ namespace, storage? })` | Local storage; Studio `contentTemplates` |
 | `createTutorialExportPreferences({ namespace, storage? })` | Local storage; Studio `exportPreferences` |

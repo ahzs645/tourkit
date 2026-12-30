@@ -102,13 +102,23 @@ knowing a host registry, router or lesson source. Section IDs are arbitrary
 presentation categories even while manifest v1 keeps its fixed track enum.
 Export menus and launch behavior remain explicit capabilities.
 
+Application lessons and captured websites keep separate file formats, because
+one drives a live interface and the other replays a recording. What they share is
+a derived, read-only `TutorialLesson`: identity, revision and published steps.
+Nothing authors or stores it. The library lists captures as a distinct `kind`
+instead of a manifest with an invented launch path, so an application-only
+menu or export cannot receive one unnoticed. Both players write the same progress
+and completion records. A capture saves its position but never the learner's
+answers, so it reopens only where no lost answer is needed.
+
 Status belongs to the selected persistence scope. The adapter caches by actual
 ordered lesson IDs and source instance, then invalidates for local writes and
 matching browser storage events. Equal catalog lengths do not imply identical
 lessons. Completion wins over stale interrupted progress; a repeated lesson
 counts once in the overall summary.
 
-Sources: [library model](library/model.ts), [status source](library/status-source.ts),
+Sources: [shared lesson view](core/lesson.ts), [captured lesson](browser-capture/lesson.ts),
+[resume rule](browser-capture/resume.ts), [library model](library/model.ts), [status source](library/status-source.ts),
 [library UI](library/tutorial-library.tsx), [two collections](examples/library.tsx).
 
 ## Separate persisted scope while retaining compatibility

@@ -94,7 +94,7 @@ namespace URI-encoded first.
 
 | Data | Location and key without a namespace | Scoped factory |
 | --- | --- | --- |
-| Interrupted player run | Session storage, `tourkit:progress:<id>` | `createTutorialProgressStore` |
+| Interrupted player run (a captured lesson only when given a store) | Session storage, `tourkit:progress:<id>` | `createTutorialProgressStore` |
 | Lesson completion | Local storage, `tourkit:completions` | `createTutorialCompletionStore` |
 | Reusable editorial blocks | Local storage, `tourkit:content-templates` | `createTutorialContentTemplateStore` |
 | Export options | Local storage, `tourkit:export-settings` | `createTutorialExportPreferences` |

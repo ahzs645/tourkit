@@ -17,6 +17,23 @@
 - `driver.js` 1.12.1, `docx` 9.16.2, and `html2canvas-pro` 2.6.9, which no
   longer asks for Node 24.
 
+### Captured websites in the lesson library
+
+- `TutorialLibrary`, `TutorialLibraryProgress` and the section model list captured
+  websites beside application lessons. Build an entry with
+  `capturedLessonSummary(browserCaptureLesson(capture), details)`, and tell the
+  two apart in callbacks with `isCapturedLesson`. Sections of manifests or
+  summaries keep their types and behavior. `TutorialCardMenu` does not accept
+  captures and `tutorialLibraryExportGroups` leaves them out.
+- `BrowserCapturePlayer` accepts `mode`, `progressStore`, `onStepChange` and
+  `onComplete(mode)`. With a store it reopens an interrupted Practice run by step
+  ID, or at the question when a later step needs an answer typed earlier; answers
+  are never stored. Without one it stores nothing, as before.
+- `core` exports `TutorialLesson`, a read-only view of either format, with
+  `tutorialManifestLesson`; `browser-capture` exports `browserCaptureLesson`. The
+  revision and progress functions accept it as well as a manifest. Neither file
+  format changed.
+
 ### Library lesson summaries
 
 - `TutorialLibrary`, `TutorialLibraryProgress`, the lesson card/row and the
