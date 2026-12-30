@@ -7,6 +7,7 @@
  * `accent` colours controls and progress, and its hover and soft shades are
  * made from it. `ring` marks the control a step is about; it stays distinct
  * from `accent` so a highlight never looks like a button of the host's.
+ * `question` marks questions, which must not read as a link or a status.
  *
  * `--tourkit-primary`, `--tourkit-primary-hover` and `--tourkit-primary-ink`
  * have no default here. They colour filled buttons for a host whose buttons
@@ -35,6 +36,8 @@ export const TOURKIT_LIGHT_TOKENS = {
   "--tourkit-warning-soft": "#fffbeb",
   "--tourkit-danger": "#b91c1c",
   "--tourkit-danger-soft": "#fef2f2",
+  "--tourkit-question": "#6d28d9",
+  "--tourkit-question-soft": "color-mix(in srgb, var(--tourkit-question) 9%, var(--tourkit-bg))",
 } as const;
 
 export type TourkitToken = keyof typeof TOURKIT_LIGHT_TOKENS;
@@ -59,6 +62,8 @@ export const TOURKIT_DARK_TOKENS: Readonly<Record<TourkitToken, string>> = {
   "--tourkit-warning-soft": "#451a03",
   "--tourkit-danger": "#f87171",
   "--tourkit-danger-soft": "#450a0a",
+  "--tourkit-question": "#c4b5fd",
+  "--tourkit-question-soft": "color-mix(in srgb, var(--tourkit-question) 20%, var(--tourkit-bg))",
 };
 
 const declarations = (tokens: Readonly<Record<string, string>>) =>

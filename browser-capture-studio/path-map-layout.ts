@@ -19,6 +19,8 @@ export interface PathLine {
   label: string;
   /** It leads back to a step that leads here, so it takes no part in the arrangement. */
   loop: boolean;
+  /** It carries the right answer to a scored question. Without a score a question only chooses a path. */
+  right: boolean;
   points: Point[];
   labelAt?: Point;
 }
@@ -35,7 +37,7 @@ export const routeName = (route: StepRoute): string => route.kind === "retry" ? 
 
 /** What the arrangement depends on. Typing in a step's text leaves the map alone. */
 export const layoutKey = ({ nodes }: PathMap): string => JSON.stringify(nodes.map((node) =>
-  [node.step.id, node.reachable, node.loops, node.routes.map((route) => [route.to, route.kind, routeName(route)])]));
+  [node.step.id, node.reachable, node.loops, node.routes.map((route) => [route.to, route.kind, routeName(route)]), node.step.scored]));
 
 function linesOf(nodes: readonly PathNode[]): PathLine[] {
   const reachable = new Set(nodes.filter((node) => node.reachable).map((node) => node.step.id));
@@ -44,12 +46,33 @@ function linesOf(nodes: readonly PathNode[]): PathLine[] {
     const from = node.step.id, to = route.to;
     if (!to || to === from || !reachable.has(to)) continue;
     const id = JSON.stringify([from, to]);
-    const line = lines.get(id) ?? { id, from, to, routes: [], label: "", loop: node.loops.includes(to), points: [] };
+    const line = lines.get(id) ?? { id, from, to, routes: [], label: "", loop: node.loops.includes(to), right: false, points: [] };
     line.routes.push(route);
+    line.right ||= node.step.scene?.kind === "question" && !!node.step.scored && route.kind === "success";
     line.label = [...new Set(line.routes.map(routeName).filter(Boolean))].join(" / ");
     lines.set(id, line);
   }
   return [...lines.values()];
+}
+
+/** Lines back go out of the right of a step, up a gap between steps, and into the right of the step they return to. */
+function layLoops(lines: readonly PathLine[], at: ReadonlyMap<string, Point>): void {
+  const places = [...at.values()];
+  const free = (left: number, top: number, right: number, bottom: number, except: readonly Point[] = []) => !places.some((place) => !except.includes(place)
+    && place.x < right && place.x + STEP_WIDTH > left && place.y < bottom && place.y + STEP_HEIGHT > top);
+  const edges = [...new Set(places.map(({ x }) => x + STEP_WIDTH))].sort((a, b) => a - b);
+  // Lines back to different steps are kept apart where they share a gap.
+  const targets = [...new Set(lines.filter((line) => line.loop).map((line) => line.to))];
+  for (const line of lines) if (line.loop) {
+    const from = at.get(line.from)!, to = at.get(line.to)!, ends = [from, to];
+    const start = { x: from.x + STEP_WIDTH, y: from.y + STEP_HEIGHT / 2 }, end = { x: to.x + STEP_WIDTH, y: to.y + STEP_HEIGHT / 2 };
+    const top = Math.min(start.y, end.y), bottom = Math.max(start.y, end.y), apart = 14 + targets.indexOf(line.to) % 3 * 8;
+    const lanes = edges.filter((edge) => edge >= Math.max(start.x, end.x)).map((edge) => edge + apart);
+    const lane = lanes.find((x) => free(x - 1, top, x + 1, bottom) && free(start.x, start.y - 1, x, start.y + 1, ends) && free(end.x, end.y - 1, x, end.y + 1, ends)) ?? lanes.at(-1)!;
+    line.points = [start, { x: lane, y: start.y }, { x: lane, y: end.y }, end];
+    const middle = (start.y + end.y) / 2;
+    if (line.label && free(lane - LABEL.width / 2, middle - LABEL.height / 2, lane + LABEL.width / 2, middle + LABEL.height / 2)) line.labelAt = { x: lane, y: middle };
+  }
 }
 
 /** dagre arranges the steps Practice can reach; the others wait in a column beside them. */
@@ -82,6 +105,7 @@ export function layoutPaths({ nodes }: PathMap): PathLayout {
   }
   const others = nodes.filter((node) => !node.reachable);
   const loose = others.length ? { x: drawn.length ? width + 90 : 0, y: 0 } : undefined;
+  layLoops(lines, new Map(at));
   others.forEach((node, index) => at.set(node.step.id, { x: loose!.x, y: 34 + index * (STEP_HEIGHT + 24) }));
   return { at, lines, ...(loose ? { loose } : {}) };
 }
@@ -96,6 +120,19 @@ export function linePath(points: readonly Point[]): string {
     path += ` Q${corner.x} ${corner.y} ${index === rest.length - 2 ? next.x : (corner.x + next.x) / 2} ${index === rest.length - 2 ? next.y : (corner.y + next.y) / 2}`;
   }
   return rest.length === 1 ? `${path} L${rest[0]!.x} ${rest[0]!.y}` : path;
+}
+
+/** A line with straight runs and rounded corners. */
+export function squarePath(points: readonly Point[], radius = 8): string {
+  return points.map((point, index) => {
+    const before = points[index - 1], after = points[index + 1];
+    if (!before || !after) return `${before ? "L" : "M"}${point.x} ${point.y}`;
+    const towards = (other: Point) => {
+      const length = Math.hypot(other.x - point.x, other.y - point.y) || 1, by = Math.min(radius, length / 2) / length;
+      return `${point.x + (other.x - point.x) * by} ${point.y + (other.y - point.y) * by}`;
+    };
+    return `L${towards(before)} Q${point.x} ${point.y} ${towards(after)}`;
+  }).join(" ");
 }
 
 /** The closest step in a direction, for the arrow keys. */

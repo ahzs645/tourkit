@@ -390,6 +390,7 @@ wins in any stylesheet order:
 | `--tourkit-accent-hover`, `-accent-soft` | Made from the accent unless set |
 | `--tourkit-primary`, `-primary-hover`, `-primary-ink` | Filled buttons only, when they should differ from the accent. Set all three |
 | `--tourkit-success`, `-warning`, `-danger`, each with `-soft` | Status text and buttons, and the panel behind it |
+| `--tourkit-question` | Questions on the path map; its `-soft` shade is made from it unless set |
 | `--tourkit-ring` | The highlight around the control a step is about |
 
 If your own colours change with a `.dark` class, variables that point at them,

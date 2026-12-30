@@ -492,6 +492,8 @@
   --color-tk-warning-soft: var(--tourkit-warning-soft);
   --color-tk-danger: var(--tourkit-danger);
   --color-tk-danger-soft: var(--tourkit-danger-soft);
+  --color-tk-question: var(--tourkit-question);
+  --color-tk-question-soft: var(--tourkit-question-soft);
 }
 
 @utility scrollbar-hidden {

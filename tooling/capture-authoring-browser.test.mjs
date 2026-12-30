@@ -61,6 +61,9 @@ test("Capture Studio writes, branches, scores and reuses a lesson", { timeout: 9
   await expect(page.getByLabel("Step title", { exact: true })).toHaveValue("Not quite: Subscriber");
   await expect(page.getByLabel("Step title", { exact: true })).toBeFocused();
   await expect(node("Not quite: Subscriber")).toContainText("Back to 2");
+  await expect(page.locator(".tk-capture-path-count")).toHaveText("5 steps · 1 question · 1 finish");
+  await expect(page.locator(".react-flow__edge.is-loop")).toHaveCount(2);
+  await expect(page.locator(".tk-capture-path-label.is-right")).toHaveText("Editor");
   const drag = async (from, to) => {
     const handle = await handleOf(from).boundingBox();
     const target = await node(to).boundingBox();

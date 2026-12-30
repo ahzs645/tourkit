@@ -2,7 +2,7 @@
 
 import { createContext, memo, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import {
-  BaseEdge, Controls, EdgeLabelRenderer, getBezierPath, Handle, MiniMap, Position, ReactFlow, ReactFlowProvider, useConnection, useReactFlow,
+  Background, BaseEdge, Controls, EdgeLabelRenderer, getBezierPath, Handle, MiniMap, Position, ReactFlow, ReactFlowProvider, useConnection, useReactFlow,
   type Edge, type EdgeProps, type Node, type NodeProps,
 } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
@@ -10,7 +10,7 @@ import "./path-map.css";
 import { Check, CornerUpLeft, FileText, Flag, CircleHelp, MessageCircle, MousePointer2, TriangleAlert } from "lucide-react";
 import { pathMap, type PathNode } from "../browser-capture/path-map";
 import type { BrowserCapturePackage, BrowserCaptureStep } from "../browser-capture/types";
-import { layoutKey, layoutPaths, linePath, neighbour, routeName, STEP_HEIGHT, STEP_WIDTH, type PathLine } from "./path-map-layout";
+import { layoutKey, layoutPaths, linePath, neighbour, routeName, squarePath, STEP_HEIGHT, STEP_WIDTH, type PathLine } from "./path-map-layout";
 
 const KINDS = {
   reading: { name: "Text", icon: <FileText size={13} /> },
@@ -18,7 +18,8 @@ const KINDS = {
   feedback: { name: "Feedback", icon: <MessageCircle size={13} /> },
   recorded: { name: "Recorded", icon: <MousePointer2 size={13} /> },
 };
-const kindOf = (step: BrowserCaptureStep) => KINDS[step.scene?.kind ?? "recorded"];
+const kindOf = (step: BrowserCaptureStep) => step.scene?.kind ?? "recorded";
+const count = (number: number, name: string) => `${number} ${name}${number === 1 ? "" : name === "finish" ? "es" : "s"}`;
 
 interface Shown {
   byId: ReadonlyMap<string, PathNode>;
@@ -42,18 +43,19 @@ const StepTile = memo(function StepTile({ id }: NodeProps<StepNode>) {
   const node = byId.get(id);
   if (!node) return null;
   const { step, index } = node;
-  const kind = kindOf(step);
+  const kind = KINDS[kindOf(step)];
   const ends = node.reachable && node.routes.some((route) => route.to === null);
   return <>
     <Handle type="target" position={Position.Top} isConnectable={!step.disabled} isConnectableStart={false} className="tk-capture-path-in" />
     <button ref={button} type="button" data-path-step={id} tabIndex={id === tabStop ? 0 : -1} aria-current={id === selectedId ? "step" : undefined}
       className={`tk-capture-path-step${id === selectedId ? " is-selected" : ""}${step.disabled ? " is-disabled" : ""}${broken.has(id) ? " has-issue" : ""}`}>
-      <span className="tk-capture-path-kind">{kind.icon}{index + 1} · {kind.name}
-        {node.start && <em>Start</em>}{step.disabled && <em>Hidden</em>}{broken.has(id) && <TriangleAlert size={14} role="img" aria-label="Needs attention" />}</span>
+      <span className="tk-capture-path-top"><span className={`tk-capture-path-kind is-${kindOf(step)}`}>{kind.icon}{kind.name}</span>
+        {broken.has(id) && <TriangleAlert size={14} role="img" aria-label="Needs attention" />}
+        <span className="tk-capture-path-number">{node.start && <em>Start</em>}{step.disabled && <em>Hidden</em>}{index + 1}</span></span>
       <strong>{step.title || "Untitled step"}</strong>
       <span className="tk-capture-path-ends">
-        {node.loops.map((to) => <span key={to}><CornerUpLeft size={12} aria-hidden="true" />Back to {byId.get(to)!.index + 1}</span>)}
-        {ends && <span><Flag size={12} aria-hidden="true" />Finish</span>}
+        {node.loops.map((to) => <span key={to} className="is-back"><CornerUpLeft size={12} aria-hidden="true" />Back to {byId.get(to)!.index + 1}</span>)}
+        {ends && <span className="is-finish"><Flag size={12} aria-hidden="true" />Finish</span>}
       </span>
       <span className="tk-capture-visually-hidden">{node.routes.flatMap((route) => {
         const to = route.to ? byId.get(route.to) : undefined;
@@ -66,16 +68,13 @@ const StepTile = memo(function StepTile({ id }: NodeProps<StepNode>) {
 
 function Line({ data, sourceX, sourceY, targetX, targetY }: EdgeProps<LineEdge>) {
   const { line, state } = data!;
-  // Detours sit to the right, so a line back from one goes over it, and any other keeps to the left.
-  const from = targetX === sourceX ? Position.Left : Position.Right;
-  const to = targetX < sourceX ? Position.Right : Position.Left;
-  const beside = (side: Position) => side === Position.Right ? STEP_WIDTH / 2 : -STEP_WIDTH / 2;
-  const [bent] = line.loop
-    ? getBezierPath({ sourceX: sourceX + beside(from), sourceY: sourceY - STEP_HEIGHT / 2, sourcePosition: from, targetX: targetX + beside(to), targetY: targetY + STEP_HEIGHT / 2, targetPosition: to })
-    : getBezierPath({ sourceX, sourceY, sourcePosition: Position.Bottom, targetX, targetY, targetPosition: Position.Top });
+  const path = !line.points.length ? getBezierPath({ sourceX, sourceY, sourcePosition: Position.Bottom, targetX, targetY, targetPosition: Position.Top })[0]
+    : line.loop ? squarePath(line.points) : linePath(line.points);
+  const tone = line.right ? " is-right" : line.loop || line.routes.some((route) => route.kind === "retry") ? " is-back" : "";
   return <>
-    <BaseEdge path={line.points.length ? linePath(line.points) : bent} markerEnd={`url(#tk-capture-path-${state ? "active" : "arrow"})`} interactionWidth={0} />
-    {line.labelAt && <EdgeLabelRenderer><span aria-hidden="true" title={line.label} className="tk-capture-path-label" style={{ transform: `translate(-50%, -50%) translate(${line.labelAt.x}px, ${line.labelAt.y}px)` }}>{line.label}</span></EdgeLabelRenderer>}
+    <BaseEdge path={path} markerEnd={`url(#tk-capture-path-${line.loop ? "back" : state ? "active" : "arrow"})`} interactionWidth={0} />
+    {line.labelAt && <EdgeLabelRenderer><span aria-hidden="true" title={line.label} className={`tk-capture-path-label${tone}`} style={{ transform: `translate(-50%, -50%) translate(${line.labelAt.x}px, ${line.labelAt.y}px)` }}>
+      {line.right && <Check size={11} />}<span>{line.label}</span></span></EdgeLabelRenderer>}
   </>;
 }
 
@@ -115,12 +114,10 @@ function Map({ capture, selectedId, onSelect, onConnect }: PathMapViewProps): Re
     ...[...layout.at].map(([id, position]): Node => ({ id, position, type: "step", width: STEP_WIDTH, height: STEP_HEIGHT, data: {} })),
     ...(layout.loose ? [{ id: "tourkit:loose", type: "note", position: layout.loose, width: STEP_WIDTH, height: 20, data: {}, connectable: false } satisfies Node] : []),
   ], [layout]);
-  const edges = useMemo(() => layout.lines.flatMap((line): LineEdge[] => {
+  const edges = useMemo(() => layout.lines.map((line): LineEdge => {
     const state = line.from === selectedId ? "is-selected" : line.to === selectedId ? "is-entering" : "";
-    // Lines back are drawn for the selected step. Every step names its own.
-    if (line.loop && !state) return [];
     const main = line.routes.some((route) => route.kind === "success");
-    return [{ id: line.id, source: line.from, target: line.to, type: "line", data: { line, state }, className: `${line.loop ? "is-loop" : main ? "" : "is-side"} ${state}`, zIndex: state ? 1 : 0 }];
+    return { id: line.id, source: line.from, target: line.to, type: "line", data: { line, state }, className: `${line.loop ? "is-loop" : main ? "" : "is-side"} ${state}`, zIndex: state ? 1 : 0 };
   }), [layout, selectedId]);
 
   /** The author has not moved the map, so it keeps showing the whole lesson as paths change. */
@@ -175,13 +172,14 @@ function Map({ capture, selectedId, onSelect, onConnect }: PathMapViewProps): Re
 
   return <div className="tk-capture-path-map" role="region" aria-label="Path map">
     <div className={`tk-capture-path-check${map.issues.length ? " has-issues" : ""}`}>
+      <span className="tk-capture-path-count">{count(map.nodes.length, "step")} · {count(map.nodes.filter((node) => kindOf(node.step) === "question").length, "question")} · {count(map.nodes.filter((node) => node.reachable && node.routes.some((route) => route.to === null)).length, "finish")}</span>
       {map.issues.length ? <><strong>{map.issues.length} {map.issues.length === 1 ? "path needs" : "paths need"} attention</strong>
         <ul>{map.issues.map((issue, index) => <li key={index}><button type="button" onClick={() => onSelect(issue.stepId)}>{issue.message}</button></li>)}</ul></>
         : <span><Check size={14} />Every step can be reached, and every path can finish.</span>}
     </div>
     <div ref={pane} className={`tk-capture-path-canvas${connecting ? " is-connecting" : ""}`} onKeyDown={move}
       onPointerUpCapture={(event) => { pointer.current = { x: event.clientX, y: event.clientY }; }}>
-      <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}><defs>{["arrow", "active"].map((name) =>
+      <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}><defs>{["arrow", "active", "back"].map((name) =>
         <marker key={name} id={`tk-capture-path-${name}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path className={`is-${name}`} d="M0 0L8 4L0 8Z" /></marker>)}</defs></svg>
       <Shown value={shown}>
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onInit={open} onMoveStart={(event) => { if (event) whole.current = false; }} ariaLabelConfig={LABELS}
@@ -192,8 +190,9 @@ function Map({ capture, selectedId, onSelect, onConnect }: PathMapViewProps): Re
           deleteKeyCode={null} selectionKeyCode={null} multiSelectionKeyCode={null} panActivationKeyCode={null}
           translateExtent={[[bounds.left - 2 * EDGE, bounds.top - 2 * EDGE], [bounds.left + bounds.width + 2 * EDGE, bounds.top + bounds.height + 2 * EDGE]]}
           onlyRenderVisibleElements={nodes.length > 200} panOnScroll zoomOnDoubleClick={false} minZoom={0.02} maxZoom={1.5} attributionPosition="top-right">
+          <Background gap={20} size={1.5} />
           <Controls showInteractive={false} fitViewOptions={{ maxZoom: 1, padding: `${EDGE}px` }} onZoomIn={() => { whole.current = false; }} onZoomOut={() => { whole.current = false; }} onFitView={() => { whole.current = true; }} />
-          {nodes.length > 12 && <MiniMap pannable zoomable nodeClassName={({ id }) => id === selectedId ? "is-selected" : shown.broken.has(id) ? "has-issue" : ""} />}
+          {nodes.length > 12 && <MiniMap pannable zoomable nodeClassName={({ id }) => id === selectedId ? "is-selected" : shown.broken.has(id) ? "has-issue" : shown.byId.has(id) ? `is-${kindOf(shown.byId.get(id)!.step)}` : ""} />}
         </ReactFlow>
       </Shown>
     </div>

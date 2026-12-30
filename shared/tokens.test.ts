@@ -47,6 +47,6 @@ it.each([["light", TOURKIT_LIGHT_TOKENS], ["dark", TOURKIT_DARK_TOKENS]] as cons
   for (const [ink, paper] of [
     ["ink", "bg"], ["ink-2", "bg"], ["ink-3", "bg"], ["accent", "bg"], ["ink-3", "bg-2"], ["accent-ink", "accent"], ["accent-ink", "accent-hover"], ["accent", "accent-soft"],
     ["bg", "danger"], ["bg", "success"],
-    ["success", "success-soft"], ["warning", "warning-soft"], ["danger", "danger-soft"],
+    ["success", "success-soft"], ["warning", "warning-soft"], ["danger", "danger-soft"], ["question", "question-soft"], ["ink-2", "track"],
   ] as const) expect(contrast(resolve(tokens, tokens[`--tourkit-${ink}`]), resolve(tokens, tokens[`--tourkit-${paper}`])), `${ink} on ${paper}`).toBeGreaterThanOrEqual(4.5);
 });

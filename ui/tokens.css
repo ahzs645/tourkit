@@ -20,6 +20,8 @@
   --tourkit-warning-soft: #fffbeb;
   --tourkit-danger: #b91c1c;
   --tourkit-danger-soft: #fef2f2;
+  --tourkit-question: #6d28d9;
+  --tourkit-question-soft: color-mix(in srgb, var(--tourkit-question) 9%, var(--tourkit-bg));
 }
 :where(.dark) {
   --tourkit-bg: #0f172a;
@@ -41,5 +43,7 @@
   --tourkit-warning-soft: #451a03;
   --tourkit-danger: #f87171;
   --tourkit-danger-soft: #450a0a;
+  --tourkit-question: #c4b5fd;
+  --tourkit-question-soft: color-mix(in srgb, var(--tourkit-question) 20%, var(--tourkit-bg));
 }
 }

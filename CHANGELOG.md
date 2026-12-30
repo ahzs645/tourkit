@@ -12,7 +12,9 @@
   outcomes and links as before, so existing lessons open in it unchanged. Paths
   that meet again are drawn as one, and only real loops say "Back to". Arrow keys
   move along the map, and long lessons have an overview and can be fitted to the
-  window. The map uses React Flow and dagre, which load when it is first opened.
+  window. Colours tell questions, feedback, recorded steps and text apart, lines
+  back to an earlier step are always drawn, and the map counts its steps,
+  questions and finishes. The map uses React Flow and dagre, which load when it is first opened.
   **An app that compiles Tourkit from source and shows Capture Studio needs
   `@xyflow/react` and `@dagrejs/dagre`**; the versions are in `package.json`.
 - A question has two to eight answers, each with its own destination. Feedback

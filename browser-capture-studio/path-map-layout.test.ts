@@ -4,7 +4,7 @@ import { createWrittenLesson } from "../browser-capture/scene";
 import { updateCaptureStep } from "./model";
 import type { BrowserCapturePackage } from "../browser-capture/types";
 import { parseOutline } from "../shared/outline";
-import { layoutKey, layoutPaths, linePath, neighbour, STEP_HEIGHT, STEP_WIDTH, type PathLayout } from "./path-map-layout";
+import { layoutKey, layoutPaths, linePath, neighbour, squarePath, STEP_HEIGHT, STEP_WIDTH, type PathLayout } from "./path-map-layout";
 
 const lesson = (text: string) => createWrittenLesson(parseOutline(text));
 const quiz = () => lesson(["1. Open", "2. Pick", "   [x] Right", "   [ ] Wrong | Look again.", "   [ ] Worse | Look again.", "3. Done"].join("\n"));
@@ -25,6 +25,34 @@ it("puts every step below the ones that lead to it, and none on top of another",
   }
   expect(layout.lines.filter((line) => line.loop)).toHaveLength(2);
   expect(layout.lines.map((line) => line.label).filter(Boolean)).toEqual(["Right", "Wrong", "Worse"]);
+});
+
+it("takes lines back around the steps, never through one", () => {
+  const layout = layoutOf(quiz());
+  const loops = layout.lines.filter((line) => line.loop);
+  for (const { points, from, to } of loops) {
+    expect(points[0]!.x).toBe(layout.at.get(from)!.x + STEP_WIDTH);
+    expect(points.at(-1)!.x).toBe(layout.at.get(to)!.x + STEP_WIDTH);
+    points.slice(1).forEach((end, index) => {
+      const start = points[index]!;
+      expect(start.x === end.x || start.y === end.y).toBe(true);
+      const through = [...layout.at].filter(([id, place]) => id !== from && id !== to
+        && place.x < Math.max(start.x, end.x) && place.x + STEP_WIDTH > Math.min(start.x, end.x)
+        && place.y < Math.max(start.y, end.y) && place.y + STEP_HEIGHT > Math.min(start.y, end.y));
+      expect(through).toEqual([]);
+    });
+  }
+});
+
+it("marks the right answer only where the question is scored", () => {
+  const capture = quiz();
+  const right = (from: BrowserCapturePackage) => layoutOf(from).lines.filter((line) => line.right).map((line) => line.label);
+  expect(right(capture)).toEqual(["Right"]);
+  expect(right(updateCaptureStep(capture, capture.steps[1]!.id, { scored: undefined }))).toEqual([]);
+});
+
+it("rounds the corners of a square line", () => {
+  expect(squarePath([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 40 }])).toBe("M0 0 L32 0 Q40 0 40 8 L40 40");
 });
 
 it("runs the way through a long lesson in a straight line", () => {

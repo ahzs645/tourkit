@@ -152,7 +152,10 @@ To add a teammate:
 
 **Path map** draws the routes between steps. Drag from the circle under a step
 to connect it, or choose destinations under **Where this step goes**, which
-works from the keyboard. Scroll to move, pinch or hold Ctrl or Cmd and scroll to
+works from the keyboard. Each step has a coloured tag: blue for recorded, purple
+for a question, amber for feedback and grey for text. An amber dashed line leads
+back to an earlier step, a green answer is the right one of a scored question,
+and red marks a step that needs attention. Scroll to move, pinch or hold Ctrl or Cmd and scroll to
 zoom, and use the overview in the corner to cross a long lesson. Steps that no
 path reaches wait beside the map. The bar above the map names steps that cannot be
 reached, routes to hidden or deleted steps, and loops with no way to finish.
