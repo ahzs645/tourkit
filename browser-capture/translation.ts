@@ -18,6 +18,15 @@ export const CAPTURE_PLAYER_TEXT = {
   footer: "Captured interface · Interactions follow the recorded workflow",
   screenshot: "View recorded screenshot",
   screenshotNote: "Recorded appearance. This image may show the result after the action.",
+  video: "Video",
+  play: "Play",
+  pause: "Pause",
+  position: "Position",
+  captions: "Captions",
+  mute: "Mute",
+  skip: "Skip to the step",
+  again: "Watch the clip again",
+  unplayable: "This browser cannot play the video. Skip to the step to go on.",
   files: "Practice files",
   download: "Download {name}",
 } as const;
@@ -37,7 +46,8 @@ function mapStep(step: BrowserCaptureStep, change: (text: string) => string): Br
 }
 
 const mapCaptureText = (capture: BrowserCapturePackage, change: TutorialTextMapper): BrowserCapturePackage =>
-  ({ ...mapFields(capture, ["title"], (text) => change(text)), steps: capture.steps.map((step) => mapStep(step, (text) => change(text, step.id))) });
+  ({ ...mapFields(capture, ["title"], (text) => change(text)),
+    ...(capture.media ? { media: capture.media.map((item) => item.captions ? { ...item, captions: item.captions.map((cue) => mapFields(cue, ["text"], (text) => change(text))) } : item) } : {}), steps: capture.steps.map((step) => mapStep(step, (text) => change(text, step.id))) });
 
 /** Every text a learner reads, once each: the lesson's own, then the player's. The recorded page is not listed; it stays as it was recorded. */
 export function captureTexts(capture: BrowserCapturePackage): TutorialText[] {
@@ -49,14 +59,15 @@ export function captureTexts(capture: BrowserCapturePackage): TutorialText[] {
 }
 
 function capturePlayerTexts(steps: readonly BrowserCaptureStep[]): string[] {
-  const { files, download, screenshot, screenshotNote, ...always } = CAPTURE_PLAYER_TEXT;
+  const { files, download, screenshot, screenshotNote, video, play, pause, position, captions, mute, skip, again, unplayable, ...always } = CAPTURE_PLAYER_TEXT;
   const used = (test: boolean, ...texts: string[]) => test ? texts : [];
   const scored = steps.some((step) => step.scored || questionAnswers(step).length);
   return [
     ...LABELS.filter((key) => scored || !["chooseAnswer", "showMe", "score"].includes(key)).map((key) => DEFAULT_TUTORIAL_PLAYER_LABELS[key]), ...Object.values(always),
     ...used(steps.some((step) => step.action !== "continue"), NOT_QUITE, UNAVAILABLE_CONTROL, WRONG_ANSWER),
     ...used(steps.some((step) => step.condition && !step.condition.message), WRONG_VALUE),
-    ...used(steps.some((step) => step.screenshot), screenshot, screenshotNote),
+    ...used(steps.some((step) => step.clip), video, play, pause, position, captions, mute, skip, again, unplayable),
+    ...used(steps.some((step) => step.screenshot && !step.clip), screenshot, screenshotNote),
     ...used(steps.some((step) => step.rules?.some((rule) => rule.kind === "download" || rule.kind === "put")), files, download),
   ];
 }

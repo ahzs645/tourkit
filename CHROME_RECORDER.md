@@ -76,6 +76,7 @@ portable handoff. The bundled extension editor reads its own recordings locally.
 | Replace screenshot, description, review | The publishable screenshot and its review state |
 | Where this step goes, or Path map | The next step, a correction step, where each answer leads, or an explicit finish |
 | Add step | A text step, a question, or steps from pasted text or a saved set |
+| Video clip | Part of a video, played before the step |
 | Translations | The lesson and the player in other languages |
 | Score the first try | Practice without a highlight, counted in the learner’s result |
 | Inputs and outcomes | A named field and a check on its answer |
@@ -158,6 +159,26 @@ Questions count the learner’s first try and never highlight the answer. A
 recorded step can do the same with **Score the first try**. The result shows
 when Practice finishes. It is not stored; a host reads it from `onComplete`.
 SCORM packages from Tutorial Studio still report completion only.
+
+## Make a video interactive
+
+**Start from a video**, or **Add step → From a video…**, turns an MP4 or WebM
+into steps. Play or drag to a moment, then ask a question or show a note there.
+The lesson plays the video to each stop, waits for the learner, and goes on.
+
+- Answers, scoring, feedback and paths are the same as for written questions.
+  Give a feedback step its own clip to replay the part that explains the answer.
+- Any step can start with a clip, recorded ones included: the learner watches
+  the part, then does it on the recorded page. Set **From** and **To** under
+  **Video clip** in the step panel.
+- **Add captions** reads `.vtt` or `.srt`. Clicking a line in the transcript goes
+  to its end, where a question about it belongs. Captions are translated with the
+  lesson; sound and picture are not.
+
+A video can be up to 40 MB and is kept inside the lesson, which has a limit of
+64 MiB. Clips play in the interactive player and its HTML. Reading guides show
+the frame at each stop, and `npm run export:video` still makes plain MP4,
+which cannot ask questions and leaves clips out.
 
 ## Translate a lesson
 

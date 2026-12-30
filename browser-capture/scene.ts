@@ -136,7 +136,8 @@ function questionSteps(step: OutlineStep): WrittenStep[] {
     if (shown) feedback.push(shown);
     return [...all, { ...newAnswer(all, label), right, ...(shown ? { to: shown.id } : {}) }];
   }, []);
-  return [{ id, title: step.title, instruction: step.instruction, action: "click", scored: true, ...answerFields(answers, { kind: "question" }) }, ...feedback];
+  const { links, ...fields } = answerFields(answers, { kind: "question" });
+  return [{ id, title: step.title, instruction: step.instruction, action: "click", scored: true, ...fields, ...(links ? { links } : {}) }, ...feedback];
 }
 
 /** The step before a new one: its question when feedback is selected. */
@@ -166,7 +167,7 @@ export function insertOutline(capture: BrowserCapturePackage, steps: readonly Ou
   return { capture: addWrittenSteps({ ...capture, steps: existing }, at, written), firstId: groups[0]![0]!.id };
 }
 
-function emptyLesson(title: string, now: Date): BrowserCapturePackage {
+export function emptyLesson(title: string, now = new Date()): BrowserCapturePackage {
   const viewport = { width: 960, height: 600 };
   return {
     format: "tourkit-browser-capture", version: 1, id: `text-lesson-${crypto.randomUUID()}`, title, createdAt: now.toISOString(), updatedAt: now.toISOString(),

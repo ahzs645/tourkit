@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { downloadCaptureFile } from "./model";
 import { entryStep, followingStep } from "../browser-capture/practice";
 import { RotateCcw } from "lucide-react";
+import { stepClip } from "../browser-capture/media";
 import { canResumeCaptureAt } from "../browser-capture/resume";
 import { captureLanguages, capturePlayerWords, captureStrings, CAPTURE_PLAYER_TEXT, translateBrowserCapture } from "../browser-capture/translation";
 import type { BrowserCapturePackage } from "../browser-capture/types";
@@ -11,6 +12,7 @@ import { languageName, textDirection } from "../core/translation";
 import { captureResumeStepId, useCaptureProgress, type CaptureProgressOptions, type CaptureScore } from "./use-capture-progress";
 import { STEP_BUTTON_STYLE, StepCard, StepCardStatus, stepCardHeading, StepCompleteCard, StepReadingTime } from "../player/step-card";
 import { formatTutorialLabel, type TutorialPlayerLabels } from "../player/types";
+import { ClipPlayer, useMediaUrl } from "./clip-player";
 import { CaptureReplaySurface, type CaptureReplaySurfaceHandle } from "./replay-surface";
 import "./capture-studio.css";
 
@@ -54,13 +56,20 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
   const [room, setRoom] = useState<number>();
   const [files, setFiles] = useState<ReadonlyMap<string,string>>(new Map());
   const [notice, setNotice] = useState("");
+  /** Steps whose clip has played, so returning to a question does not play it again. */
+  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const run = useCaptureProgress({ ...progress, capture, stepIndex, watching: watch });
   const replay = useRef<CaptureReplaySurfaceHandle>(null);
   // The pressed button goes away with its card, so the next card's title takes the focus.
   const heading = useRef<HTMLHeadingElement>(null);
   const focusHeading = useRef(false);
-  useEffect(() => { if (focusHeading.current) { focusHeading.current = false; heading.current?.focus({ preventScroll: true }); } }, [complete]);
   const step = capture.steps[stepIndex];
+  const video = stepClip(capture, step);
+  const url = useMediaUrl(video?.media);
+  const playing = Boolean(video && !complete && !seen.has(step!.id));
+  const moved = useRef(false);
+  const clipDone = (id: string) => { focusHeading.current = true; moved.current = true; setSeen((ids) => new Set(ids).add(id)); };
+  useEffect(() => { if (focusHeading.current && !playing) { focusHeading.current = false; heading.current?.focus({ preventScroll: true }); } }, [complete, playing]);
   // Feedback belongs to its question, so it has no number of its own.
   const counted = active.filter((index) => capture.steps[index]!.scene?.kind !== "feedback");
   const position = Math.max(0, counted.findLastIndex((index) => index <= stepIndex));
@@ -82,13 +91,13 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
   }, [writtenOnly, mixed]);
   const next = () => replay.current?.next();
   useEffect(() => {
-    if (!watch || complete) return;
+    if (!watch || complete || playing) return;
     const timer = setTimeout(next, WATCH_STEP_MS);
     return () => clearTimeout(timer);
-  }, [watch, complete, stepIndex]);
+  }, [watch, complete, playing, stepIndex]);
   const reset = () => {
     run.restarted();
-    setComplete(false); setScore(undefined); setShown(undefined); setWatch(false); setNotice(""); setHasBack(false); replay.current?.reset();
+    setComplete(false); setScore(undefined); setShown(undefined); setWatch(false); setNotice(""); setHasBack(false); setSeen(new Set()); replay.current?.reset();
   };
   const speak = (next: string) => {
     // A new language rebuilds the pages it changes. What was typed so far goes with them, so start over where that matters.
@@ -96,6 +105,10 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
     setChosen(next); setNotice("");
   };
   const changed = (index: number) => {
+    moved.current = true;
+    // A feedback clip explains this answer, so it plays each time someone comes for it.
+    const next = capture.steps[index];
+    if (next?.scene?.kind === "feedback") setSeen((ids) => new Set([...ids].filter((id) => id !== next.id)));
     setStepIndex(index); setNotice(""); setShown(undefined); setHasBack(replay.current?.canGoBack() ?? false);
   };
 
@@ -110,6 +123,7 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
     title={step?.title ?? ""} titleRef={heading} body={onPage ? unaided ? labels.chooseAnswer : "" : step?.instruction ?? ""}
     notice={<>
       {notice && <div role="status" className="tk-capture-player-notice">{say(notice)} <button type="button" style={STEP_BUTTON_STYLE} onClick={() => replay.current?.retry()}>{labels.retry}</button></div>}
+      {video && <div className="tk-clip-again"><button type="button" style={STEP_BUTTON_STYLE} onClick={() => { moved.current = true; setSeen((ids) => new Set([...ids].filter((id) => id !== step!.id))); }}><RotateCcw size={14} /> {say(CAPTURE_PLAYER_TEXT.again)}</button></div>}
       {watch && <><StepCardStatus>{labels.watchPacing}</StepCardStatus><StepReadingTime key={stepIndex} durationMs={WATCH_STEP_MS} labels={labels} /></>}
     </>}
     controls={{
@@ -125,9 +139,10 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
           {languages.map((item) => <option key={item} value={item} lang={item}>{languageName(item)}</option>)}</select>}
         <button className="tk-capture-button" onClick={reset}><RotateCcw size={15} /> {say(CAPTURE_PLAYER_TEXT.reset)}</button>
       </div></header>
-    {step && <CaptureReplaySurface ref={replay} capture={capture} viewport={viewport ?? wrapped} stepIndex={stepIndex} autoAdvance={!watch && !complete} targetHidden={Boolean(unaided)}
-      lesson={complete ? undefined : lesson} onStepChange={changed} onWarning={setNotice} onReady={() => setHasBack(replay.current?.canGoBack() ?? false)} onFiles={setFiles}
-      onAttempt={(tried, right) => run.tried(tried.id, right)} onComplete={() => { focusHeading.current = true; setComplete(true); setWatch(false); setScore(run.completed()); }} />}
+    <div className="tk-capture-clip-stage">{playing && <ClipPlayer key={step!.id} {...video!} {...video!.clip} url={url} say={say} takeFocus={moved.current} onDone={() => clipDone(step!.id)} />}
+    {step && <div className={playing ? "tk-capture-behind-clip" : undefined} inert={playing}><CaptureReplaySurface ref={replay} capture={capture} viewport={viewport ?? wrapped} stepIndex={stepIndex} autoAdvance={!watch && !complete && !playing} targetHidden={Boolean(unaided)}
+      lesson={complete || playing ? undefined : lesson} onStepChange={changed} onWarning={setNotice} onReady={() => setHasBack(replay.current?.canGoBack() ?? false)} onFiles={setFiles}
+      onAttempt={(tried, right) => run.tried(tried.id, right)} onComplete={() => { focusHeading.current = true; setComplete(true); setWatch(false); setScore(run.completed()); }} /></div>}</div>
     {complete && <div className="tk-capture-anchored-card is-lesson">{lesson}</div>}
     {files.size > 0 && <section className="tk-capture-reference" aria-label={say(CAPTURE_PLAYER_TEXT.files)} {...written}>
       <strong>{say(CAPTURE_PLAYER_TEXT.files)}</strong>
@@ -136,7 +151,7 @@ export function BrowserCapturePlayer({ capture: source, viewport, className = ""
         <button className="tk-capture-button" onClick={() => downloadCaptureFile(new Blob([content], {type:"text/plain;charset=utf-8"}), name)}>{formatTutorialLabel(say(CAPTURE_PLAYER_TEXT.download), { name })}</button>
       </details>)}
     </section>}
-    {!complete && step?.screenshot && <details key={step.id} className="tk-capture-reference" {...written} onToggle={event => { if (event.currentTarget.open) setWatch(false); }}>
+    {!complete && step?.screenshot && !step.clip && <details key={step.id} className="tk-capture-reference" {...written} onToggle={event => { if (event.currentTarget.open) setWatch(false); }}>
       <summary>{say(CAPTURE_PLAYER_TEXT.screenshot)}</summary>
       <figure>
         <img loading="lazy" src={step.screenshot.dataUrl} alt={step.screenshot.alt} />

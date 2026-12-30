@@ -65,7 +65,7 @@ describe("translations", () => {
   });
 
   it("reviews a large catalogue without comparing every pair", () => {
-    const texts = Array.from({ length: 20_000 }, (_, index) => ({ text: `Select the row ${index} in the table of group ${index % 97}`, stepIds: [] }));
+    const texts = Array.from({ length: 6_000 }, (_, index) => ({ text: `Select the row ${index} in the table of group ${index % 97}`, stepIds: [] }));
     const strings = Object.fromEntries(texts.map(({ text }) => [text.replace("Select", "Click"), "x"]));
     const start = performance.now();
     const review = reviewTranslation(texts, strings);

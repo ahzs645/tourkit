@@ -3,6 +3,7 @@ import { matchLanguage } from "../core/translation";
 /** The player's own words, so a new language starts with its buttons already done. */
 const STARTERS: Record<string, Record<string, string>> = {
   fr: {
+    Video: "Vidéo", Play: "Lire", Position: "Position", Captions: "Sous-titres", Mute: "Couper le son", "Skip to the step": "Passer à l’étape", "Watch the clip again": "Revoir l’extrait", "This browser cannot play the video. Skip to the step to go on.": "Ce navigateur ne peut pas lire la vidéo. Passez à l’étape pour continuer.",
     Practice: "Exercice", Watch: "Démonstration", "{current} of {total}": "{current} sur {total}", Back: "Retour", Next: "Suivant", Finish: "Terminer", Pause: "Pause", Retry: "Réessayer",
     "Read at your pace — this continues automatically, or select Next when you are ready.": "Lisez à votre rythme : la suite s’affiche automatiquement, ou sélectionnez Suivant.",
     "Time to read": "Temps de lecture", "Nice work — you did it!": "Bravo, c’est réussi !", "Practice again": "Recommencer", "Choose an answer on the page.": "Choisissez une réponse sur la page.",
@@ -14,6 +15,7 @@ const STARTERS: Record<string, Record<string, string>> = {
     "Practice files": "Fichiers d’exercice", "Download {name}": "Télécharger {name}",
   },
   es: {
+    Video: "Vídeo", Play: "Reproducir", Position: "Posición", Captions: "Subtítulos", Mute: "Silenciar", "Skip to the step": "Ir al paso", "Watch the clip again": "Ver el clip otra vez", "This browser cannot play the video. Skip to the step to go on.": "Este navegador no puede reproducir el vídeo. Vaya al paso para continuar.",
     Practice: "Práctica", Watch: "Demostración", "{current} of {total}": "{current} de {total}", Back: "Atrás", Next: "Siguiente", Finish: "Finalizar", Pause: "Pausar", Retry: "Reintentar",
     "Read at your pace — this continues automatically, or select Next when you are ready.": "Lea a su ritmo: continúa automáticamente, o seleccione Siguiente cuando quiera.",
     "Time to read": "Tiempo de lectura", "Nice work — you did it!": "¡Bien hecho, lo ha conseguido!", "Practice again": "Practicar de nuevo", "Choose an answer on the page.": "Elija una respuesta en la página.",
@@ -25,6 +27,7 @@ const STARTERS: Record<string, Record<string, string>> = {
     "Practice files": "Archivos de práctica", "Download {name}": "Descargar {name}",
   },
   de: {
+    Video: "Video", Play: "Abspielen", Position: "Position", Captions: "Untertitel", Mute: "Ton aus", "Skip to the step": "Zum Schritt", "Watch the clip again": "Ausschnitt erneut ansehen", "This browser cannot play the video. Skip to the step to go on.": "Dieser Browser kann das Video nicht abspielen. Gehen Sie zum Schritt, um fortzufahren.",
     Practice: "Üben", Watch: "Vorführen", "{current} of {total}": "{current} von {total}", Back: "Zurück", Next: "Weiter", Finish: "Fertig", Pause: "Pause", Retry: "Erneut versuchen",
     "Read at your pace — this continues automatically, or select Next when you are ready.": "Lesen Sie in Ruhe. Es geht automatisch weiter, oder wählen Sie Weiter.",
     "Time to read": "Lesezeit", "Nice work — you did it!": "Gut gemacht, geschafft!", "Practice again": "Noch einmal üben", "Choose an answer on the page.": "Wählen Sie eine Antwort auf der Seite.",

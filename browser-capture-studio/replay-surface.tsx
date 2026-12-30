@@ -77,7 +77,7 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
   const { width, height } = viewport ?? capture.viewport;
   const fixedViewport = viewport !== undefined;
   // Copy edits need not recreate the replay engine; structural edits must.
-  const replayKey = JSON.stringify([capture.manifest, capture.steps.map(({ title, instruction, screenshot, screenshotGuide, ...behavior }) => behavior)]);
+  const replayKey = JSON.stringify([capture.manifest, capture.steps.map(({ title, instruction, screenshot, screenshotGuide, clip, ...behavior }) => behavior)]);
 
   useImperativeHandle(ref, () => ({
     next: () => { controllerRef.current?.next(); },
@@ -105,7 +105,8 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
 
   // Edits to the narrative leave the replay running. Timing, events and
   // assets below determine when to rebuild it. Playback mode updates separately.
-  const replayOptions = useEffectEvent(() => ({ capture, autoAdvance }));
+  // The player shows clips itself, and the replay checks and copies all it is given.
+  const replayOptions = useEffectEvent(() => ({ capture: withoutVideo(capture), autoAdvance }));
   useEffect(() => {
     const root = rootRef.current;
     const surface = surfaceRef.current;
@@ -215,6 +216,10 @@ export const CaptureReplaySurface = forwardRef<CaptureReplaySurfaceHandle, Captu
       area={placement?.area ?? { left: 0, top: 0, width: 0, height: 0 }}>{editor?.content ?? lesson}</AnchoredCaptureCard>}
   </div>;
 });
+
+function withoutVideo({ media, ...capture }: BrowserCapturePackage): BrowserCapturePackage {
+  return media ? { ...capture, steps: capture.steps.map(({ clip: _clip, ...step }) => step) } : capture;
+}
 
 function equalBox(left: CaptureAnchor | null, right: CaptureAnchor | null) {
   return left === right || Boolean(left && right && left.left === right.left && left.top === right.top && left.width === right.width && left.height === right.height);

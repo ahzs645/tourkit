@@ -29,6 +29,17 @@
 - The capture format stays at version 1. Steps gain optional `scene` and `scored`
   fields; Tourkit versions before this one refuse files that use them.
 
+### Interactive video
+
+- Capture Studio makes a lesson from an MP4 or WebM that stops for questions and
+  notes, with captions and a transcript to find the moments.
+- Any step can start with a clip, and wrong answers can replay the part that
+  explains them. The offline player plays clips without a connection.
+- The capture format stays at version 1 with optional `media` and step `clip`;
+  earlier Tourkit versions refuse files that use them.
+- Fixed: a written question whose wrong answers have no feedback could not be
+  added.
+
 ### Translations
 
 - **Translations** in Capture Studio holds a lesson in several languages, with

@@ -76,6 +76,21 @@ export interface BrowserCaptureScene {
   accent?: string;
 }
 
+/** Part of a video, played before the learner takes the step. */
+export interface BrowserCaptureClip { mediaId: string; startMs: number; endMs: number }
+
+export interface BrowserCaptureMedia {
+  id: string;
+  /** The author's file name. */
+  name: string;
+  mime: "video/mp4" | "video/webm";
+  dataUrl: string;
+  durationMs: number;
+  width: number;
+  height: number;
+  captions?: { startMs: number; endMs: number; text: string }[];
+}
+
 export interface BrowserCaptureStep {
   id: string;
   title: string;
@@ -106,6 +121,7 @@ export interface BrowserCaptureStep {
   links?: CaptureLink[];
   rules?: import("./reconstruction/rules").PracticeRule[];
   scene?: BrowserCaptureScene;
+  clip?: BrowserCaptureClip;
   /** Practice gives no hint here and counts whether the first try was right. */
   scored?: boolean;
 }
@@ -177,6 +193,7 @@ export interface BrowserCapturePackage {
   events: BrowserCaptureEvent[];
   steps: BrowserCaptureStep[];
   assets?: BrowserCaptureAsset[];
+  media?: BrowserCaptureMedia[];
   elementEdits?: BrowserCaptureElementEdit[];
   textEdits?: BrowserCaptureTextEdit[];
   warnings: BrowserCaptureWarning[];

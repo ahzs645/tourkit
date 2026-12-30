@@ -18,9 +18,11 @@ export async function openCaptureStudio(t, output) {
     } catch { response.writeHead(404).end(); }
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  // Before the browser: a server left open keeps a failed run from ending.
+  t.after(async () => { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); });
   const executablePath = process.env.TOURKIT_TEST_CHROMIUM ?? process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath, args: ["--no-sandbox", "--disable-dev-shm-usage", "--no-zygote"] } : {}) });
-  t.after(async () => { await browser.close(); server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); });
+  t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
   page.setDefaultTimeout(10_000);
   const errors = [];

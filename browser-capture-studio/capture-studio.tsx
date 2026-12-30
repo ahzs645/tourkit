@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, Copy, FileDown, FileText, History, Image as ImageIcon, Languages, LayoutTemplate, MousePointer2, PanelLeft, Play, Plus, Redo2, RotateCcw, Scan, Search, SquarePen, Trash2, Undo2, Upload, Waypoints, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, Copy, FileDown, FileText, Film, History, Image as ImageIcon, Languages, LayoutTemplate, MousePointer2, PanelLeft, Play, Plus, Redo2, RotateCcw, Scan, Search, SquarePen, Trash2, Undo2, Upload, Waypoints, X } from "lucide-react";
 import { exportBrowserCaptureZip, importBrowserCapture, parseBrowserCapture } from "../browser-capture";
 import type { BrowserCapturePackage, BrowserCaptureStep, BrowserCaptureTarget } from "../browser-capture/types";
 import { createScreenshotWalkthrough, screenshotFrameForStep } from "../browser-capture/screenshot-walkthrough";
-import { addWrittenSteps, answerFields, createWrittenLesson, feedbackStep, insertOutline, newAnswer, questionAnswers, SCENE_ACCENT, syncScenes, writtenOutline } from "../browser-capture/scene";
+import { addWrittenSteps, answerFields, createWrittenLesson, emptyLesson, feedbackStep, insertOutline, newAnswer, questionAnswers, SCENE_ACCENT, syncScenes, writtenOutline } from "../browser-capture/scene";
+import { clipLabel, insertVideoSteps, withoutUnusedMedia } from "../browser-capture/media";
 import { captureLanguages, translateBrowserCapture } from "../browser-capture/translation";
 import type { TutorialScreenshot } from "../core/screenshot";
 import { languageName } from "../core/translation";
@@ -40,6 +41,7 @@ import { RestorePoints } from "./restore-points";
 import { saveScreenshotMarkup } from "./screenshot-edits";
 import { SegmentedControl } from "./segmented-control";
 import { Translations } from "./translations";
+import { ClipEditor, readVideo, VideoSteps } from "./video-steps";
 import "./capture-studio.css";
 
 export interface CaptureStudioProps {
@@ -107,7 +109,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
   const [appearanceSelection, setAppearanceSelection] = useState<AppearanceSelection>();
   const [appearanceScope, setAppearanceScope] = useState<"step" | "page">("step");
   const stopPicking = () => { setPicking(false); setAppearanceSelection(undefined); };
-  const [dialog, setDialog] = useState<"find" | "versions" | "outline" | "lesson" | "translations">();
+  const [dialog, setDialog] = useState<"find" | "versions" | "outline" | "lesson" | "translations" | "video">();
   /** Chosen for the preview and for exports in one language. */
   const [chosenLanguage, setLanguage] = useState<string>();
   const languages = capture ? captureLanguages(capture) : [];
@@ -222,7 +224,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
     if (connections.length === 1) { change(updateCaptureStep(current, from, connections[0]!.patch(to))); setMessage("Path changed."); }
     else setConnectMenu({ ...at, to, connections });
   };
-  const savePackage = () => { if (capture) void run(async () => { const saved = parseBrowserCapture(capture); downloadCaptureFile(await exportBrowserCaptureZip(saved), captureFileName(saved.title, ".tourkit")); setMessage("Editable package saved. Import it to continue editing."); }); };
+  const savePackage = () => { if (capture) void run(async () => { const saved = parseBrowserCapture(withoutUnusedMedia(capture)); downloadCaptureFile(await exportBrowserCaptureZip(saved), captureFileName(saved.title, ".tourkit")); setMessage("Editable package saved. Import it to continue editing."); }); };
   const downloadGuide = (format: "html" | "docx" | "pdf") => {
     if (!capture) return;
     void run(async () => {
@@ -235,7 +237,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
     if (!capture || !exportInteractive) return;
     void run(async () => {
       const suffix = exportMode === "screenshot" ? "-screenshots.html" : ".html";
-      downloadCaptureFile(await exportInteractive(capture, exportMode, exportMode === "screenshot" ? language : undefined), captureFileName(capture.title, suffix));
+      downloadCaptureFile(await exportInteractive(withoutUnusedMedia(capture), exportMode, exportMode === "screenshot" ? language : undefined), captureFileName(capture.title, suffix));
       setMessage(exportMode === "screenshot" ? `Offline screenshot walkthrough exported${inLanguage}.` : "Standalone interactive tutorial exported.");
     });
   };
@@ -327,6 +329,13 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
     {dialog === "lesson" && <OutlineDialog className="tk-capture" title="Write a lesson" action="Create lesson with" questions store={stepSets} onClose={() => setDialog(undefined)} onAdd={(outline) => void run(async () => {
       replace(parseBrowserCapture(createWrittenLesson(outline))); setMessage(`Lesson created with ${outline.steps.length} steps.`);
     })} />}
+    {dialog === "video" && <VideoSteps title={capture ? "Add steps from a video" : "Make a lesson from a video"} videos={capture?.media} onClose={() => setDialog(undefined)} onAdd={(media, stops) => void run(async () => {
+      const current = captureRef.current;
+      const made = insertVideoSteps(current ?? emptyLesson(media.name.replace(/\.[^.]+$/, "") || "Video lesson"), media, stops, current ? selected?.id : undefined);
+      parseBrowserCapture(made.capture);
+      if (current) { setDialog(undefined); showNewStep(made.capture, made.firstId, "Video added."); }
+      else { replace(made.capture); setMessage("Lesson created from the video."); }
+    })} />}
     {capture && dialog === "outline" && <OutlineDialog className="tk-capture" title="Add steps from text" action="Add" questions store={stepSets} currentText={writtenOutline(capture)} onClose={() => setDialog(undefined)}
       onAdd={(outline) => { setDialog(undefined); addSteps(outline, `${outline.steps.length} ${outline.steps.length === 1 ? "step" : "steps"} added.`); }} />}
     <ContextMenu open={Boolean(connectMenu)} x={connectMenu?.x ?? 0} y={connectMenu?.y ?? 0} ariaLabel="Which route goes here?" onClose={() => setConnectMenu(undefined)}
@@ -368,6 +377,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
         { id: "text", label: "Text step", icon: <FileText size={14} />, onSelect: () => addSteps({ steps: [{ title: "New step", instruction: "" }] }, "Text step added.") },
         { id: "question", label: "Question", icon: <CircleHelp size={14} />, onSelect: () => addSteps({ steps: [{ title: "New question", instruction: "", answers: [{ label: "Right answer", right: true }, { label: "Another answer", right: false }] }] }, "Question added.") },
         { id: "outline", label: "From text or a saved set…", icon: <Upload size={14} />, onSelect: () => setDialog("outline") },
+        { id: "video", label: "From a video…", icon: <Film size={14} />, onSelect: () => setDialog("video") },
       ]} />
       {selected && <Button size="sm" disabled={busy} onClick={() => setDialog("find")} leftIcon={<Search size={14} />}>Find and replace</Button>}
       <Button size="sm" disabled={busy} onClick={() => setDialog("translations")} leftIcon={<Languages size={14} />}>Translations</Button>
@@ -398,6 +408,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
       <div className="tk-capture-welcome-actions">
         <Button size="lg" variant="primary" disabled={busy} onClick={() => fileInput.current?.click()} leftIcon={<Upload size={17} />}>Import a recording</Button>
         <Button size="lg" onClick={() => setDialog("lesson")} leftIcon={<FileText size={17} />}>Write a lesson</Button>
+        <Button size="lg" onClick={() => setDialog("video")} leftIcon={<Film size={17} />}>Start from a video</Button>
         <Button size="lg" onClick={() => replace(createCaptureStudioSample())}>Try a sample</Button>
       </div>
       <span className="tk-capture-drop-hint">Drop a .tourkit, ZIP or JSON recording anywhere</span>
@@ -431,7 +442,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
           <aside className="tk-capture-step-rail"><div className="tk-capture-panel-heading"><span><PanelLeft size={14} />Steps</span><span>{capture.steps.length}</span></div>
             <ol>{capture.steps.map((step, index) => <li key={step.id}><button type="button" className={`tk-capture-step-tile${step.id === selected?.id ? " is-selected" : ""}${step.disabled ? " is-disabled" : ""}`} onClick={() => selectStep(index)} aria-current={step.id === selected?.id ? "step" : undefined}>
               <div className="tk-capture-step-thumbnail">{step.screenshot ? <img src={step.screenshot.dataUrl} alt="" /> : <div className="tk-capture-thumb-placeholder"><div /><div /><div /></div>}<span>{index + 1}</span></div>
-              <div className="tk-capture-step-tile-copy"><strong>{step.title || "Untitled step"}</strong><span><ActionGlyph action={step.action} />{step.disabled ? "Hidden" : step.action === "continue" ? "Continue" : captureTargetLabel(step.target)}</span></div>
+              <div className="tk-capture-step-tile-copy"><strong>{step.title || "Untitled step"}</strong><span>{step.clip ? <Film size={13} /> : <ActionGlyph action={step.action} />}{step.disabled ? "Hidden" : step.clip ? clipLabel(step.clip) : step.action === "continue" ? "Continue" : captureTargetLabel(step.target)}</span></div>
             </button></li>)}</ol>
           </aside>
           <section className="tk-capture-main-stage">
@@ -490,6 +501,16 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
               <label className={CHECKBOX_ROW}><Checkbox checked={!selected.disabled} disabled={!selected.disabled && capture.steps.filter((step) => !step.disabled).length === 1} onChange={(event) => patch({ disabled: !event.target.checked })} />Include in published tutorial</label>
               {selected.action !== "continue" && <label className={CHECKBOX_ROW}><Checkbox checked={Boolean(selected.scored)} onChange={(event) => patch({ scored: event.target.checked || undefined })} />Score the first try{selected.scene ? "" : ", without a highlight"}</label>}
             </div>
+            <ClipEditor key={`clip-${selected.id}`} capture={capture} step={selected} busy={busy} patch={patch} onChooseVideo={(file) => void run(async () => {
+              const media = await readVideo(file);
+              const current = captureRef.current;
+              if (current?.id !== capture.id || !current.steps.some((step) => step.id === selected.id)) throw new Error("The step changed while the video was loading.");
+              const next: BrowserCapturePackage = { ...updateCaptureStep(current, selected.id, { clip: { mediaId: media.id, startMs: 0, endMs: media.durationMs } }), media: [...withoutUnusedMedia(current).media ?? [], media], privacy: { ...current.privacy, mode: "unreviewed" } };
+              // Say that the lesson is too large now, not when it is saved.
+              parseBrowserCapture(next);
+              change(next);
+              setMessage("Video added to this step.");
+            })} />
             <StepRoutes capture={capture} step={selected} patch={patch} onNewFeedback={addFeedback} />
             {!selected.scene && <div className="tk-capture-inspector-section">
               <div className="tk-capture-section-title">Element target</div>
