@@ -75,7 +75,7 @@
   them sets `--tourkit-accent` instead.
 - **Changed:** in dark mode, filled buttons are light with dark text, like the
   step card's, which makes them easier to read. For the earlier look, set
-  `--tourkit-primary: #3b82f6`, `--tourkit-primary-hover: #1d4ed8` and
+  `--tourkit-primary: #2563eb`, `--tourkit-primary-hover: #1d4ed8` and
   `--tourkit-primary-ink: #fff` on `.dark`.
 
 - **Changed:** shared `ui/` controls have one colour class where they had a light
