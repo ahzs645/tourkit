@@ -101,7 +101,7 @@ export function createTutorialShareCodec(policy: TutorialSharePolicy, transport?
 
 export type TutorialShareCodec = ReturnType<typeof createTutorialShareCodec>;
 
-/** Opens the tutorial on its stage in Try it or Watch mode: `<launch>#…&tutorial=link:<token>`. */
+/** Opens the tutorial on its stage in Practice or Watch mode: `<launch>#…&tutorial=link:<token>`. */
 export function tutorialShareRunUrl(manifest: TutorialManifest, token: string, mode: TutorialMode, origin: string): string {
   const launch = buildTutorialLaunchUrl(manifest.launch);
   const params = new URLSearchParams({ tutorial: `${TUTORIAL_SHARE_PREFIX}${token}`, tutorialMode: mode });

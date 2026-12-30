@@ -1,6 +1,7 @@
 "use client";
 
 import { tutorialContextMatches } from "../core/view-context";
+import { TUTORIAL_MODE_LABELS, TUTORIAL_MODE_OPTIONS } from "../core/mode-labels";
 import { BuilderSelect } from "../ui/builder-select";
 import {
   ChevronDown,
@@ -457,7 +458,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
             {preview ? (
               <div className="ml-auto flex items-center gap-2" data-testid="preview-banner">
                 <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-100">
-                  Previewing {preview.fromStepId ? `from step ${draft.steps.findIndex((step) => step.id === preview.fromStepId) + 1}` : "from the start"} · {preview.mode === "autoplay" ? "Watch" : "Try it"}
+                  Previewing {preview.fromStepId ? `from step ${draft.steps.findIndex((step) => step.id === preview.fromStepId) + 1}` : "from the start"} · {TUTORIAL_MODE_LABELS[preview.mode]}
                 </span>
                 <Button size="sm" onClick={() => setPreview((current) => (current ? { ...current, nonce: Date.now() } : current))}>Restart</Button>
                 <Button size="sm" variant="primary" onClick={stopPreview}>Back to authoring</Button>
@@ -469,7 +470,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
                   value={previewMode ?? draft.defaultMode}
                   onChange={(value) => setPreviewMode(value as TutorialMode)}
                   controlClassName="h-7 text-xs"
-                  options={[{ value: "practice", label: "Try it" }, { value: "autoplay", label: "Watch" }]}
+                  options={[...TUTORIAL_MODE_OPTIONS]}
                 />
                 <Button
                   size="sm"
@@ -635,7 +636,7 @@ export function TutorialStudio(props: TutorialStudioProps) {
                   value={draft.defaultMode}
                   onChange={(nextValue) => updateMetadata({ defaultMode: nextValue as "autoplay" | "practice" })}
                   controlClassName="h-8 text-xs"
-                  options={[{ value: "autoplay", label: "Autoplay" }, { value: "practice", label: "Wait for user" }]}
+                  options={[...TUTORIAL_MODE_OPTIONS]}
                 />
               </Field>
               <Field label="Highlight style">

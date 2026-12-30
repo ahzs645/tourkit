@@ -172,7 +172,7 @@ export function useTutorialStage({
   const statusId = useId();
   const arrowId = useId();
   const glow = spotlightStyle === "glow";
-  // Try it always leaves the interface visible, including imported lessons
+  // Practice always leaves the interface visible, including imported lessons
   // with authored dim steps. Watch retains the authored spotlight style. A
   // host's explicit opacity wins in every mode.
   const overlayOpacity = appearance?.overlayOpacity ?? (mode === "practice" || glow ? 0 : 0.7);

@@ -205,7 +205,7 @@ export function MyTutorials({ draftStore, onOpenDraft }: MyTutorialsProps) {
         setConflict({ incoming, existingTitle: existing.title });
         return;
       }
-      await finishImport(incoming, `Saved “${incoming.title}” from a shared link. Edit it, or play it with Try it.`);
+      await finishImport(incoming, `Saved “${incoming.title}” from a shared link. Edit it, or play it in Practice.`);
     });
     // Once, on arrival; store and helpers are stable for the page's life.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -223,7 +223,7 @@ export function MyTutorials({ draftStore, onOpenDraft }: MyTutorialsProps) {
   const menuItems: ContextMenuItem[] = menuEntry
     ? [
         { id: "edit", label: "Edit", icon: <PencilLine className="h-3.5 w-3.5" />, onSelect: () => openDraft(menuEntry.id) },
-        { id: "try", label: "Try it", icon: <Play className="h-3.5 w-3.5" />, onSelect: () => play(menuEntry.id, "practice"), disabled: !menuEntry.stepCount },
+        { id: "try", label: "Practice", icon: <Play className="h-3.5 w-3.5" />, onSelect: () => play(menuEntry.id, "practice"), disabled: !menuEntry.stepCount },
         { id: "watch", label: "Watch", icon: <Play className="h-3.5 w-3.5" />, onSelect: () => play(menuEntry.id, "autoplay"), disabled: !menuEntry.stepCount },
         { kind: "separator", id: "sep-share" },
         { id: "export", label: "Share as PDF, PowerPoint, HTML…", icon: <Share2 className="h-3.5 w-3.5" />, onSelect: () => openExport(menuEntry.id), disabled: !menuEntry.stepCount },
@@ -419,7 +419,7 @@ export function MyTutorials({ draftStore, onOpenDraft }: MyTutorialsProps) {
                     title={entry.stepCount ? "Play it as a learner would" : "Record some steps first"}
                     onClick={() => play(entry.id, "practice")}
                   >
-                    Try it
+                    Practice
                   </Button>
                   <Button
                     size="sm"

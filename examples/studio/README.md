@@ -20,11 +20,11 @@ when mounted below a path such as `/nested/studio/`.
    priority, and save. Stop recording to get four editable steps.
 4. Edit the step titles, instructions or outcome checks, save, and reload.
 5. Select a later step to reset and replay the earlier operations. Watch and
-   Try it previews use fresh fixtures and the same operations as the controls.
+   Practice previews use fresh fixtures and the same operations as the controls.
 6. Use **Review screenshots → Capture missing** to replay the draft in an
    offscreen stage. Review those images and export an illustrated HTML or PDF
    guide. Editable draft exports retain the screenshots.
-7. Export/import a draft file, or share Watch, Try it and Edit a copy links.
+7. Export/import a draft file, or share Watch, Practice and Edit a copy links.
    Links contain the lesson but omit media; a recipient needs the same running
    example application and can use a new browser without the author's database.
 

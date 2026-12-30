@@ -1,3 +1,5 @@
+import { tourkitTokensCss } from "../shared/tokens";
+
 /**
  * Shared look for every tutorial surface — the step card inside driver's
  * popover and the standalone player cards (paused, resume prompt). Colors are
@@ -18,28 +20,4 @@ export const TUTORIAL_SURFACE_PROPS = {
   "data-tutorial-surface": "",
 } as const;
 
-export const TUTORIAL_SURFACE_CSS = `
-/* Zero-specificity defaults: a host rule on .tourkit-surface or
-   .tourkit-overlay replaces any of these, whatever its stylesheet order. */
-:where(.tourkit-popover, .${TUTORIAL_SURFACE_CLASS}, .tourkit-overlay) {
-  --tourkit-bg: #ffffff;
-  --tourkit-ink: #0f172a;
-  --tourkit-ink-2: #334155;
-  --tourkit-ink-3: #64748b;
-  --tourkit-line: #cbd5e1;
-  --tourkit-line-soft: #e2e8f0;
-  --tourkit-track: #e2e8f0;
-  --tourkit-accent: #ca8a04;
-  --tourkit-accent-ink: #ffffff;
-  --tourkit-ring: #facc15;
-}
-:where(.dark) :where(.tourkit-popover, .${TUTORIAL_SURFACE_CLASS}, .tourkit-overlay) {
-  --tourkit-bg: #0f172a;
-  --tourkit-ink: #e2e8f0;
-  --tourkit-ink-2: #cbd5e1;
-  --tourkit-ink-3: #94a3b8;
-  --tourkit-line: #475569;
-  --tourkit-line-soft: #334155;
-  --tourkit-track: #1e293b;
-}
-`;
+export const TUTORIAL_SURFACE_CSS = tourkitTokensCss(`.tourkit-popover, .${TUTORIAL_SURFACE_CLASS}, .tourkit-overlay`);

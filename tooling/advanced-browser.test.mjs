@@ -31,7 +31,7 @@ test("local demo packages startup resources and public JSON, then runs the front
   const ext = path.join(work, "extension");
   const server = createServer((req, res) => {
     const send = (type, content, status = 200) => {
-      if (req.url !== "/omitted") res.setHeader("X-TourKit-Demo", "public");
+      if (req.url !== "/omitted") res.setHeader("X-Tourkit-Demo", "public");
       res.writeHead(status, { "content-type": type }).end(content);
     };
     if (req.url === "/") return send("text/html", documentHtml);
@@ -126,7 +126,7 @@ test("local demo packages startup resources and public JSON, then runs the front
   await page.evaluate(capture=>{
     window.lesson=window.guide(capture,{document,restore(){document.querySelector("#city").value=""}});
   },capture);
-  const panel = page.getByRole("complementary",{name:"TourKit guide"});
+  const panel = page.getByRole("complementary",{name:"Tourkit guide"});
   await panel.getByText("Next",{exact:true}).click();
   await page.locator("#city").fill("Lisbon");
   await page.locator("#city").press("Enter");

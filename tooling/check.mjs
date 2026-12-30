@@ -7,4 +7,4 @@ const issues = await tourkitBoundaryIssues(directory);
 try { await verifyTutorialVendor(directory); } catch (error) { issues.push(error.message); }
 try { await verifyDocumentKit(directory); } catch (error) { issues.push(error.message); }
 if (issues.length) { console.error("Tourkit boundary check failed:\n" + issues.map((issue) => `- ${issue}`).join("\n")); process.exitCode = 1; }
-else console.log("TourKit boundaries and vendored dependencies verified.");
+else console.log("Tourkit boundaries and vendored dependencies verified.");

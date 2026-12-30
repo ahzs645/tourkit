@@ -25,7 +25,7 @@ node tooling/build-example.mjs simulated-backend
 1. Open `chrome://extensions`, enable **Developer mode**, choose **Load
    unpacked**, and select `dist-extension/`. The ZIP in `.artifacts/` contains the
    same extension; extract it before loading the folder.
-2. Open the source website and click the **TourKit Recorder** toolbar button.
+2. Open the source website and click the **Tourkit Recorder** toolbar button.
    Enter a title, choose whether to include screenshots, and optionally add
    private CSS selectors. Select **Start on this tab**.
 3. Close the popup and perform the workflow. Clicks and form interactions create
@@ -225,7 +225,7 @@ Build with `npm run package:advanced` and load `dist-extension-advanced` as an
 unpacked extension. This separate build requests Chrome's debugger permission.
 
 1. Serve the demo on `http://127.0.0.1:PORT/`. Send the response header
-   `X-TourKit-Demo: public` only on approved static files and demo JSON.
+   `X-Tourkit-Demo: public` only on approved static files and demo JSON.
    Do not mark private routes, credentialed services or real records public.
 2. Enable **Record my local demo and reload this tab** before starting.
    The recorder attaches before reload. It stores supported public resources

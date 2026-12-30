@@ -2,7 +2,7 @@ import { DEFAULT_BROWSER_CAPTURE_LIMITS, type BrowserCapturePackage } from "./ty
 import { parseBrowserCapture, serializeBrowserCapture } from "./validation";
 
 const captureFilename = "capture.json";
-const archiveReadme = "TourKit browser capture v1\nOpen capture.json or this ZIP in TourKit Capture Studio.\nThe recording contains reconstructed interface states, not the original application's executable backend.\nPrivacy labels describe capture/review status; they are not a certification that content is synthetic or anonymous.\n";
+const archiveReadme = "Tourkit browser capture v1\nOpen capture.json or this ZIP in Tourkit Capture Studio.\nThe recording contains reconstructed interface states, not the original application's executable backend.\nPrivacy labels describe capture/review status; they are not a certification that content is synthetic or anonymous.\n";
 
 export async function exportBrowserCaptureZip(capture: BrowserCapturePackage): Promise<Blob> {
   const json = serializeBrowserCapture(capture);

@@ -26,7 +26,7 @@ export function guideCapturedLesson(capture: BrowserCapturePackage, host: LiveCa
   ring.setAttribute("aria-hidden", "true");
   ring.style.cssText = "position:fixed;z-index:2147483646;pointer-events:none;outline:3px solid #6356d8;outline-offset:3px;border-radius:5px";
   const panel = doc.createElement("aside");
-  panel.setAttribute("aria-label", "TourKit guide");
+  panel.setAttribute("aria-label", "Tourkit guide");
   panel.style.cssText = "position:fixed;bottom:12px;right:12px;max-width:min(350px,90vw);background:white;color:#20203a;box-shadow:0 4px 26px #17213a33;font:15px/1.5 system-ui;padding:16px;z-index:2147483647;border-radius:12px";
   const text = doc.createElement("p");
   text.setAttribute("role", "status");

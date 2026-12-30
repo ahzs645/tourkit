@@ -148,7 +148,7 @@ describe("library interface", () => {
       const progress = host.querySelector("aside")!;
       expect(progress.querySelector("a")?.getAttribute("href")).toBe(`/academy/${astronomy.id}?mode=practice`);
       const card = host.querySelector(`[data-tutorial-card="${inventory.id}"]`)!;
-      expect(card.textContent).toContain("Try again");
+      expect(card.textContent).toContain("Practice again");
       expect(card.querySelector("a")?.getAttribute("href")).toBe(`/academy/${inventory.id}?mode=practice`);
       await act(async () => card.querySelector("button")!.click());
       expect(host.querySelector('[role="status"]')?.textContent).toBe("Exported Create an order");

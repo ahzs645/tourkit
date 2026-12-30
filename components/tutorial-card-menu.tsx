@@ -50,7 +50,7 @@ export function TutorialCardMenu({ tutorial, onNotice }: { tutorial: TutorialLib
   };
   const items: ContextMenuItem[] = [
     { id: "edit", label: "Edit in Tutorial Studio", icon: <PencilLine className="h-3.5 w-3.5" />, onSelect: () => window.location.assign(tutorialStudioHref(tutorial, environment)) },
-    { id: "preview", label: "Preview (Try it)", icon: <Play className="h-3.5 w-3.5" />, onSelect: () => window.location.assign(tutorialLaunchHref(tutorial, "practice", environment)) },
+    { id: "preview", label: "Preview (Practice)", icon: <Play className="h-3.5 w-3.5" />, onSelect: () => window.location.assign(tutorialLaunchHref(tutorial, "practice", environment)) },
     { id: "watch", label: "Watch", icon: <Play className="h-3.5 w-3.5" />, onSelect: () => window.location.assign(tutorialLaunchHref(tutorial, "autoplay", environment)) },
     ...(environment.review ? [{
       id: "copy-review",

@@ -18,7 +18,8 @@ tour should also read [MIGRATING_FROM_DRIVER_JS.md](MIGRATING_FROM_DRIVER_JS.md)
 | Git submodule, compiled from source | Source directories such as `modules/tourkit/player` | The host, which lists Tourkit's runtime dependencies in its own `package.json` |
 
 With the built package, `npm run build` has already checked the source and the
-bundled input graph. It writes twelve ESM entrypoints, declaration files,
+bundled input graph. It writes one ESM entrypoint per
+public subpath, declaration files,
 combined `dist/styles.css`, shared chunks and `dist/build-manifest.json`.
 Dependencies remain external imports, so the output is consumed through an
 application bundler, not served directly as dependency-free browser scripts.
@@ -31,9 +32,8 @@ host's versions of Tourkit's runtime dependencies compatible with those in
 Tourkit's `package.json` and lockfile. The bundler must compile TypeScript/TSX
 and handle plain and module CSS imports.
 
-Either way the unit is one package with `core`, `player`, `recording`,
-`export`, `studio`, `ui`, `library`, `review`, `share`, `session`, `capture`
-and `validation` subpaths, plus the stylesheet. There is no all-in-one
+Either way the unit is one package with the subpaths listed in
+[README.md](README.md#public-entrypoints), plus the stylesheet. There is no all-in-one
 entrypoint, and the directories do not promise independent versioning.
 
 ## What the host owns

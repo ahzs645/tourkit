@@ -126,7 +126,7 @@ export const DEFAULT_TUTORIAL_STUDIO_ENVIRONMENT: TutorialStudioEnvironment = {
   resolveContextActions: () => [],
   actionChangesView: tutorialActionChangesView,
   selectedStepView: (step) => step.context,
-  interactiveExportDescription: "Includes the configured training interface, Watch and Try it modes, and recorded narration when available.",
+  interactiveExportDescription: "Includes the configured training interface, Watch and Practice modes, and recorded narration when available.",
   actionExample: "application.action",
   shareCodec: createTutorialShareCodec({ allowedLaunchPaths: () => new Set(["/"]) }),
   hubAreas: [

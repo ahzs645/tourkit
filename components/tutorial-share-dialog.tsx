@@ -20,7 +20,7 @@ type Links = { practice: string; autoplay: string; edit: string; review: string;
 
 /**
  * Share a tutorial as a link. Nothing is uploaded: the tutorial is compressed
- * into the URL, so anyone with the link can open it in Try it or Watch, or
+ * into the URL, so anyone with the link can open it in Practice or Watch, or
  * save an editable copy in their own Tutorial Studio.
  */
 export function TutorialShareDialog({ source, onClose }: {
@@ -88,10 +88,10 @@ export function TutorialShareDialog({ source, onClose }: {
     <Modal.Header title="Share as a link" description={title} />
     <Modal.Body className="space-y-5">
       {!links && !error ? <p role="status" className="text-sm text-slate-600 dark:text-slate-300">Making the link…</p> : null}
-      {row("practice", "Try it", "Opens the tutorial on its stage; the learner does each step.")}
+      {row("practice", "Practice", "Opens the tutorial on its stage; the learner does each step.")}
       {row("autoplay", "Watch", "Plays the steps for the viewer.")}
       {row("edit", "Edit a copy", "Opens Tutorial Studio and saves a copy the recipient can change. Their edits never affect yours.")}
-      {environment.review && row("review", "Review", "Opens Try it with feedback tools: reviewers comment on steps, cards and controls as they go, then send the feedback back as a file for Tutorial Studio.")}
+      {environment.review && row("review", "Review", "Opens Practice with feedback tools: reviewers comment on steps, cards and controls as they go, then send the feedback back as a file for Tutorial Studio.")}
       {links ? <div className="space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
         <p>Nothing is uploaded: the whole tutorial is inside the link ({links.practice.length.toLocaleString()} characters). Anyone with it can read the steps.</p>
         {links.practice.length > TUTORIAL_SHARE_SOFT_LIMIT ? <p className="text-amber-800 dark:text-amber-200">Long links can be cut off by some chat and email tools. If one arrives broken, share the tutorial as a file instead.</p> : null}

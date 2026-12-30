@@ -1,6 +1,6 @@
 # WordPress tutorial tooling catalog
 
-TourKit supplies the compiler, recorder, editor and player. Keep each plugin's lesson recipe, sample data, saved capture and build manifest in the plugin's repository so they can be updated alongside the screens they teach. The [workshop guide](README.md) documents the shared toolchain and the sample workshop.
+Tourkit supplies the compiler, recorder, editor and player. Keep each plugin's lesson recipe, sample data, saved capture and build manifest in the plugin's repository so they can be updated alongside the screens they teach. The [workshop guide](README.md) documents the shared toolchain and the sample workshop.
 
 ## Compile and capture
 

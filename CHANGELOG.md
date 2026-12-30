@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### One vocabulary, one colour table
+
+- Every surface calls the playback modes **Practice** and **Watch**
+  (`TUTORIAL_MODE_LABELS` in `core`). "Try it", "Wait for user" and "Autoplay"
+  are gone from the interface. Manifest values (`practice`, `autoplay`) are
+  unchanged. Tests that find buttons by "Try it" or "Try again" need
+  "Practice" and "Practice again".
+- `shared/tokens.ts` defines the `--tourkit-*` colours for every surface, with
+  `ui/tokens.css` as the same table in CSS. The player's `--tourkit-accent` is
+  now blue instead of dark yellow, which was too faint as text on white;
+  `--tourkit-ring` stays yellow. Hosts that set these variables are unaffected.
+- The name is written "Tourkit" everywhere.
+- `driver.js` 1.12.1, `docx` 9.16.2, and `html2canvas-pro` 2.6.9, which no
+  longer asks for Node 24.
+
 ### Library lesson summaries
 
 - `TutorialLibrary`, `TutorialLibraryProgress`, the lesson card/row and the

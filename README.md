@@ -109,7 +109,7 @@ capture of another host and validation evidence for a new integration.
 
 ## Public entrypoints
 
-The package exposes seventeen JavaScript subpaths plus `styles.css`. Source
+The package exposes the JavaScript subpaths below plus `styles.css`. Source
 consumers use the corresponding directories and files.
 
 | Subpath | Main responsibility and APIs |
@@ -478,7 +478,7 @@ HTML, Markdown, animated GIF and SCORM 1.2. Draft and player JSON preserve
 their own editing and delivery contracts. SCORM is an offline reading course.
 Interactive HTML requires an explicit `TutorialExportRuntime.interactive`
 provider containing the host application, fixtures and actions.
-SCORM uses Document Kit for its written steps and images. TourKit packages the course and records LMS progress.
+SCORM uses Document Kit for its written steps and images. Tourkit packages the course and records LMS progress.
 
 In Studio, open **Decision table, help and related tutorials** on a step. Enter the choice, its effect and what to check. Add questions, recovery instructions and links as needed. The player and HTML reading guides use expandable answers. Printed guides, Markdown and slides show the answers in full. Root-relative links open on the serving site. Use absolute HTTPS URLs when sharing outside that site.
 

@@ -557,7 +557,7 @@ export function tutorialRecordingDraftToManifest(
     // A chapter with nothing in it cannot be played; drop it rather than fail.
     .filter((chapter) => chapter.steps.length > 0);
 
-  if (!chapters.length) throw new Error("Choose Continue after reading, or add an action or outcome check to preview Watch or Try it. Explanations can be exported as a reading guide.");
+  if (!chapters.length) throw new Error("Choose Continue after reading, or add an action or outcome check to preview Watch or Practice. Explanations can be exported as a reading guide.");
 
   return TutorialManifestSchema.parse({
     schemaVersion: 1,

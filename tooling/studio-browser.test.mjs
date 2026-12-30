@@ -121,7 +121,7 @@ test("neutral Studio records, saves, replays, captures, exports and shares a rea
   await expect(frame().locator("[data-project]")).toHaveCount(1);
   await page.getByRole("button", { name: "Back to authoring", exact: true }).click();
   await page.getByLabel("Preview mode", { exact: true }).click();
-  await page.getByRole("option", { name: "Try it", exact: true }).click();
+  await page.getByRole("option", { name: "Practice", exact: true }).click();
   await page.getByRole("button", { name: "Preview all", exact: true }).click();
   await frame().getByRole("button", { name: "New project", exact: true }).click();
   await frame().getByLabel("Project name", { exact: true }).fill("Launch plan");

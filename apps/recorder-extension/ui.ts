@@ -37,7 +37,7 @@ async function command(message: object) {
 }
 async function currentTabId() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id || !tab.url || !/^https?:/.test(tab.url)) throw new Error("Open the source website, then click the TourKit extension button to start or resume.");
+  if (!tab?.id || !tab.url || !/^https?:/.test(tab.url)) throw new Error("Open the source website, then click the Tourkit extension button to start or resume.");
   return tab.id;
 }
 function openStudio(id?: string) {
@@ -166,7 +166,7 @@ async function render() {
     }, "primary"));
     app.append(form);
   }
-  if (!isPopup) app.append(element("p", "To record or resume: open your source website and use the TourKit extension button. Recordings stay in this browser until you download or delete them.", "notice"));
+  if (!isPopup) app.append(element("p", "To record or resume: open your source website and use the Tourkit extension button. Recordings stay in this browser until you download or delete them.", "notice"));
   const display = isPopup ? sessions.slice(0, 2) : sessions;
   for (const session of display) app.append(sessionCard(session));
   if (!sessions.length) app.append(element("p", "No recordings yet. Start on a website, or open Studio to import an existing .tourkit file.", "empty"));
@@ -174,7 +174,7 @@ async function render() {
   if (isPopup) footer.append(button("All recordings", () => chrome.tabs.create({ url: chrome.runtime.getURL("dashboard.html") })));
   footer.append(button("Import in Studio", () => openStudio()));
   app.append(footer);
-  app.append(element("p", "Recorded pages are reconstructed with TourKit controls. Original app scripts and backend services do not run in this capture mode.", "fine-print"));
+  app.append(element("p", "Recorded pages are reconstructed with Tourkit controls. Original app scripts and backend services do not run in this capture mode.", "fine-print"));
 }
 
 void render();

@@ -14,6 +14,7 @@ import { ReferenceEditor } from "./reference-editor";
 import { StepFocusHighlights, type FocusPickRequest } from "./step-focus-highlights";
 import { StepViewContext } from "./step-view-context";
 import type { TutorialViewState } from "../core/view-context";
+import { TUTORIAL_MODE_OPTIONS } from "../core/mode-labels";
 import { StepScreenshot } from "./step-screenshot";
 import { ContentTemplateTools } from "./content-template-tools";
 import { isTutorialGuideBlock, TUTORIAL_CONTENT_KINDS } from "../recording/content-blocks";
@@ -148,8 +149,8 @@ export function StepEditor({
             options={[{ value: "continue", label: "Continue after reading" }, { value: "outcome", label: "Complete an action" }]}
             onChange={(value) => onChange({ completion: value === "continue" ? "continue" : undefined })} />
         </Field>
-        {step.completion === "continue" && <p className="text-xs text-slate-500">Try it waits for Next or Finish after the explanation. Watch reads this step before moving on.</p>}
-        {isTutorialGuideBlock(step) && <p className="text-xs text-slate-500">This explanation appears in reading guides. Choose Continue after reading to include it in Watch and Try it, or add an action or outcome check below.</p>}
+        {step.completion === "continue" && <p className="text-xs text-slate-500">Practice waits for Next or Finish after the explanation. Watch reads this step before moving on.</p>}
+        {isTutorialGuideBlock(step) && <p className="text-xs text-slate-500">This explanation appears in reading guides. Choose Continue after reading to include it in Watch and Practice, or add an action or outcome check below.</p>}
         <Input aria-label={`Step ${index + 1} title`} value={step.title} onChange={(event) => onChange({ title: event.target.value })} />
         <Textarea aria-label={`Step ${index + 1} instruction`} rows={2} value={step.instruction} onChange={(event) => onChange({ instruction: event.target.value })} />
         <StepViewContext step={step} index={index} liveView={liveView} onChange={onChange} onGoToView={onGoToView} />
@@ -176,7 +177,7 @@ export function StepEditor({
             value={step.mode}
             onChange={(nextValue) => onChange({ mode: nextValue as "autoplay" | "practice" })}
             controlClassName="h-8 text-xs"
-            options={[{ value: "autoplay", label: "Autoplay" }, { value: "practice", label: "Wait for user" }]}
+            options={[...TUTORIAL_MODE_OPTIONS]}
           />
         </div>
         {chapters.length > 1 ? (

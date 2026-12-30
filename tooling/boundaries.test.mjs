@@ -1,8 +1,9 @@
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { tourkitBoundaryIssues } from "./boundaries.mjs";
 
 async function fixture(t, files) {
@@ -57,3 +58,12 @@ test("keeps stylesheet imports and Tailwind source scanning inside the module", 
   assert.ok(issues.every((issue) => issue.includes("outside tourkit")));
 });
 
+
+test("README lists every public subpath, and only those", async () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const { exports } = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+  const readme = await readFile(path.join(root, "README.md"), "utf8");
+  const section = readme.slice(readme.indexOf("## Public entrypoints"));
+  const listed = [...section.slice(0, section.indexOf("\n## ", 5)).matchAll(/^\| `([a-z-]+)` \|/gm)].map((match) => match[1]).sort();
+  assert.deepEqual(listed, Object.keys(exports).map((key) => key.slice(2)).filter((key) => !key.endsWith(".css")).sort());
+});

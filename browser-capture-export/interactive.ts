@@ -2,7 +2,7 @@ import { parseBrowserCapture } from "../browser-capture";
 import type { BrowserCapturePackage } from "../browser-capture";
 import { createScreenshotWalkthrough } from "../browser-capture/screenshot-walkthrough";
 
-/** Bundled, trusted TourKit player code. Captured application scripts are never executable here. */
+/** Bundled, trusted Tourkit player code. Captured application scripts are never executable here. */
 export interface BrowserCapturePlayerRuntime {
   version: 1;
   javascript: string;
@@ -24,7 +24,7 @@ function escapeHtml(value: string): string {
 export function browserCaptureInteractiveHtml(input: BrowserCapturePackage, runtime: BrowserCapturePlayerRuntime, mode: "interface" | "screenshot" = "interface"): string {
   const capture = parseBrowserCapture(input);
   if (runtime.version !== 1 || typeof runtime.javascript !== "string" || !runtime.javascript.trim() || typeof runtime.css !== "string") {
-    throw new Error("A bundled TourKit capture player runtime is required for interactive HTML export.");
+    throw new Error("A bundled Tourkit capture player runtime is required for interactive HTML export.");
   }
   // Exports contain only the publishable screenshot. Editor-only original pixels
   // must not escape into a guide just because the rest of the package is portable.
@@ -37,7 +37,7 @@ export function browserCaptureInteractiveHtml(input: BrowserCapturePackage, runt
   }) };
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; frame-src 'self' about:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>${escapeHtml(capture.title)} · TourKit</title><style>${runtime.css.replace(/<\/style/gi, "<\\/style")}</style></head>
+<title>${escapeHtml(capture.title)} · Tourkit</title><style>${runtime.css.replace(/<\/style/gi, "<\\/style")}</style></head>
 <body><div id="root"></div><noscript>Enable JavaScript to play this captured tutorial.</noscript>
 <script id="${mode === "screenshot" ? "tourkit-screenshot-data" : "tourkit-capture-data"}" type="application/json">${safeJson(portable)}</script><script>${runtime.javascript.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
 }

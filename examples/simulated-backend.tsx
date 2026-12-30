@@ -55,11 +55,11 @@ export function SimulatedProjectWorkspace(): ReactElement {
     service.reset(); setProjects([]); setSelected(null); setCreating(false); setName(""); setDescription(""); setError(""); setNotice("Demo reset. You can start again.");
   }
   return <div className="simulation-demo">
-    <header><a href="../">TourKit examples</a><span>Backend simulation</span><button className="secondary" onClick={reset}>Reset demo</button></header>
+    <header><a href="../">Tourkit examples</a><span>Backend simulation</span><button className="secondary" onClick={reset}>Reset demo</button></header>
     <main>
       <section className="simulation-intro"><span className="eyebrow">PROJECT WORKSPACE</span><h1>Your next idea starts here.</h1>
         <p>Create a project, save it, and reopen it. This frontend has a local simulated service that remembers your changes until you reset or refresh the page.</p>
-        <p className="record-hint">Try recording this workflow with TourKit Recorder, then open it in Studio to edit the captured steps.</p>
+        <p className="record-hint">Try recording this workflow with Tourkit Recorder, then open it in Studio to edit the captured steps.</p>
       </section>
       <section className="simulation-projects" aria-label="Projects"><div className="simulation-section-title"><h2>Your projects <span>{projects.length}</span></h2><button onClick={() => { setCreating(true); setSelected(null); setName(""); setDescription(""); setError(""); }}>New project</button></div>
         {notice && <p role="status" className="simulation-notice">{notice}</p>}

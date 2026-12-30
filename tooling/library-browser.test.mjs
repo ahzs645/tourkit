@@ -55,10 +55,10 @@ test("two unrelated collections browse, launch, resume and update independently"
   await starter().getByRole("button", { name: "Watch", exact: true }).click();
   await expect(page.getByText("Completed: Create and approve an order", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("progressbar", { name: "Warehouse progress", exact: true })).toHaveAttribute("aria-valuenow", "1");
-  await expect(starter().getByRole("button", { name: "Try again", exact: true })).toBeVisible();
+  await expect(starter().getByRole("button", { name: "Practice again", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Observatory", exact: true }).click();
   await expect(page.getByRole("progressbar", { name: "Observatory progress", exact: true })).toHaveAttribute("aria-valuenow", "0");
-  await starter().getByRole("button", { name: "Try it", exact: true }).click();
+  await starter().getByRole("button", { name: "Practice", exact: true }).click();
   await page.getByRole("button", { name: "Plan session", exact: true }).click();
   await expect(page.locator('[data-tutorial-step="step-2"]')).toBeVisible();
   // Reload leaves an interrupted run. Re-selecting this independent catalog

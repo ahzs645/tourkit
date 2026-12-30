@@ -9,6 +9,7 @@ import type { TutorialRecordingDraft } from "../recording";
 import { stepChapterId } from "../recording";
 
 import { chapterHue } from "./timeline";
+import { TUTORIAL_MODE_LABELS } from "../core/mode-labels";
 
 /** Where a control sits in the fixture's viewport, each value 0..1. */
 export interface AnchorRect {
@@ -148,7 +149,7 @@ export function StepRail({
               <span className="w-5 shrink-0 text-right font-mono text-[11px] text-slate-400">{index + 1}</span>
               <Minimap rect={controlId ? anchorRects.get(controlId) : undefined} />
               <span className="truncate">{step.title || "Untitled step"}</span>
-              <span className="ml-auto shrink-0 text-[10px] uppercase text-slate-400">{step.mode === "autoplay" ? "watch" : "try"}</span>
+              <span className="ml-auto shrink-0 text-[10px] uppercase text-slate-400">{TUTORIAL_MODE_LABELS[step.mode]}</span>
               {offScreen ? (
                 <Tooltip content="Its control is not on the stage right now — expected for a step inside a dialog or menu that is closed. Preview from an earlier step to open it.">
                   <span className="inline-flex shrink-0">

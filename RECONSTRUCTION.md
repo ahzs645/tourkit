@@ -43,7 +43,7 @@ The response is a JSON object such as `{"accept":[1,2],"add":[]}`. Use `"all"` t
 
 Use only a reviewed, synthetic [local demo archive](CHROME_RECORDER.md#advanced-capture-for-a-local-demo) you control. This command executes its frontend code in a fresh offline Chromium context. An archive is executable content. Treat it as trusted code. Ordinary .tourkit recordings are inert and cannot serve as an independent reference.
 
-With TourKit dependencies and Playwright Chromium installed, run the following command with a fresh output directory.
+With Tourkit dependencies and Playwright Chromium installed, run the following command with a fresh output directory.
 
 ```sh
 npm run reconstruct -- --trust-local-demo demo.json new-results

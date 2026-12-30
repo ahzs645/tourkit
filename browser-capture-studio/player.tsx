@@ -54,7 +54,7 @@ export function BrowserCapturePlayer({ capture, viewport, className = "", initia
       </>}
     </section>;
   return <div className={`tk-capture tk-capture-player ${className}`}>
-    <header className="tk-capture-player-header"><div><span className="tk-capture-eyebrow">TourKit · Interactive tutorial</span><h1>{capture.title}</h1></div><button className="tk-capture-button" onClick={reset}><RotateCcw size={15} /> Reset</button></header>
+    <header className="tk-capture-player-header"><div><span className="tk-capture-eyebrow">Tourkit · Interactive tutorial</span><h1>{capture.title}</h1></div><button className="tk-capture-button" onClick={reset}><RotateCcw size={15} /> Reset</button></header>
     {step && <CaptureReplaySurface ref={replay} capture={capture} viewport={viewport} stepIndex={stepIndex} autoAdvance={!watch && !complete}
       lesson={complete ? undefined : lesson} onStepChange={changed} onWarning={setNotice} onFiles={setFiles} onComplete={() => { setComplete(true); setWatch(false); }} />}
     {complete && lesson}

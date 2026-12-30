@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { CircleCheck, Clock3, Play } from "lucide-react";
 import type { TutorialManifest, TutorialMode } from "../core/schema";
+import { TUTORIAL_MODE_LABELS } from "../core/mode-labels";
 import { TutorialSetupDetails } from "../components/tutorial-setup";
 import { CONTROL_FOCUS } from "../ui/control-styles";
 import { tutorialChapterCount, tutorialStatusKind, tutorialStepCount, type TutorialLibraryLesson, type TutorialLibraryStatus } from "./model";
@@ -40,12 +41,11 @@ export function TutorialLaunchControl<T extends TutorialLibraryLesson = Tutorial
     : <button type="button" className={classes} onClick={() => launch.onLaunch(tutorial, mode)}>{children}</button>;
 }
 
-const MODE_LABELS: Record<TutorialMode, string> = { practice: "Try it", autoplay: "Watch" };
 
 function LessonStatus({ tutorial, status }: { tutorial: TutorialLibraryLesson; status?: TutorialLibraryStatus }) {
   const kind = tutorialStatusKind(status);
   if (kind === "done") return (
-    <span title={status?.completedModes?.length ? `Completed in ${status.completedModes.map((mode) => MODE_LABELS[mode]).join(" and ")}` : undefined}
+    <span title={status?.completedModes?.length ? `Completed in ${status.completedModes.map((mode) => TUTORIAL_MODE_LABELS[mode]).join(" and ")}` : undefined}
       data-completed-modes={status?.completedModes?.join(" ") || undefined}
       className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200">
       <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />Completed
@@ -68,7 +68,7 @@ function LessonLaunches<T extends TutorialLibraryLesson>({ tutorial, status, com
   const spacing = compact ? "px-3 py-1.5" : "px-4 py-2";
   return <>
     <TutorialLaunchControl {...launch} tutorial={tutorial} mode="practice" className={`rounded-lg bg-sky-600 ${spacing} text-sm font-semibold text-white hover:bg-sky-700`}>
-      {kind === "done" ? "Try again" : kind === "in-progress" ? "Continue" : "Try it"}
+      {kind === "done" ? "Practice again" : kind === "in-progress" ? "Continue" : TUTORIAL_MODE_LABELS.practice}
     </TutorialLaunchControl>
     <TutorialLaunchControl {...launch} tutorial={tutorial} mode="autoplay" className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-300 ${spacing} text-sm font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800`}>
       <Play className="h-3.5 w-3.5" aria-hidden="true" />Watch

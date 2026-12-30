@@ -245,7 +245,7 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
     <input ref={fileInput} type="file" accept=".tourkit,.zip,.json,application/zip,application/json" className="tk-capture-visually-hidden" aria-label="Import capture package" onChange={(event) => { openFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
     <input ref={screenshotInput} type="file" accept="image/png" className="tk-capture-visually-hidden" aria-label="Replace screenshot" onChange={snapshotUpload} />
     <header className="tk-capture-header">
-      <div className="tk-capture-brand"><span className="tk-capture-logo"><MousePointer2 size={20} /></span><div><strong>TourKit <span>Capture Studio</span></strong><span className="tk-capture-subtitle">{capture ? `${capture.steps.length} steps · Editable capture` : "Turn a recorded interface into a tutorial"}</span></div></div>
+      <div className="tk-capture-brand"><span className="tk-capture-logo"><MousePointer2 size={20} /></span><div><strong>Tourkit <span>Capture Studio</span></strong><span className="tk-capture-subtitle">{capture ? `${capture.steps.length} steps · Editable capture` : "Turn a recorded interface into a tutorial"}</span></div></div>
       <div className="tk-capture-header-actions"><button className="tk-capture-button" disabled={busy} onClick={() => fileInput.current?.click()}><Upload size={15} /> Import</button>{capture && <><button className={`tk-capture-button${mode === "preview" ? " is-active" : ""}`} title={mode === "edit" ? "Preview from the selected step" : undefined} onClick={() => { if (mode === "edit") { setScreenshotPreview(Boolean(view === "screenshot" && hasScreenshotWalkthrough)); setPicking(false); setAppearanceSelection(undefined); } setMode(mode === "edit" ? "preview" : "edit"); }}>{mode === "edit" ? <Play size={15} /> : <SquarePen size={15} />}{mode === "edit" ? "Preview" : "Edit"}</button><button className="tk-capture-button is-primary" disabled={busy} onClick={savePackage}><FileDown size={15} />Save package</button><div className="tk-capture-export-wrap">
         <button className="tk-capture-button is-icon" aria-label="More export options" aria-expanded={showExport} disabled={busy} onClick={() => setShowExport(!showExport)}><ChevronDown size={17} /></button>
         {showExport && <div className="tk-capture-menu">
@@ -343,6 +343,6 @@ export function CaptureStudio({ initialCapture, onCaptureChange, exportInteracti
           </aside>}
         </div>
       </>}
-    <footer className="tk-capture-status" role="status"><span className="tk-capture-status-dot" />{busy ? "Working…" : message || "Import a recording to begin."}<span className="tk-capture-status-end">{capture ? storageStatus : "TourKit Capture"}</span></footer>
+    <footer className="tk-capture-status" role="status"><span className="tk-capture-status-dot" />{busy ? "Working…" : message || "Import a recording to begin."}<span className="tk-capture-status-end">{capture ? storageStatus : "Tourkit Capture"}</span></footer>
   </div>;
 }

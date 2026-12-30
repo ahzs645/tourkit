@@ -1,3 +1,4 @@
+import { TUTORIAL_MODE_LABELS } from "../core/mode-labels";
 import type { TutorialContextActionResolver } from "../core/view-context";
 import type { TutorialDomPolicy } from "./dom-policy";
 import type { TutorialObservedAction } from "../core/action-match";
@@ -91,8 +92,8 @@ export interface TutorialPlayerLabels {
 }
 
 export const DEFAULT_TUTORIAL_PLAYER_LABELS: TutorialPlayerLabels = {
-  practice: "Practice",
-  autoplay: "Watch",
+  practice: TUTORIAL_MODE_LABELS.practice,
+  autoplay: TUTORIAL_MODE_LABELS.autoplay,
   progress: "{current} of {total}",
   previous: "Back",
   next: "Next",

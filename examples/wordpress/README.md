@@ -35,7 +35,7 @@ For Campus Manager, use the same command with `campus-manager.json`, its release
 
 Set `wordpress` in the recipe or pass `--wordpress` to run the same steps against a different release. `6.0` and `7.0` select the original releases. Use an exact patch version for a reproducible build. `latest` resolves the current stable release from WordPress.org at build time. The compiler downloads that exact archive and checks the running version before recording. Check your plugin’s minimum WordPress and PHP versions before choosing a target.
 
-From a plugin repository that keeps TourKit at `vendor/tourkit`, initialize and install it once, then run the compiler with paths relative to the plugin root.
+From a plugin repository that keeps Tourkit at `vendor/tourkit`, initialize and install it once, then run the compiler with paths relative to the plugin root.
 
 ```sh
 git submodule update --init vendor/tourkit
@@ -54,7 +54,7 @@ Open `index.html` directly or serve the output directory on any static host. Lea
 
 ## Export reading guides with Document Kit
 
-Open the lesson’s `studio/index.html` and choose **More export options**. The standard TourKit build includes [Document Kit](https://github.com/ahzs645/document-kit), which produces print-styled HTML, editable Word, tagged PDF and Markdown offline. Guides follow the published step order and include attached screenshots with their alt text and captions. Add a screenshot in Studio when the guide needs a picture of the admin screen.
+Open the lesson’s `studio/index.html` and choose **More export options**. The standard Tourkit build includes [Document Kit](https://github.com/ahzs645/document-kit), which produces print-styled HTML, editable Word, tagged PDF and Markdown offline. Guides follow the published step order and include attached screenshots with their alt text and captions. Add a screenshot in Studio when the guide needs a picture of the admin screen.
 
 **Interactive HTML** is the executable practice lesson. **Save package** keeps a copy for later editing. With Chromium installed, `npm run test:wordpress` checks practice playback and the guide downloads.
 

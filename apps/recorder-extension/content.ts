@@ -123,7 +123,7 @@ function installRecorder() {
           return;
         } catch (error) { failure = error; }
       }
-      if (indicator) indicator.textContent = "TourKit · Save failed — reopen recorder";
+      if (indicator) indicator.textContent = "Tourkit · Save failed — reopen recorder";
       stopObserving();
       void send({ type: "fatal", code: limitMessage ? "recording-limit" : "persistence-failed", message: limitMessage ?? "The recorder could not save the latest events. Recording stopped and previously saved steps are available in Studio." }).catch(() => {});
       throw failure;
@@ -371,7 +371,7 @@ function installRecorder() {
     inspectOpaqueContent();
     indicator = document.createElement("div"); indicator.id = "tourkit-recorder-indicator";
     indicator.setAttribute("data-tourkit-capture-blocked", "");
-    indicator.textContent = "TourKit · Recording";
+    indicator.textContent = "Tourkit · Recording";
     Object.assign(indicator.style, { position: "fixed", top: "12px", right: "12px", zIndex: "2147483647", background: "#123349", color: "white", padding: "9px 14px", font: "600 12px system-ui", borderRadius: "24px", boxShadow: "0 2px 12px #0003", pointerEvents: "none" });
     document.documentElement.append(indicator);
     observer = new MutationObserver((mutations) => {
