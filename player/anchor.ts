@@ -98,6 +98,43 @@ export function resolveRingElement(anchor: HTMLElement, targetId: string | null 
 }
 
 /**
+ * The dialog now in front of the control this step marks, usually because the
+ * step's own action opened it (Watch acts first and explains after). Like a
+ * dropped list, it is what the learner is looking at. A modal counts wherever
+ * it is drawn; a host's floating window only once it covers the control, since
+ * such windows also stay open beside the work.
+ */
+export function dialogInFrontOf(anchor: HTMLElement, control: HTMLElement, domPolicy: TutorialDomPolicy = DEFAULT_TUTORIAL_DOM_POLICY): HTMLElement | null {
+  const document = anchor.ownerDocument;
+  // Without a control there is nothing to cover, and the dialog is ringed itself.
+  if (anchor === document.body) return null;
+  const front = topmostApplicationDialog(document, { domPolicy });
+  if (!front || front.contains(control) || front.contains(anchor)) return null;
+  if (front.matches(domPolicy.applicationDialogSelector)) return dialogPanel(front);
+  const window = front.getBoundingClientRect();
+  const box = control.getBoundingClientRect();
+  return window.left < box.right && window.right > box.left && window.top < box.bottom && window.bottom > box.top ? front : null;
+}
+
+/** The visible window, when the element that carries the dialog role is a full-screen layer around it. */
+function dialogPanel(dialog: HTMLElement): HTMLElement {
+  const { clientWidth, clientHeight } = dialog.ownerDocument.documentElement;
+  const fills = (element: HTMLElement) => {
+    const { width, height } = element.getBoundingClientRect();
+    return width >= clientWidth - 1 && height >= clientHeight - 1;
+  };
+  let panel = dialog;
+  while (fills(panel)) {
+    const inside = Array.from(panel.children).filter((child): child is HTMLElement => child instanceof HTMLElement && child.getClientRects().length > 0);
+    // A backdrop fills the layer too; the window is the part that does not.
+    const next = inside.find((child) => !fills(child)) ?? (inside.length === 1 ? inside[0] : undefined);
+    if (!next) return dialog;
+    panel = next;
+  }
+  return panel;
+}
+
+/**
  * The box a learner sees for `element`. A styled checkbox or radio keeps its
  * real <input> — which is what an anchor has to sit on, because replay clicks
  * the anchored element — at 0 × 0 under a painted box, and a ring around

@@ -650,7 +650,7 @@ npm run package:extension   # unpacked Chrome extension and ZIP
 npm run package:advanced    # separate local demo recorder with debugger access
 npm run build:site     # examples plus landing page under site/
 npx playwright install chromium
-npm run test:browser   # Studio, library, review and native-capture acceptance
+npm run test:browser   # Studio, dialog, library, review and native-capture acceptance
 npm run test:capture:browser # DOM isolation, edits, recovery and offline export
 npm run test:extension:browser # real MV3 recording against a local fixture
 npm run capture -- --help

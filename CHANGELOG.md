@@ -147,6 +147,16 @@
 - Back in a captured lesson that opened partway through goes only to a step that
   leads there, never into another branch.
 
+### A step card makes room for the dialog its step opens
+
+- When a dialog opens over the control a step marks (Watch presses it first and
+  explains after), the card moves off the dialog, or as far off as the screen
+  allows. The ring, region and arrow stop pointing at the covered control, and a
+  dimmed step lights the dialog. A host's `floatingWindowSelector` windows count
+  once they cover the control.
+- `npm run export:video` works on captured lessons with edits, branches or a
+  chosen entry step.
+
 ### Every public subpath has one source entry
 
 - Added the `components` subpath: `TutorialHubNav`, `TutorialCardMenu`,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import { findTutorialAnchor, topmostApplicationDialog } from "./anchor";
+import { dialogInFrontOf, findTutorialAnchor, resolveRingElement, topmostApplicationDialog } from "./anchor";
 import type { TutorialDomPolicy } from "./dom-policy";
 import { isTutorialAnchorFullyVisible } from "./visibility";
 
@@ -75,6 +75,15 @@ export function useAnchorlessDialog(anchor: HTMLElement, domPolicy: TutorialDomP
   return useSyncExternalStore(
     useDialogSubscription(body, false),
     () => body ? topmostApplicationDialog(body.ownerDocument, { domPolicy }) : null,
+    () => null,
+  );
+}
+
+/** `dialogInFrontOf` the control the step marks, kept current while dialogs open and close. */
+export function useDialogInFront(anchor: HTMLElement, targetId: string | null, domPolicy: TutorialDomPolicy) {
+  return useSyncExternalStore(
+    useDialogSubscription(anchor, true),
+    () => dialogInFrontOf(anchor, resolveRingElement(anchor, targetId, domPolicy), domPolicy),
     () => null,
   );
 }

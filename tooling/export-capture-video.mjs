@@ -18,6 +18,7 @@ const run = promisify(execFile);
 const jiti = createJiti(import.meta.url);
 const { importBrowserCapture } = await jiti.import("../browser-capture/archive.ts");
 const { browserCaptureInteractiveHtml } = await jiti.import("../browser-capture-export/interactive.ts");
+const { captureWithOnlyStep } = await jiti.import("./capture-step.ts");
 const capture = await importBrowserCapture(new Uint8Array(await readFile(input)));
 const steps = capture.steps.filter(step => !step.disabled);
 if (!steps.length) throw new Error("Include at least one lesson step.");
@@ -43,7 +44,7 @@ try {
     console.log(`Rendering ${n}/${steps.length} · ${step.title}`);
     // A fresh player for each seek prevents the previous frame's target ring
     // or asynchronously rebuilt document from leaking into the next slide.
-    html = browserCaptureInteractiveHtml({ ...capture, steps: [step], warnings: capture.warnings.filter(w => !w.stepId || w.stepId === step.id) }, runtime);
+    html = browserCaptureInteractiveHtml(captureWithOnlyStep(capture, step), runtime);
     await page.goto(url);
     await page.frameLocator('iframe[title$="captured interface"]').frameLocator(".replayer-wrapper > iframe").locator("body").waitFor({ state: "attached" });
     await page.locator(".tk-capture-stage-message").waitFor({ state: "hidden" });

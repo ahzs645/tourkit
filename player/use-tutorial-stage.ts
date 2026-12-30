@@ -2,7 +2,7 @@ import {placeCardClearOfControls, placeCardOutsideFocus} from "./focus-card-plac
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { driver, type Driver } from "driver.js";
 import { autoUpdate } from "@floating-ui/dom";
-import { findTutorialAnchor, openListOf, resolveRingElement, visibleBoxOf } from "./anchor";
+import { dialogInFrontOf, findTutorialAnchor, openListOf, resolveRingElement, visibleBoxOf } from "./anchor";
 import { DEFAULT_TUTORIAL_DOM_POLICY } from "./dom-policy";
 import { additionalFocusCutouts, drawFocusHighlights, focusAnnotationAvoidRects, resolveFocusHighlights } from "./focus-highlights";
 import { tutorialArrow } from "./arrow-placement";
@@ -10,7 +10,7 @@ import { bestCenteredCardSpot, isCardCorner, type CardPosition, type CardSide } 
 import { positionTutorialCard } from "./floating-placement";
 import { tutorialPlacementRegion } from "./placement-region";
 import { boxMinus, cutoutPath, isDegenerateStage, paddedBox, stageOverlayPath, type StageRect } from "./spotlight";
-import { useAnchorlessDialog } from "./use-anchor-visibility";
+import { useAnchorlessDialog, useDialogInFront } from "./use-anchor-visibility";
 import { HIGHLIGHT_RING_PADDING } from "../shared/highlight-ring";
 import { useLatestRef } from "../shared/use-latest-ref";
 import { isTutorialAnchorFullyVisible, visibleClientRect } from "./visibility";
@@ -292,6 +292,8 @@ export function useTutorialStage({
   // to ring, or a card that explains the dialog) lights the dialog itself:
   // lighting nothing would dim the very window the learner has to work in.
   const anchorlessDialog = useAnchorlessDialog(anchor, domPolicy);
+  // The same for a dialog that a step's own action opened over its control.
+  const dialogInFront = useDialogInFront(anchor, targetId, domPolicy);
 
   // The spotlight's hole follows a drop-down's open list the way the ring
   // does (resolveRingElement): a list drawn outside the control's box would
@@ -352,7 +354,7 @@ export function useTutorialStage({
     // No popover: the docked card and the ring replace it entirely.
     const element = anchor === anchor.ownerDocument.body
       ? anchorlessDialog ?? undefined
-      : openList ?? visibleBoxOf(anchor);
+      : openList ?? dialogInFront ?? visibleBoxOf(anchor);
     // A step's own action can remove its control before the next step has
     // found its own (Watch runs the action first). Highlighting the removed
     // element glides the box to its 0 × 0 spot in the top-left corner and
@@ -394,7 +396,7 @@ export function useTutorialStage({
     // skips a detached element.
     if (events?.onScroll) window.removeEventListener("scroll", events.onScroll);
     if (events?.onResize) window.removeEventListener("resize", events.onResize);
-  }, [anchor, anchorlessDialog, dialogSuspended, overlayColor, overlayOpacity, openList, stagePadding, stageRadius, step.id, transitionMs]);
+  }, [anchor, anchorlessDialog, dialogInFront, dialogSuspended, overlayColor, overlayOpacity, openList, stagePadding, stageRadius, step.id, transitionMs]);
 
   // driver cuts one hole, around the anchor region. A step whose ring is on a
   // target outside that region (the Content Area step rings Measures in the
@@ -466,7 +468,7 @@ export function useTutorialStage({
       }
       let holes: ReturnType<typeof boxMinus> = [];
       const rect = visibleClientRect(ring);
-      if (ring !== anchor && ring !== document.body && ring.isConnected && rect.width >= 1 && rect.height >= 1) {
+      if (ring !== anchor && !dialogInFront && ring !== document.body && ring.isConnected && rect.width >= 1 && rect.height >= 1) {
         const ringBox = paddedBox(rect, stagePadding);
         holes = lit ? boxMinus(ringBox, paddedBox(lit, stagePadding)) : [ringBox];
       }
@@ -491,7 +493,7 @@ export function useTutorialStage({
       onPath.disconnect();
       onOverlay.disconnect();
     };
-  }, [anchor, domPolicy, targetId, dimmed, dialogSuspended, openList, stagePadding, stageRadius, step.id, step.highlights]);
+  }, [anchor, dialogInFront, domPolicy, targetId, dimmed, dialogSuspended, openList, stagePadding, stageRadius, step.id, step.highlights]);
 
   // The accent ring floats above the page instead of styling the anchor
   // itself: a box-shadow on the element paints below its later siblings and
@@ -560,6 +562,8 @@ export function useTutorialStage({
       // anchorless step rings the dialog it is lighting, and nothing otherwise.
       const ringElement = anchorIsBody && !targetId && anchorlessDialog ? anchorlessDialog : resolveRingElement(anchor, targetId, domPolicy);
       const ringRect = visibleClientRect(ringElement);
+      // Nothing is pointed at through a dialog; the card makes room for it instead.
+      const inFront = suspended ? null : dialogInFrontOf(anchor, ringElement, domPolicy);
       const placementRect = visibleClientRect(tutorialPlacementRegion(ringElement));
       // autoUpdate sees the host window's style change during a drag, but
       // driver.js only refreshes its cutout on scroll and resize. Keep the
@@ -646,7 +650,8 @@ export function useTutorialStage({
       // lands wherever the host puts it, and a card over its items swallows
       // the click the step is waiting for.
       const controls: { left: number; top: number; right: number; bottom: number }[] = [];
-      if (card && !anchorIsBody && !suspended && !referenceHidden) {
+      if (inFront) controls.push(paddedBox(visibleClientRect(inFront), 8));
+      else if (card && !anchorIsBody && !suspended && !referenceHidden) {
         const document = anchor.ownerDocument;
         const target = targetId ? findTutorialAnchor(document, targetId, domPolicy) : null;
         const dropped = openListOf(anchor);
@@ -655,6 +660,8 @@ export function useTutorialStage({
           const box = visibleClientRect(element);
           if (box.width > 0 && box.height > 0) controls.push(paddedBox(box, 8));
         }
+      }
+      if (card && controls.length) {
         const clear = placeCardClearOfControls(card.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }, controls);
         if (clear) {
           card.dataset.focusAvoidance = "true";
@@ -676,7 +683,7 @@ export function useTutorialStage({
       if (pointer && card) {
         const line = pointer.querySelector("line");
         const cardRect = card.getBoundingClientRect();
-        const visibleAnchor = !anchorIsBody && ringRect.width > 0 && ringRect.height > 0 && !suspended && !referenceHidden;
+        const visibleAnchor = !anchorIsBody && ringRect.width > 0 && ringRect.height > 0 && !suspended && !referenceHidden && !inFront;
         if (line && visibleAnchor) {
           const geometry = tutorialArrow(cardRect, ringRect, { width: window.innerWidth, height: window.innerHeight });
           if (geometry && ringElement.isConnected) {
@@ -701,7 +708,7 @@ export function useTutorialStage({
       if (ring) {
         // A covered, detached, or off-screen element must not leave a ghost
         // ring at its old position while the tutorial is suspended.
-        if (!suspended && !referenceHidden && ringElement.isConnected && ringElement !== anchor.ownerDocument.body && fitsViewport(ringRect)) {
+        if (!suspended && !referenceHidden && !inFront && ringElement.isConnected && ringElement !== anchor.ownerDocument.body && fitsViewport(ringRect)) {
           // Clamp to the viewport so an anchor hugging a screen edge (the
           // ribbon tabs at the top, for instance) gets a ring that hugs the
           // edge too, instead of bleeding off-page and looking cut.
@@ -726,7 +733,7 @@ export function useTutorialStage({
         // the Ribbon), outline the region too so the vocabulary the card
         // teaches — "this whole strip is the Ribbon" — has a visible edge.
         const distinct = ringElement !== anchor && !anchorIsBody;
-        if (distinct && !suspended && anchor.isConnected && fitsViewport(rect)) {
+        if (distinct && !suspended && !inFront && anchor.isConnected && fitsViewport(rect)) {
           const pad = 4;
           const inset = 1;
           const left = Math.max(inset, rect.left - pad);
@@ -757,7 +764,8 @@ export function useTutorialStage({
       layoutShift: typeof IntersectionObserver !== "undefined",
     };
     const bindTarget = () => {
-      const target = resolveRingElement(anchor, targetId, domPolicy);
+      const control = resolveRingElement(anchor, targetId, domPolicy);
+      const target = dialogInFrontOf(anchor, control, domPolicy) ?? control;
       if (target === observedTarget) return;
       cleanupTarget();
       observedTarget = target;
