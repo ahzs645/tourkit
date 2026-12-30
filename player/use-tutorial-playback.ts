@@ -294,15 +294,15 @@ export function useTutorialPlayback({
     expectsDialog: Boolean(currentStep && domPolicy.stepExpectsDialog(currentStep)),
   }), [currentStep, nextStep, domPolicy]);
 
-  const applicationDialogBlocking = useBlockingDialog(anchor, dialogExpectation, domPolicy, () => {
+  const actionAccepted = () => {
     // A result dialog opened by Watch or by an accepted practice action
     // must not block that same step. The next step checks its own surface.
     if (!currentStep?.action) return false;
     return mode === "autoplay" ? executedStepsRef.current.has(currentStep.id)
       : mode === "practice" && contextAcceptedStepId === currentStep.id;
-  });
-
-  const anchorOutOfView = useAnchorOutOfView(anchor);
+  };
+  const applicationDialogBlocking = useBlockingDialog(anchor, dialogExpectation, domPolicy, actionAccepted);
+  const anchorOutOfView = useAnchorOutOfView(anchor, actionAccepted);
 
   const contextMismatch = mode === "practice" && Boolean(currentStep?.context
     && contextAcceptedStepId !== currentStep.id && !tutorialContextMatches(currentStep.context, state));

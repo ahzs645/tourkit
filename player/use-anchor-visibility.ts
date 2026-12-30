@@ -99,7 +99,7 @@ export function useBlockingDialog(
   );
 }
 
-export function useAnchorOutOfView(anchor: HTMLElement | null) {
+export function useAnchorOutOfView(anchor: HTMLElement | null, actionAccepted: () => boolean) {
   const subscribe = useCallback((notify: () => void) => {
     if (!anchor) return () => {};
     let frame = 0;
@@ -138,7 +138,9 @@ export function useAnchorOutOfView(anchor: HTMLElement | null) {
   // Removed controls belong to the lost-anchor grace period. Suspending for
   // scrolling here would prevent the successful action from being graded.
   return useSyncExternalStore(subscribe,
-    () => Boolean(anchor?.isConnected && !isTutorialAnchorFullyVisible(anchor)),
+    // A control may also scroll away because it was used: what it opened is
+    // what matters then, and the learner no longer needs the control.
+    () => Boolean(anchor?.isConnected && !actionAccepted() && !isTutorialAnchorFullyVisible(anchor)),
     () => false,
   );
 }

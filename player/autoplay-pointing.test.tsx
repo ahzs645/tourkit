@@ -10,9 +10,9 @@ import type { TutorialPlayerActionExecutor } from "./types";
 // What Watch rings, and when, relative to the action it performs. How the
 // ring is drawn is covered by modal-integration and the browser suites.
 vi.mock("./tutorial-overlay", () => ({
-  TutorialOverlay: ({ anchor, step, status, onStop }: {
-    anchor: HTMLElement; step: { overlay: { title: string } }; status: string; onStop: () => void;
-  }) => <div data-testid="step" data-status={status} data-ringed={anchor.dataset.tutorialId ?? anchor.tagName}>
+  TutorialOverlay: ({ anchor, step, status, suspensionReason, onStop }: {
+    anchor: HTMLElement; step: { overlay: { title: string } }; status: string; suspensionReason: string | null; onStop: () => void;
+  }) => <div data-testid="step" data-status={status} data-suspended={suspensionReason ?? ""} data-ringed={anchor.dataset.tutorialId ?? anchor.tagName}>
     {step.overlay.title}<button data-testid="stop" onClick={onStop}>Stop</button>
   </div>,
 }));
@@ -79,4 +79,31 @@ it("does not perform the action when stopped while pointing", async () => {
   await act(async () => container.querySelector<HTMLButtonElement>('[data-testid="stop"]')!.click());
   await pass(1_200);
   expect(ringedAtAction).toEqual([]);
+});
+
+it("goes on when using the control scrolls it out of view", async () => {
+  // The button opens a panel further down, and the page scrolls to it.
+  let top = 20;
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  const rects = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.dataset.tutorialId !== "question.yes") return original.call(this);
+    return { x: 20, y: top, left: 20, top, right: 120, bottom: top + 30, width: 100, height: 30, toJSON: () => ({}) } as DOMRect;
+  });
+  const scroll = async (to: number) => { top = to; await act(async () => { document.dispatchEvent(new Event("scroll")); }); await pass(50); };
+  try {
+    const performed = vi.fn(async () => undefined);
+    await act(async () => root!.render(<>
+      <button data-tutorial-id="question.yes">Yes</button>
+      <TutorialPlayer manifest={manifest} state={{}} onExecuteAction={performed} persistProgress={false} />
+    </>));
+    await pass(300);
+    expect(performed).not.toHaveBeenCalled();
+    await scroll(-400);
+    expect(card()?.dataset.suspended).toBe("anchor-out-of-view");
+    await scroll(20);
+    expect(card()?.dataset.suspended).toBe("");
+    await vi.waitFor(() => expect(performed).toHaveBeenCalledTimes(1), { timeout: 3_000 });
+    await scroll(-400);
+    expect(card()?.dataset.suspended).toBe("");
+  } finally { rects.mockRestore(); }
 });
